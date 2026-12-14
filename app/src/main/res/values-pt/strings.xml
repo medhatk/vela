@@ -123,4 +123,18 @@
     <string name="settings_about_license">GPL-3.0-or-later · Software livre e de código aberto</string>
     <string name="settings_about_privacy">Zero rastreadores, zero anúncios e sem permissão de internet. Tudo fica local.</string>
     <string name="settings_about_credits">Inspirado em psp5 (08Weber) e PSP5 REMAKE (medhatk). Fonte: Plus Jakarta Sans (SIL OFL 1.1). Mídia: AndroidX Media3 (Apache 2.0).</string>
+    <string name="accessibility_service_label">Vela Bloqueio e Captura</string>
+    <string name="accessibility_service_desc">Serviço opcional usado apenas ao tocar em Bloquear ou Captura no Vela.</string>
+    <string name="notification_listener_label">Vela Tocando agora</string>
+    <string name="settings_extra_accessibility">Serviço de bloqueio e captura</string>
+    <string name="settings_extra_accessibility_desc">Acessibilidade opcional para a Central de controle (API 28+)</string>
+    <string name="settings_extra_media_listener">Reprodução externa</string>
+    <string name="settings_extra_media_listener_desc">Acesso opcional a notificações para mostrar outros apps de música</string>
+    <string name="settings_game_previews">Prévias de jogos</string>
+    <string name="settings_game_previews_desc">Toca um aviso sutil ao pausar em um cartão de jogo (desativado por padrão)</string>
+    <string name="settings_open_files">Gerenciador de arquivos (SAF)</string>
+    <string name="files_title">Arquivos</string>
+    <string name="files_new_folder_hint">Nome da nova pasta</string>
+    <string name="files_empty">Esta pasta está vazia.</string>
+    <string name="files_copy">Copiar</string>
 </resources>

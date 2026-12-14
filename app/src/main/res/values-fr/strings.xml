@@ -123,4 +123,18 @@
     <string name="settings_about_license">GPL-3.0-or-later · Logiciel libre et open source</string>
     <string name="settings_about_privacy">Aucun traceur, aucune pub, aucune permission internet. Tout reste local.</string>
     <string name="settings_about_credits">Inspiré de psp5 (08Weber) et PSP5 REMAKE (medhatk). Police : Plus Jakarta Sans (SIL OFL 1.1). Média : AndroidX Media3 (Apache 2.0).</string>
+    <string name="accessibility_service_label">Vela Verrouillage &amp; Capture</string>
+    <string name="accessibility_service_desc">Service optionnel utilisé uniquement pour Verrouiller ou Capture d\'écran dans Vela.</string>
+    <string name="notification_listener_label">Vela Lecture en cours</string>
+    <string name="settings_extra_accessibility">Service Verrouillage &amp; Capture</string>
+    <string name="settings_extra_accessibility_desc">Accessibilité optionnelle pour le Centre de contrôle (API 28+)</string>
+    <string name="settings_extra_media_listener">Lecture externe</string>
+    <string name="settings_extra_media_listener_desc">Accès optionnel aux notifications pour afficher d\'autres lecteurs</string>
+    <string name="settings_game_previews">Aperçus des jeux</string>
+    <string name="settings_game_previews_desc">Joue un léger signal après un instant sur une carte de jeu (désactivé par défaut)</string>
+    <string name="settings_open_files">Gestionnaire de fichiers (SAF)</string>
+    <string name="files_title">Fichiers</string>
+    <string name="files_new_folder_hint">Nom du nouveau dossier</string>
+    <string name="files_empty">Ce dossier est vide.</string>
+    <string name="files_copy">Copier</string>
 </resources>

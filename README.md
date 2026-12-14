@@ -19,6 +19,7 @@
 - **Phase 6 (Control Center):** Complete — Swipe-down / top-bar Control Center with real `AudioManager` media volume slider, `WRITE_SETTINGS`/window brightness slider, `Settings.Panel` / Android system panel launchers (Wi-Fi, Bluetooth, Sound, Settings), live Music controls, and Themes shortcut (zero fake toggles).
 - **Phase 7 (Standby Screen):** Complete — Theme-styled & pure-black Low-Power OLED Standby screen opened from Control Center with 12/24h/system clock, date, battery, Media3 controls, `FLAG_KEEP_SCREEN_ON`, in-app brightness dim/restore, minute-aligned updates, AMOLED burn-in drift, and tap/key/gamepad wake.
 - **Phase 8 (Settings, Localization, Audio & Startup):** Complete — 5-page Settings (System, Launcher, Theme, Language, About), pure-Kotlin 25-cue PCM UI sound synthesizer & `AudioTrack` engine (zero bundled binary audio), unified cyan→cobalt dust-wave + Vela logo startup sequence, and complete 10-language localization (`en, sv, de, fr, es, it, nl, pt, ru, ja`).
+- **Phase 9 (Optional Android Extras):** Complete — Strictly opt-in Accessibility Lock/Screenshot service (API 28+, hidden when disabled), opt-in Notification Listener external Now Playing monitor, SAF-only File Manager (`OpenDocumentTree`, conflict-safe copy with progress, mkdir/delete), and off-by-default Game Previews setting.
 
 ## Building
 

@@ -40,6 +40,9 @@ sealed interface HomeExternalEvent {
     data class PickCategoryBackground(val categoryId: String) : HomeExternalEvent
     data object PickLauncherWallpaper : HomeExternalEvent
     data class ApplyLanguage(val languageTag: String) : HomeExternalEvent
+    data object OpenAccessibilitySettings : HomeExternalEvent
+    data object OpenNotificationListenerSettings : HomeExternalEvent
+    data object OpenSafFileManager : HomeExternalEvent
 }
 
 sealed interface CategoryIntent {
@@ -295,6 +298,13 @@ class HomeViewModel(
     fun onSettingsIntent(intent: SettingsIntent) {
         when (intent) {
             SettingsIntent.PickWallpaper -> _externalEvents.tryEmit(HomeExternalEvent.PickLauncherWallpaper)
+            SettingsIntent.OpenAccessibilitySettings ->
+                _externalEvents.tryEmit(HomeExternalEvent.OpenAccessibilitySettings)
+
+            SettingsIntent.OpenNotificationListenerSettings ->
+                _externalEvents.tryEmit(HomeExternalEvent.OpenNotificationListenerSettings)
+
+            SettingsIntent.OpenFileManager -> _externalEvents.tryEmit(HomeExternalEvent.OpenSafFileManager)
             is SettingsIntent.SelectLanguage -> {
                 viewModelScope.launch { settingsRepository.update { it.copy(languageTag = intent.tag) } }
                 _externalEvents.tryEmit(HomeExternalEvent.ApplyLanguage(intent.tag))
@@ -434,6 +444,7 @@ private fun transformAppearanceSetting(
     is SettingsIntent.SetBatteryDisplayMode -> current.copy(batteryDisplayMode = intent.mode)
     is SettingsIntent.SetShowStartupSequence -> current.copy(showStartupSequence = intent.enabled)
     is SettingsIntent.SetHideDuplicateApps -> current.copy(hideDuplicateApps = intent.enabled)
+    is SettingsIntent.SetEnableGamePreviews -> current.copy(enableGamePreviews = intent.enabled)
     is SettingsIntent.SelectTheme -> current.copy(themeId = intent.themeId)
     SettingsIntent.ClearWallpaper -> current.copy(launcherWallpaperUri = null)
     else -> current

@@ -21,6 +21,8 @@ import org.medhatk.vela.domain.CategoryRepository
 import org.medhatk.vela.domain.LauncherSettingsRepository
 import org.medhatk.vela.domain.MediaLibraryRepository
 import org.medhatk.vela.domain.VideoProgressRepository
+import org.medhatk.vela.extras.ExternalMediaMonitor
+import org.medhatk.vela.extras.SafFileRepository
 import org.medhatk.vela.media.Media3MusicController
 import org.medhatk.vela.media.MusicPlayerController
 
@@ -65,6 +67,12 @@ class VelaApplication : Application() {
     lateinit var soundEngine: VelaSoundEngine
         private set
 
+    lateinit var externalMediaMonitor: ExternalMediaMonitor
+        private set
+
+    lateinit var safFileRepository: SafFileRepository
+        private set
+
     private lateinit var database: VelaDatabase
     private lateinit var launcherAppsRepository: LauncherAppsRepository
 
@@ -88,6 +96,8 @@ class VelaApplication : Application() {
         mediaArtworkLoader = MediaArtworkLoader(this)
         musicController = Media3MusicController(this)
         soundEngine = VelaSoundEngine()
+        externalMediaMonitor = ExternalMediaMonitor(this)
+        safFileRepository = SafFileRepository(this)
         launcherAppsRepository = LauncherAppsRepository(
             context = this,
             onPackageTopologyChanged = {

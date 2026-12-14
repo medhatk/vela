@@ -125,4 +125,18 @@
     <string name="settings_about_license">GPL-3.0-or-later · Свободное ПО с открытым исходным кодом</string>
     <string name="settings_about_privacy">Без трекеров, рекламы и доступа в интернет. Все данные остаются на устройстве.</string>
     <string name="settings_about_credits">Вдохновлено psp5 (08Weber) и PSP5 REMAKE (medhatk). Шрифт: Plus Jakarta Sans (SIL OFL 1.1). Медиа: AndroidX Media3 (Apache 2.0).</string>
+    <string name="accessibility_service_label">Vela Блокировка и Снимок</string>
+    <string name="accessibility_service_desc">Дополнительная служба только для блокировки экрана и снимков в Vela.</string>
+    <string name="notification_listener_label">Vela Сейчас играет</string>
+    <string name="settings_extra_accessibility">Служба блокировки и снимков</string>
+    <string name="settings_extra_accessibility_desc">Спецвозможности для кнопок в Центре управления (API 28+)</string>
+    <string name="settings_extra_media_listener">Внешний плеер</string>
+    <string name="settings_extra_media_listener_desc">Доступ к уведомлениям для показа музыки из других приложений</string>
+    <string name="settings_game_previews">Предпросмотр игр</string>
+    <string name="settings_game_previews_desc">Мягкий звуковой отклик при задержке на карточке игры (выкл. по умолчанию)</string>
+    <string name="settings_open_files">Файловый менеджер (SAF)</string>
+    <string name="files_title">Файлы</string>
+    <string name="files_new_folder_hint">Имя новой папки</string>
+    <string name="files_empty">Эта папка пуста.</string>
+    <string name="files_copy">Копия</string>
 </resources>

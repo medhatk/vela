@@ -1,7 +1,6 @@
 package org.medhatk.vela
 
 import android.Manifest
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -37,12 +36,16 @@ import org.medhatk.vela.core.theme.VelaThemeRegistry
 import org.medhatk.vela.data.SystemControlSnapshot
 import org.medhatk.vela.domain.MediaHelpers
 import org.medhatk.vela.domain.MediaSection
+import org.medhatk.vela.extras.NowPlayingMerger
+import org.medhatk.vela.extras.VelaAccessibilityService
 import org.medhatk.vela.ui.home.CategoryIntent
 import org.medhatk.vela.ui.home.HomeExternalEvent
+import org.medhatk.vela.ui.home.HomeExtraOverlaysState
 import org.medhatk.vela.ui.home.HomeScreen
 import org.medhatk.vela.ui.home.HomeViewModel
 import org.medhatk.vela.ui.media.MediaHubViewModel
 import org.medhatk.vela.ui.media.MediaPermissionStatus
+import org.medhatk.vela.ui.settings.ExtrasStatus
 
 class MainActivity : ComponentActivity() {
 
@@ -54,10 +57,24 @@ class MainActivity : ComponentActivity() {
     private var pendingLauncherWallpaper = false
     private val controlSnapshotState = mutableStateOf(SystemControlSnapshot())
     private val startupVisibleState = mutableStateOf(true)
+    private val extrasStatusState = mutableStateOf(ExtrasStatus())
+    private val safTreeUriState = mutableStateOf<Uri?>(null)
     private var lastChargingState: Boolean? = null
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocaleHelper.wrapContext(newBase))
+    }
+
+    private val safFolderPicker = registerForActivityResult(
+        ActivityResultContracts.OpenDocumentTree(),
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                contentResolver.takePersistableUriPermission(uri, flags)
+            }.onFailure { Log.w(TAG, "Persistable tree URI unavailable for $uri", it) }
+            safTreeUriState.value = uri
+        }
     }
 
     private val imageDocumentPicker = registerForActivityResult(
@@ -97,15 +114,13 @@ class MainActivity : ComponentActivity() {
         val (home, media) = createViewModels(this, velaApp)
         homeViewModel = home
         mediaHubViewModel = media
-
         syncMediaPermissions()
         controlSnapshotState.value = velaApp.systemControlRepository.readSnapshot(window.attributes.screenBrightness)
 
         setContent {
             val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
             val mediaState by mediaHubViewModel.uiState.collectAsStateWithLifecycle()
-            val controlSnapshot by controlSnapshotState
-            val showStartup by startupVisibleState
+            val externalNowPlaying by velaApp.externalMediaMonitor.externalNowPlaying.collectAsStateWithLifecycle()
             val themeSpec = VelaThemeRegistry.byId(uiState.settings.themeId)
 
             LaunchedEffect(themeSpec.isDark) { applySystemBars(isDarkTheme = themeSpec.isDark) }
@@ -122,29 +137,31 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(mediaHubViewModel) {
                 mediaHubViewModel.permissionRequests.collect(::requestMediaPermissions)
             }
-
             BackHandler(enabled = true) {
-                if (startupVisibleState.value) {
-                    startupVisibleState.value = false
-                } else if (!mediaHubViewModel.handleBackAction()) {
-                    homeViewModel.onAction(VelaAction.Back)
+                when {
+                    startupVisibleState.value -> startupVisibleState.value = false
+                    safTreeUriState.value != null -> safTreeUriState.value = null
+                    !mediaHubViewModel.handleBackAction() -> homeViewModel.onAction(VelaAction.Back)
                 }
             }
-
             val callbacks = remember(velaApp, homeViewModel, mediaHubViewModel) {
                 val handlers = buildControlHandlers(this, velaApp, homeViewModel, controlSnapshotState)
                 createHomeCallbacks(this, velaApp, homeViewModel, mediaHubViewModel, handlers)
             }
-
-            VelaTheme(
-                themeId = uiState.settings.themeId,
-                reduceMotion = uiState.settings.reduceMotion,
-            ) {
+            val extrasOverlayState = HomeExtraOverlaysState(
+                mergedNowPlaying = NowPlayingMerger.merge(mediaState.nowPlaying, externalNowPlaying),
+                extrasStatus = extrasStatusState.value,
+                activeSafTreeUri = safTreeUriState.value,
+                safRepository = velaApp.safFileRepository,
+                onDismissFileManager = { safTreeUriState.value = null },
+            )
+            VelaTheme(themeId = uiState.settings.themeId, reduceMotion = uiState.settings.reduceMotion) {
                 HomeScreen(
                     uiState = uiState,
                     mediaState = mediaState,
-                    controlSnapshot = controlSnapshot,
-                    showStartupOverlay = showStartup,
+                    controlSnapshot = controlSnapshotState.value,
+                    extrasState = extrasOverlayState,
+                    showStartupOverlay = startupVisibleState.value,
                     onStartupFinished = { startupVisibleState.value = false },
                     callbacks = callbacks,
                 )
@@ -157,6 +174,11 @@ class MainActivity : ComponentActivity() {
         if (::mediaHubViewModel.isInitialized) syncMediaPermissions()
         val velaApp = application as VelaApplication
         controlSnapshotState.value = velaApp.systemControlRepository.readSnapshot(window.attributes.screenBrightness)
+        velaApp.externalMediaMonitor.refresh()
+        extrasStatusState.value = ExtrasStatus(
+            accessibilityActive = VelaAccessibilityService.isSupportedAndActive,
+            notificationListenerActive = velaApp.externalMediaMonitor.isNotificationAccessGranted(),
+        )
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -247,44 +269,27 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleExternalEvent(event: HomeExternalEvent) {
-        val intent = when (event) {
+        when (event) {
             is HomeExternalEvent.PickCategoryBackground -> {
                 pendingBgCategoryId = event.categoryId
                 pendingLauncherWallpaper = false
                 runCatching { imageDocumentPicker.launch(arrayOf("image/*")) }
-                    .onFailure { Log.w(TAG, "No document picker available", it) }
-                null
             }
 
             HomeExternalEvent.PickLauncherWallpaper -> {
                 pendingBgCategoryId = null
                 pendingLauncherWallpaper = true
                 runCatching { imageDocumentPicker.launch(arrayOf("image/*")) }
-                    .onFailure { Log.w(TAG, "No document picker available", it) }
-                null
             }
 
             is HomeExternalEvent.ApplyLanguage -> {
                 AppLocaleHelper.saveAndApply(this, event.languageTag)
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) recreate()
-                null
             }
 
-            is HomeExternalEvent.OpenAppInfo -> Intent(
-                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.fromParts("package", event.packageName, null),
-            )
-
-            is HomeExternalEvent.RequestUninstall -> Intent(
-                Intent.ACTION_DELETE,
-                Uri.fromParts("package", event.packageName, null),
-            )
-        }
-        intent?.let { target ->
-            try {
-                startActivity(target)
-            } catch (ex: ActivityNotFoundException) {
-                Log.w(TAG, "No activity available for $target", ex)
+            HomeExternalEvent.OpenSafFileManager -> runCatching { safFolderPicker.launch(null) }
+            else -> resolveExternalActivityIntent(event)?.let { target ->
+                runCatching { startActivity(target) }.onFailure { Log.w(TAG, "No activity for $target", it) }
             }
         }
     }
@@ -313,4 +318,20 @@ class MainActivity : ComponentActivity() {
             KeyEvent.KEYCODE_BUTTON_B,
         )
     }
+}
+
+private fun resolveExternalActivityIntent(event: HomeExternalEvent): Intent? = when (event) {
+    HomeExternalEvent.OpenAccessibilitySettings -> Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+    HomeExternalEvent.OpenNotificationListenerSettings -> Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+    is HomeExternalEvent.OpenAppInfo -> Intent(
+        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+        Uri.fromParts("package", event.packageName, null),
+    )
+
+    is HomeExternalEvent.RequestUninstall -> Intent(
+        Intent.ACTION_DELETE,
+        Uri.fromParts("package", event.packageName, null),
+    )
+
+    else -> null
 }

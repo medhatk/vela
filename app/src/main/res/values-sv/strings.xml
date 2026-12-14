@@ -123,4 +123,18 @@
     <string name="settings_about_license">GPL-3.0-or-later · Fri och öppen källkod</string>
     <string name="settings_about_privacy">Inga spårare, inga annonser och ingen internetbehörighet. Allt stannar på enheten.</string>
     <string name="settings_about_credits">Inspirerad av psp5 (08Weber) och PSP5 REMAKE (medhatk). Typsnitt: Plus Jakarta Sans (SIL OFL 1.1). Media: AndroidX Media3 (Apache 2.0).</string>
+    <string name="accessibility_service_label">Vela Lås &amp; Skärmdump</string>
+    <string name="accessibility_service_desc">Valfri tjänst som bara används när du trycker på Lås skärm eller Skärmdump i Vela.</string>
+    <string name="notification_listener_label">Vela Spelas nu</string>
+    <string name="settings_extra_accessibility">Lås- och skärmdumptjänst</string>
+    <string name="settings_extra_accessibility_desc">Valfri hjälpmedelstjänst för lås och skärmdump i Kontrollcenter (API 28+)</string>
+    <string name="settings_extra_media_listener">Externt Spelas nu</string>
+    <string name="settings_extra_media_listener_desc">Valfri aviseringsåtkomst för att visa musik från andra appar</string>
+    <string name="settings_game_previews">Spelförhandsvisningar</string>
+    <string name="settings_game_previews_desc">Spela en diskret ljudsignal efter en stund på ett spelkort (av som standard)</string>
+    <string name="settings_open_files">Filhanterare (SAF)</string>
+    <string name="files_title">Filer</string>
+    <string name="files_new_folder_hint">Nytt mappnamn</string>
+    <string name="files_empty">Den här mappen är tom.</string>
+    <string name="files_copy">Kopiera</string>
 </resources>

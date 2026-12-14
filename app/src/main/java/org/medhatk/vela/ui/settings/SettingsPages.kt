@@ -39,6 +39,7 @@ import kotlin.math.roundToInt
 @Composable
 internal fun SystemSettingsPage(
     settings: LauncherSettings,
+    extrasStatus: ExtrasStatus,
     onIntent: (SettingsIntent) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -67,6 +68,18 @@ internal fun SystemSettingsPage(
             subtitle = stringResource(R.string.settings_reduce_motion_desc),
             checked = settings.reduceMotion,
             onToggle = { onIntent(SettingsIntent.SetReduceMotion(!settings.reduceMotion)) },
+        )
+        SettingsToggleRow(
+            title = stringResource(R.string.settings_extra_accessibility),
+            subtitle = stringResource(R.string.settings_extra_accessibility_desc),
+            checked = extrasStatus.accessibilityActive,
+            onToggle = { onIntent(SettingsIntent.OpenAccessibilitySettings) },
+        )
+        SettingsToggleRow(
+            title = stringResource(R.string.settings_extra_media_listener),
+            subtitle = stringResource(R.string.settings_extra_media_listener_desc),
+            checked = extrasStatus.notificationListenerActive,
+            onToggle = { onIntent(SettingsIntent.OpenNotificationListenerSettings) },
         )
     }
 }
@@ -99,10 +112,21 @@ internal fun LauncherSettingsPage(
             onToggle = { onIntent(SettingsIntent.SetHideDuplicateApps(!settings.hideDuplicateApps)) },
         )
         SettingsToggleRow(
+            title = stringResource(R.string.settings_game_previews),
+            subtitle = stringResource(R.string.settings_game_previews_desc),
+            checked = settings.enableGamePreviews,
+            onToggle = { onIntent(SettingsIntent.SetEnableGamePreviews(!settings.enableGamePreviews)) },
+        )
+        SettingsToggleRow(
             title = stringResource(R.string.settings_startup_anim),
             subtitle = stringResource(R.string.settings_startup_anim_desc),
             checked = settings.showStartupSequence,
             onToggle = { onIntent(SettingsIntent.SetShowStartupSequence(!settings.showStartupSequence)) },
+        )
+        TransportButton(
+            label = stringResource(R.string.settings_open_files),
+            active = true,
+            onClick = { onIntent(SettingsIntent.OpenFileManager) },
         )
     }
 }

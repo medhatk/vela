@@ -11,6 +11,7 @@ import org.medhatk.vela.data.SystemControlSnapshot
 import org.medhatk.vela.ui.controlcenter.ControlCenterCapabilities
 import org.medhatk.vela.ui.controlcenter.ControlCenterSheet
 import org.medhatk.vela.ui.controlcenter.ControlCenterState
+import org.medhatk.vela.ui.extras.FileManagerSheet
 import org.medhatk.vela.ui.library.CategoryAssignSheet
 import org.medhatk.vela.ui.library.CategoryPickerSheet
 import org.medhatk.vela.ui.media.MediaHubIntent
@@ -22,11 +23,13 @@ import org.medhatk.vela.ui.settings.SettingsScreen
 import org.medhatk.vela.ui.standby.StandbyScreen
 import org.medhatk.vela.ui.standby.StandbyUiState
 
+@Suppress("LongParameterList")
 @Composable
 internal fun HomeOverlays(
     uiState: HomeUiState,
     mediaState: MediaHubUiState,
     controlSnapshot: SystemControlSnapshot,
+    extrasState: HomeExtraOverlaysState,
     callbacks: HomeCallbacks,
 ) {
     uiState.optionsSheet?.let { sheetState ->
@@ -48,23 +51,29 @@ internal fun HomeOverlays(
             SearchScreen(searchState, callbacks.search)
         }
     }
-    HomeSystemOverlays(uiState, mediaState, controlSnapshot, callbacks)
+    HomeSystemOverlays(uiState, controlSnapshot, extrasState, callbacks)
     MediaFullscreenOverlays(mediaState = mediaState, callbacks = callbacks)
 }
 
 @Composable
 private fun HomeSystemOverlays(
     uiState: HomeUiState,
-    mediaState: MediaHubUiState,
     controlSnapshot: SystemControlSnapshot,
+    extrasState: HomeExtraOverlaysState,
     callbacks: HomeCallbacks,
 ) {
+    val canSystemActions = extrasState.extrasStatus.accessibilityActive
     if (uiState.isControlCenterOpen) {
         ControlCenterSheet(
             state = ControlCenterState(
                 snapshot = controlSnapshot,
-                nowPlaying = mediaState.nowPlaying,
-                capabilities = ControlCenterCapabilities(showStandby = true, showLauncherSettings = true),
+                nowPlaying = extrasState.mergedNowPlaying,
+                capabilities = ControlCenterCapabilities(
+                    showStandby = true,
+                    showLauncherSettings = true,
+                    showLockScreen = canSystemActions,
+                    showScreenshot = canSystemActions,
+                ),
             ),
             callbacks = callbacks.controlCenter,
         )
@@ -72,17 +81,28 @@ private fun HomeSystemOverlays(
     if (uiState.isSettingsOpen) {
         SettingsScreen(
             settings = uiState.settings,
+            extrasStatus = extrasState.extrasStatus,
             onIntent = callbacks.onSettingsIntent,
             onDismiss = callbacks.onDismissSettings,
+        )
+    }
+    val treeUri = extrasState.activeSafTreeUri
+    val safRepo = extrasState.safRepository
+    if (treeUri != null && safRepo != null) {
+        FileManagerSheet(
+            treeUri = treeUri,
+            repository = safRepo,
+            onDismiss = extrasState.onDismissFileManager,
         )
     }
     if (uiState.isStandbyOpen) {
         StandbyScreen(
             state = StandbyUiState(
                 status = uiState.systemStatus,
-                nowPlaying = mediaState.nowPlaying,
+                nowPlaying = extrasState.mergedNowPlaying,
                 clockFormatMode = uiState.settings.clockFormatMode,
                 lowPowerMode = uiState.settings.standbyLowPower,
+                showLockOption = canSystemActions,
             ),
             callbacks = callbacks.standby,
         )

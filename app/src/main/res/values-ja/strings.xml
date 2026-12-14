@@ -123,4 +123,18 @@
     <string name="settings_about_license">GPL-3.0-or-later · フリー・オープンソース</string>
     <string name="settings_about_privacy">トラッカー・広告・インターネット権限ゼロ。すべてのデータは端末内に留まります。</string>
     <string name="settings_about_credits">psp5 (08Weber) および PSP5 REMAKE (medhatk) に着想。フォント: Plus Jakarta Sans (SIL OFL 1.1)。メディア: AndroidX Media3 (Apache 2.0)。</string>
+    <string name="accessibility_service_label">Vela ロック＆スクリーンショット</string>
+    <string name="accessibility_service_desc">Vela 内の画面ロックまたはスクリーンショット操作時のみ使用する任意サービスです。</string>
+    <string name="notification_listener_label">Vela 再生中</string>
+    <string name="settings_extra_accessibility">ロック・スクリーンショットサービス</string>
+    <string name="settings_extra_accessibility_desc">コントロールセンター用の任意ユーザー補助機能 (API 28+)</string>
+    <string name="settings_extra_media_listener">外部アプリの再生表示</string>
+    <string name="settings_extra_media_listener_desc">他の音楽アプリの再生情報を表示する任意の通知アクセス</string>
+    <string name="settings_game_previews">ゲームプレビュー</string>
+    <string name="settings_game_previews_desc">ゲームカード上で静止すると控えめなプレビュー音を再生 (既定オフ)</string>
+    <string name="settings_open_files">ファイルマネージャー (SAF)</string>
+    <string name="files_title">ファイル</string>
+    <string name="files_new_folder_hint">新しいフォルダ名</string>
+    <string name="files_empty">このフォルダは空です。</string>
+    <string name="files_copy">コピー</string>
 </resources>

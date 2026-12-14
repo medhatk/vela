@@ -56,6 +56,7 @@ class DataStoreSettingsRepository(
             soundVolumeLevel = prefOr(prefs, KEY_SOUND_VOLUME, DEFAULT_SOUND_LEVEL).coerceIn(0, MAX_SOUND_LEVEL),
             showStartupSequence = prefOr(prefs, KEY_SHOW_STARTUP, true),
             hideDuplicateApps = prefOr(prefs, KEY_HIDE_DUPLICATES, false),
+            enableGamePreviews = prefOr(prefs, KEY_GAME_PREVIEWS, false),
             languageTag = prefOr(prefs, KEY_LANGUAGE_TAG, ""),
             librarySortMode = LibrarySortMode.fromRaw(
                 prefOr(prefs, KEY_LIBRARY_SORT, LibrarySortMode.NAME.rawValue),
@@ -81,6 +82,7 @@ class DataStoreSettingsRepository(
         prefs[KEY_SOUND_VOLUME] = value.soundVolumeLevel.coerceIn(0, MAX_SOUND_LEVEL)
         prefs[KEY_SHOW_STARTUP] = value.showStartupSequence
         prefs[KEY_HIDE_DUPLICATES] = value.hideDuplicateApps
+        prefs[KEY_GAME_PREVIEWS] = value.enableGamePreviews
         prefs[KEY_LIBRARY_SORT] = value.librarySortMode.rawValue
         prefs[KEY_LAST_TAB] = value.lastTab.name
         setOrRemove(prefs, KEY_LANGUAGE_TAG, value.languageTag.ifBlank { null })
@@ -107,6 +109,7 @@ class DataStoreSettingsRepository(
         val KEY_SOUND_VOLUME = intPreferencesKey("sound_volume_level")
         val KEY_SHOW_STARTUP = booleanPreferencesKey("show_startup_sequence")
         val KEY_HIDE_DUPLICATES = booleanPreferencesKey("hide_duplicate_apps")
+        val KEY_GAME_PREVIEWS = booleanPreferencesKey("enable_game_previews")
         val KEY_LANGUAGE_TAG = stringPreferencesKey("language_tag")
         val KEY_LIBRARY_SORT = intPreferencesKey("library_sort_mode")
         val KEY_LAST_TAB = stringPreferencesKey("last_tab")

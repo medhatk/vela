@@ -66,3 +66,10 @@ All notable changes to Vela are documented in this file.
 - Implemented unified `StartupOverlay` dust-wave + Vela sail-V logo intro (`seed = 0x5eed5`, cyan→cobalt S-curve wave, skippable after 0.30 s, shortened under Reduce Motion, toggleable in Settings).
 - Implemented per-app locale switching (`AppLocaleHelper` via `LocaleManager` on Android 13+ and `createConfigurationContext` on Android 8–12) and complete 10-language localization (`en`, `sv`, `de`, `fr`, `es`, `it`, `nl`, `pt`, `ru`, `ja`) with 0 Android Lint missing-translation/quantity errors.
 - Added `VelaSoundSynthesizerTest` and Settings coverage in `HomeViewModelTest` (45 unit tests total).
+
+### Phase 9 — Optional Android Extras
+- Added strictly opt-in `VelaAccessibilityService` (`canRetrieveWindowContent="false"`, zero event monitoring) for on-demand Lock Screen and Screenshot via `performGlobalAction` (API 28+); Lock and Screenshot entries in `ControlCenterSheet` and `StandbyScreen` remain hidden unless the user enables the service.
+- Added strictly opt-in `VelaMediaListenerService` and `ExternalMediaMonitor` with `NowPlayingMerger` to display and control active external media players in the Top Bar pill, Control Center, and Standby Screen whenever Vela's internal player is idle or paused.
+- Added SAF-only `SafFileRepository`, `SafConflictResolver`, and `FileManagerSheet` (`OpenDocumentTree` browsing, folder creation, conflict-safe duplicate with progress bar, and deletion — zero `MANAGE_EXTERNAL_STORAGE`).
+- Added optional `enableGamePreviews` setting (off by default, 900 ms dwell cue on focused games) and updated all 10 language string tables.
+- Added `Phase9ExtrasTest` covering `NowPlayingMerger` and `SafConflictResolver` (48 unit tests total).

@@ -64,6 +64,7 @@ fun HomeScreen(
     uiState: HomeUiState,
     mediaState: MediaHubUiState,
     controlSnapshot: SystemControlSnapshot,
+    extrasState: HomeExtraOverlaysState,
     showStartupOverlay: Boolean,
     onStartupFinished: () -> Unit,
     callbacks: HomeCallbacks,
@@ -78,6 +79,14 @@ fun HomeScreen(
         }
     }
 
+    val selectedCard = uiState.cards.getOrNull(uiState.focusState.selectedIndex) as? HomeRowCard.AppCard
+    LaunchedEffect(uiState.settings.enableGamePreviews, selectedCard?.cardKey) {
+        if (uiState.settings.enableGamePreviews && selectedCard?.isGameEffective == true) {
+            delay(GAME_PREVIEW_DWELL_MS)
+            callbacks.onPlaySound(VelaSoundId.DETAIL_IN)
+        }
+    }
+
     val accentTint = rememberSelectedAccentTint(uiState = uiState, loadAccent = callbacks.loadAccent)
     val effectiveBackdropUri = uiState.activeCategoryBackgroundUri ?: uiState.settings.launcherWallpaperUri
 
@@ -88,6 +97,7 @@ fun HomeScreen(
         HomeScaffoldBody(
             uiState = uiState,
             mediaState = mediaState,
+            nowPlaying = extrasState.mergedNowPlaying,
             snackbarHostState = snackbarHostState,
             callbacks = callbacks,
         )
@@ -95,6 +105,7 @@ fun HomeScreen(
             uiState = uiState,
             mediaState = mediaState,
             controlSnapshot = controlSnapshot,
+            extrasState = extrasState,
             callbacks = callbacks,
         )
         if (showStartupOverlay && uiState.settings.showStartupSequence) {
@@ -128,6 +139,7 @@ private fun rememberSelectedAccentTint(
 private fun HomeScaffoldBody(
     uiState: HomeUiState,
     mediaState: MediaHubUiState,
+    nowPlaying: org.medhatk.vela.domain.NowPlayingState,
     snackbarHostState: SnackbarHostState,
     callbacks: HomeCallbacks,
 ) {
@@ -141,7 +153,7 @@ private fun HomeScaffoldBody(
                 .padding(innerPadding)
                 .windowInsetsPadding(WindowInsets.safeDrawing),
         ) {
-            SwipeableTopBar(uiState = uiState, mediaState = mediaState, callbacks = callbacks)
+            SwipeableTopBar(uiState = uiState, nowPlaying = nowPlaying, callbacks = callbacks)
             AnimatedVisibility(visible = uiState.showThemeStrip) {
                 ThemeSwatchStrip(
                     selectedThemeId = uiState.settings.themeId,
@@ -207,7 +219,7 @@ private fun SelectedAccentWash(accent: Color?) {
 @Composable
 private fun SwipeableTopBar(
     uiState: HomeUiState,
-    mediaState: MediaHubUiState,
+    nowPlaying: org.medhatk.vela.domain.NowPlayingState,
     callbacks: HomeCallbacks,
 ) {
     var dragX by remember { mutableFloatStateOf(0f) }
@@ -220,7 +232,7 @@ private fun SwipeableTopBar(
         activeCategoryName = uiState.activeCategoryName,
         status = uiState.systemStatus,
         batteryMode = uiState.settings.batteryDisplayMode,
-        nowPlaying = mediaState.nowPlaying,
+        nowPlaying = nowPlaying,
         onSelectTab = callbacks.onSelectTab,
         onClickNowPlaying = callbacks.onClickNowPlaying,
         onOpenControlCenter = callbacks.onOpenControlCenter,
@@ -411,3 +423,4 @@ private fun HomeFooterRight(
 
 private const val TAB_SWIPE_THRESHOLD_PX = 96f
 private const val CONTROL_CENTER_SWIPE_PX = 64f
+private const val GAME_PREVIEW_DWELL_MS = 900L

@@ -129,4 +129,18 @@
     <string name="settings_about_license">GPL-3.0-or-later · Free &amp; Open Source</string>
     <string name="settings_about_privacy">Zero trackers, zero ads, and no internet permission. All app data and media stay on your device.</string>
     <string name="settings_about_credits">Inspired by psp5 (08Weber) and PSP5 REMAKE (medhatk). Typeface: Plus Jakarta Sans (SIL OFL 1.1). Media engine: AndroidX Media3 (Apache 2.0).</string>
+    <string name="accessibility_service_label">Vela Lock &amp; Screenshot</string>
+    <string name="accessibility_service_desc">Optional service used only when you tap Lock Screen or Screenshot inside Vela. Does not read screen content.</string>
+    <string name="notification_listener_label">Vela Now Playing</string>
+    <string name="settings_extra_accessibility">Lock &amp; Screenshot service</string>
+    <string name="settings_extra_accessibility_desc">Optional Accessibility action for Control Center lock and screenshot (API 28+)</string>
+    <string name="settings_extra_media_listener">External Now Playing</string>
+    <string name="settings_extra_media_listener_desc">Optional Notification Access to show playback from other music apps</string>
+    <string name="settings_game_previews">Game focus previews</string>
+    <string name="settings_game_previews_desc">Play a subtle ambient cue after dwelling on a game card (off by default)</string>
+    <string name="settings_open_files">File Manager (SAF)</string>
+    <string name="files_title">Files</string>
+    <string name="files_new_folder_hint">New folder name</string>
+    <string name="files_empty">This folder is empty.</string>
+    <string name="files_copy">Copy</string>
 </resources>

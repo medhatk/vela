@@ -36,6 +36,7 @@ import org.medhatk.vela.ui.media.TransportButton
 @Composable
 internal fun SettingsScreen(
     settings: LauncherSettings,
+    extrasStatus: ExtrasStatus,
     onIntent: (SettingsIntent) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -50,18 +51,7 @@ internal fun SettingsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.settings_title),
-                color = theme.ink.textPrimary,
-                style = VelaTheme.typography.titleLarge,
-            )
-            TransportButton(label = stringResource(R.string.media_close), onClick = onDismiss)
-        }
+        SettingsHeaderRow(onDismiss = onDismiss)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -69,11 +59,7 @@ internal fun SettingsScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             SettingsPage.entries.forEach { page ->
-                SectionChip(
-                    label = pageLabel(page),
-                    selected = page == selectedPage,
-                    onClick = { selectedPage = page },
-                )
+                SectionChip(label = pageLabel(page), selected = page == selectedPage, onClick = { selectedPage = page })
             }
         }
         Box(
@@ -87,13 +73,29 @@ internal fun SettingsScreen(
                 .padding(14.dp),
         ) {
             when (selectedPage) {
-                SettingsPage.SYSTEM -> SystemSettingsPage(settings = settings, onIntent = onIntent)
-                SettingsPage.LAUNCHER -> LauncherSettingsPage(settings = settings, onIntent = onIntent)
-                SettingsPage.THEME -> ThemeSettingsPage(settings = settings, onIntent = onIntent)
-                SettingsPage.LANGUAGE -> LanguageSettingsPage(settings = settings, onIntent = onIntent)
+                SettingsPage.SYSTEM -> SystemSettingsPage(settings, extrasStatus, onIntent)
+                SettingsPage.LAUNCHER -> LauncherSettingsPage(settings, onIntent)
+                SettingsPage.THEME -> ThemeSettingsPage(settings, onIntent)
+                SettingsPage.LANGUAGE -> LanguageSettingsPage(settings, onIntent)
                 SettingsPage.ABOUT -> AboutSettingsPage()
             }
         }
+    }
+}
+
+@Composable
+private fun SettingsHeaderRow(onDismiss: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.settings_title),
+            color = VelaTheme.spec.ink.textPrimary,
+            style = VelaTheme.typography.titleLarge,
+        )
+        TransportButton(label = stringResource(R.string.media_close), onClick = onDismiss)
     }
 }
 

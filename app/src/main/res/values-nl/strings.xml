@@ -123,4 +123,18 @@
     <string name="settings_about_license">GPL-3.0-or-later · Vrije open-source software</string>
     <string name="settings_about_privacy">Geen trackers, geen advertenties en geen internettoestemming. Alles blijft lokaal.</string>
     <string name="settings_about_credits">Geïnspireerd door psp5 (08Weber) en PSP5 REMAKE (medhatk). Lettertype: Plus Jakarta Sans (SIL OFL 1.1). Media: AndroidX Media3 (Apache 2.0).</string>
+    <string name="accessibility_service_label">Vela Vergrendelen &amp; Screenshot</string>
+    <string name="accessibility_service_desc">Optionele dienst alleen voor Vergrendelen of Schermafbeelding in Vela.</string>
+    <string name="notification_listener_label">Vela Nu spelend</string>
+    <string name="settings_extra_accessibility">Vergrendel- &amp; screenshotdienst</string>
+    <string name="settings_extra_accessibility_desc">Optionele toegankelijkheid voor Bedieningspaneel (API 28+)</string>
+    <string name="settings_extra_media_listener">Externe weergave</string>
+    <string name="settings_extra_media_listener_desc">Optionele meldingstoegang voor andere muziek-apps</string>
+    <string name="settings_game_previews">Game-voorbeelden</string>
+    <string name="settings_game_previews_desc">Speelt een subtiel geluid bij rust op een gamekaart (standaard uit)</string>
+    <string name="settings_open_files">Bestandsbeheer (SAF)</string>
+    <string name="files_title">Bestanden</string>
+    <string name="files_new_folder_hint">Nieuwe mapnaam</string>
+    <string name="files_empty">Deze map is leeg.</string>
+    <string name="files_copy">Kopiëren</string>
 </resources>

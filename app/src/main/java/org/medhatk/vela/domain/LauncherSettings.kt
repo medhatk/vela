@@ -36,6 +36,7 @@ data class LauncherSettings(
     val soundVolumeLevel: Int = 7,
     val showStartupSequence: Boolean = true,
     val hideDuplicateApps: Boolean = false,
+    val enableGamePreviews: Boolean = false,
     val languageTag: String = "",
     val librarySortMode: LibrarySortMode = LibrarySortMode.NAME,
     val lastTab: VelaTab = VelaTab.GAMES,
