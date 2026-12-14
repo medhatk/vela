@@ -416,6 +416,7 @@ private fun DrawScope.drawBatteryFill(
 @Composable
 private fun tabLabel(tab: VelaTab): String = when (tab) {
     VelaTab.GAMES -> stringResource(R.string.tab_games)
+    is VelaTab.System -> org.medhatk.vela.emulation.EmulatorCoreRegistry.bySystem(tab.systemId).shortBadge
     VelaTab.APPS -> stringResource(R.string.tab_apps)
     VelaTab.LIBRARY -> stringResource(R.string.tab_library)
     VelaTab.MEDIA -> stringResource(R.string.tab_media)

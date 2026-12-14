@@ -1,10 +1,56 @@
 package org.medhatk.vela.core.input
 
-enum class VelaTab {
-    GAMES,
-    APPS,
-    LIBRARY,
-    MEDIA,
+import org.medhatk.vela.emulation.EmulatedSystemId
+import org.medhatk.vela.emulation.EmulatorCoreRegistry
+
+/**
+ * Top-bar launcher tabs. Every emulator core registered in [EmulatorCoreRegistry]
+ * automatically gets its own [System] tab right alongside [GAMES].
+ */
+sealed interface VelaTab {
+    val storageKey: String
+
+    data object GAMES : VelaTab {
+        override val storageKey: String = "GAMES"
+    }
+
+    data class System(val systemId: EmulatedSystemId) : VelaTab {
+        override val storageKey: String = "$SYSTEM_PREFIX${systemId.code}"
+    }
+
+    data object APPS : VelaTab {
+        override val storageKey: String = "APPS"
+    }
+
+    data object LIBRARY : VelaTab {
+        override val storageKey: String = "LIBRARY"
+    }
+
+    data object MEDIA : VelaTab {
+        override val storageKey: String = "MEDIA"
+    }
+
+    companion object {
+        private const val SYSTEM_PREFIX = "SYSTEM:"
+
+        val entries: List<VelaTab>
+            get() = buildList {
+                add(GAMES)
+                EmulatorCoreRegistry.allCores.forEach { core -> add(System(core.systemId)) }
+                add(APPS)
+                add(LIBRARY)
+                add(MEDIA)
+            }
+
+        fun fromStorageKey(key: String?): VelaTab = when {
+            key == null -> GAMES
+            key.startsWith(SYSTEM_PREFIX) -> EmulatedSystemId.fromCode(key.removePrefix(SYSTEM_PREFIX))
+                ?.let(::System)
+                ?: GAMES
+
+            else -> entries.firstOrNull { it.storageKey == key } ?: GAMES
+        }
+    }
 }
 
 sealed interface VelaAction {

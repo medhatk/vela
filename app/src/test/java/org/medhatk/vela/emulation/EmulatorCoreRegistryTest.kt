@@ -4,7 +4,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.medhatk.vela.core.input.VelaTab
+import org.medhatk.vela.domain.CatalogBuildRequest
 import org.medhatk.vela.domain.EmulatedGame
+import org.medhatk.vela.domain.HomeCatalogBuilder
+import org.medhatk.vela.domain.HomeRowCard
+import org.medhatk.vela.domain.LaunchItem
 
 class EmulatorCoreRegistryTest {
 
@@ -69,5 +74,40 @@ class EmulatorCoreRegistryTest {
         assertTrue(item.isSystemGame)
         assertEquals("Ridge Racer", item.label)
         assertEquals(game, item.emulatedGame)
+    }
+
+    @Test
+    fun dynamicSystemTabs_appearAlongsideGamesAndFilterPerConsole() {
+        val tabs = VelaTab.entries
+        assertEquals(
+            listOf(
+                VelaTab.GAMES,
+                VelaTab.System(EmulatedSystemId.PS1),
+                VelaTab.System(EmulatedSystemId.N64),
+                VelaTab.APPS,
+                VelaTab.LIBRARY,
+                VelaTab.MEDIA,
+            ),
+            tabs,
+        )
+        assertEquals(VelaTab.System(EmulatedSystemId.N64), VelaTab.fromStorageKey("SYSTEM:n64"))
+
+        val androidGame = LaunchItem("com.android.game", "Main", "Android Racer", 0L, false, true, 1L)
+        val ps1Game = EmulatedGame("ps1_1", EmulatedSystemId.PS1, "Tekken 3", "u1", "t3.chd", null, 2L).toLaunchItem()
+        val n64Game = EmulatedGame("n64_1", EmulatedSystemId.N64, "Mario 64", "u2", "m64.z64", null, 3L).toLaunchItem()
+        val all = listOf(androidGame, ps1Game, n64Game)
+
+        val gamesCards = HomeCatalogBuilder.buildRow(CatalogBuildRequest(VelaTab.GAMES, all, emptyMap(), true))
+            .filterIsInstance<HomeRowCard.AppCard>().map { it.item.label }
+        val ps1Cards = HomeCatalogBuilder.buildRow(
+            CatalogBuildRequest(VelaTab.System(EmulatedSystemId.PS1), all, emptyMap(), true),
+        ).filterIsInstance<HomeRowCard.AppCard>().map { it.item.label }
+        val n64Cards = HomeCatalogBuilder.buildRow(
+            CatalogBuildRequest(VelaTab.System(EmulatedSystemId.N64), all, emptyMap(), true),
+        ).filterIsInstance<HomeRowCard.AppCard>().map { it.item.label }
+
+        assertEquals(setOf("Android Racer", "Tekken 3", "Mario 64"), gamesCards.toSet())
+        assertEquals(listOf("Tekken 3"), ps1Cards)
+        assertEquals(listOf("Mario 64"), n64Cards)
     }
 }

@@ -40,7 +40,7 @@ class DataStoreSettingsRepository(
     private fun readSettings(prefs: Preferences): LauncherSettings {
         val themeCode = prefOr(prefs, KEY_THEME_CODE, VelaThemeId.VELA_DEEP.code)
         val savedTabName = prefs[KEY_LAST_TAB]
-        val resolvedTab = VelaTab.entries.firstOrNull { it.name == savedTabName } ?: VelaTab.GAMES
+        val resolvedTab = VelaTab.fromStorageKey(savedTabName)
         return LauncherSettings(
             themeId = VelaThemeRegistry.byCode(themeCode).id,
             reduceMotion = prefOr(prefs, KEY_REDUCE_MOTION, false),
@@ -86,7 +86,7 @@ class DataStoreSettingsRepository(
         prefs[KEY_HIDE_DUPLICATES] = value.hideDuplicateApps
         prefs[KEY_GAME_PREVIEWS] = value.enableGamePreviews
         prefs[KEY_LIBRARY_SORT] = value.librarySortMode.rawValue
-        prefs[KEY_LAST_TAB] = value.lastTab.name
+        prefs[KEY_LAST_TAB] = value.lastTab.storageKey
         prefs[KEY_SHOW_TOUCH_CONTROLS] = value.showTouchControls
         setOrRemove(prefs, KEY_LANGUAGE_TAG, value.languageTag.ifBlank { null })
         setOrRemove(prefs, KEY_LAST_SELECTED_KEY, value.lastSelectedKey)

@@ -300,12 +300,19 @@ private fun HomeTabContent(
             callbacks = callbacks,
         )
 
-        uiState.cards.isEmpty() -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(
-                text = stringResource(R.string.home_empty),
-                color = theme.ink.textSecondary,
-                style = VelaTheme.typography.body,
-            )
+        uiState.cards.isEmpty() -> {
+            val activeTab = uiState.focusState.tab
+            if (activeTab is VelaTab.System) {
+                EmptySystemTabView(systemId = activeTab.systemId, onSettingsIntent = callbacks.onSettingsIntent)
+            } else {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = stringResource(R.string.home_empty),
+                        color = theme.ink.textSecondary,
+                        style = VelaTheme.typography.body,
+                    )
+                }
+            }
         }
 
         else -> HeroCardRow(
@@ -395,6 +402,47 @@ private fun HomeFooterActions(
             glyph = VelaActionGlyph.SETTINGS,
             onClick = callbacks.onOpenSettings,
         )
+    }
+}
+
+@Composable
+private fun EmptySystemTabView(
+    systemId: org.medhatk.vela.emulation.EmulatedSystemId,
+    onSettingsIntent: (org.medhatk.vela.ui.settings.SettingsIntent) -> Unit,
+) {
+    val theme = VelaTheme.spec
+    val spec = org.medhatk.vela.emulation.EmulatorCoreRegistry.bySystem(systemId)
+    val exts = spec.supportedExtensions.joinToString(", ") { ".$it" }
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(
+            modifier = Modifier.padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = "${spec.shortBadge} · ${spec.coreDisplayName}",
+                color = theme.ink.textPrimary,
+                style = VelaTheme.typography.headline,
+            )
+            Text(
+                text = stringResource(R.string.emu_core_meta, 0, exts),
+                color = theme.ink.textSecondary,
+                style = VelaTheme.typography.body,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                VelaTouchPill(
+                    label = stringResource(R.string.emu_rom_select_folder),
+                    glyph = VelaActionGlyph.CATEGORIES,
+                    primary = true,
+                    onClick = { onSettingsIntent(org.medhatk.vela.ui.settings.SettingsIntent.PickRomFolder(systemId)) },
+                )
+                VelaTouchPill(
+                    label = stringResource(R.string.emu_rom_add_file),
+                    glyph = VelaActionGlyph.CONFIRM,
+                    onClick = { onSettingsIntent(org.medhatk.vela.ui.settings.SettingsIntent.AddSingleRom(systemId)) },
+                )
+            }
+        }
     }
 }
 

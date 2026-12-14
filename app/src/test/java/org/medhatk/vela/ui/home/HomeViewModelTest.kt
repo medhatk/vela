@@ -77,6 +77,13 @@ class HomeViewModelTest {
 
         viewModel.onAction(VelaAction.TabNext)
         advanceUntilIdle()
+        assertEquals(
+            VelaTab.System(org.medhatk.vela.emulation.EmulatedSystemId.PS1),
+            viewModel.uiState.value.focusState.tab,
+        )
+
+        viewModel.selectTab(VelaTab.APPS)
+        advanceUntilIdle()
         assertEquals(VelaTab.APPS, viewModel.uiState.value.focusState.tab)
         assertEquals(listOf(notes.key), viewModel.uiState.value.cards.map { it.cardKey })
 

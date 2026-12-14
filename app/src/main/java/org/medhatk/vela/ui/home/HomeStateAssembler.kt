@@ -134,7 +134,7 @@ internal object HomeStateAssembler {
         val targetId = when (tab) {
             VelaTab.GAMES -> settings.gamesCategoryId
             VelaTab.LIBRARY -> settings.libraryCategoryId
-            VelaTab.APPS, VelaTab.MEDIA -> null
+            is VelaTab.System, VelaTab.APPS, VelaTab.MEDIA -> null
         }
         return targetId?.let { id -> categories.firstOrNull { it.id == id } }
     }
@@ -219,7 +219,8 @@ internal object HomeStateAssembler {
         showAllGamesOnHome: Boolean,
     ): List<ItemOptionAction> = buildList {
         add(ItemOptionAction.TOGGLE_PIN)
-        if ((tab == VelaTab.GAMES || tab == VelaTab.APPS) && HomeCatalogBuilder.canMoveCard(card, showAllGamesOnHome)) {
+        val isRowTab = tab == VelaTab.GAMES || tab == VelaTab.APPS || tab is VelaTab.System
+        if (isRowTab && HomeCatalogBuilder.canMoveCard(card, showAllGamesOnHome)) {
             add(ItemOptionAction.START_MOVE)
         }
         add(ItemOptionAction.CHANGE_CARD_IMAGE)

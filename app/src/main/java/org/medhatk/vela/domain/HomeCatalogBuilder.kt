@@ -58,8 +58,9 @@ object HomeCatalogBuilder {
         val visible = request.allApps.filterNot { request.metadataByKey[it.key]?.isHidden == true }
         if (visible.isEmpty()) return emptyList()
 
-        return when (request.tab) {
+        return when (val tab = request.tab) {
             VelaTab.GAMES -> buildGamesRow(visible, request)
+            is VelaTab.System -> buildSystemGamesRow(visible, request.metadataByKey, tab.systemId)
             VelaTab.APPS -> buildAppsRow(visible, request.metadataByKey)
             VelaTab.LIBRARY -> buildLibraryGrid(visible, request)
             VelaTab.MEDIA -> emptyList()
@@ -117,6 +118,17 @@ object HomeCatalogBuilder {
         val limit = if (request.showAllGamesOnHome || categoryKeys != null) null else RECENT_GAMES_LIMIT
         val ordered = orderCards(gameCards, unpinnedLimit = limit)
         return ordered + HomeRowCard.LibraryShortcutCard(totalCount = visible.size)
+    }
+
+    private fun buildSystemGamesRow(
+        visible: List<LaunchItem>,
+        metadataByKey: Map<String, AppMetadata>,
+        systemId: org.medhatk.vela.emulation.EmulatedSystemId,
+    ): List<HomeRowCard> {
+        val systemCards = visible
+            .filter { it.emulatedGame?.systemId == systemId }
+            .map { toAppCard(it, metadataByKey) }
+        return orderCards(systemCards, unpinnedLimit = null)
     }
 
     private fun buildAppsRow(

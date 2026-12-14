@@ -14,10 +14,17 @@ import org.medhatk.vela.core.input.VelaTab
 internal fun DrawScope.drawTopBarTabIcon(tab: VelaTab, color: Color) {
     when (tab) {
         VelaTab.GAMES -> drawGamepadIcon(color)
+        is VelaTab.System -> drawConsoleSystemIcon(color)
         VelaTab.APPS -> drawAppsGridIcon(color)
         VelaTab.LIBRARY -> drawLibraryStackIcon(color)
         VelaTab.MEDIA -> drawMediaNoteIcon(color)
     }
+}
+
+private fun DrawScope.drawConsoleSystemIcon(color: Color) {
+    val stroke = Stroke(width = size.minDimension * 0.11f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    drawCircle(color = color, radius = size.minDimension * 0.40f, style = stroke)
+    drawCircle(color = color, radius = size.minDimension * 0.13f, style = stroke)
 }
 
 private fun DrawScope.drawGamepadIcon(color: Color) {
