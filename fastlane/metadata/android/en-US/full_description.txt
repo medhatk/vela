@@ -1,0 +1,15 @@
+Vela is a free, open-source Android launcher built natively in Kotlin and Jetpack Compose for touchscreens, gamepads, and keyboards.
+
+Key Features:
+- Games & Apps Home: Responsive hero-card carousel for both landscape handhelds/tablets and portrait phones, with ambient icon-accent backdrops, app pinning, drag-free Move reordering, and Games/Apps categorization.
+- Library, Categories & Search: Full app library with Name and Recently Added sorting, custom user categories with optional background images, and instant ranked search across installed personal and work-profile apps.
+- Built-in Media Hub: Browse and play local Music (background foreground service, album art, shuffle, hold-to-seek, Now Playing bar), Pictures (fullscreen viewer & internal launcher wallpaper), and Videos (Media3 player with persistent resume positions).
+- Control Center & Standby Screen: Quick media volume and brightness controls, real Android system panels (Wi-Fi, Bluetooth, Sound), and a power-conscious Standby clock screen with AMOLED burn-in drift and Low-Power OLED mode.
+- 18 Original Themes & Synthesized Audio: 18 WCAG-verified color themes with animated GPU backdrops (AGSL on Android 13+ with Canvas fallback on Android 8-12), pure-Kotlin synthesized UI sound cues, and an optional startup wave intro.
+- 10 Languages & Accessibility: Full localization in English, Swedish, German, French, Spanish, Italian, Dutch, Portuguese, Russian, and Japanese; TalkBack semantics, 200% font scaling, and Reduce Motion support.
+- Strictly Opt-in Android Extras: Optional Accessibility actions (Lock Screen / Screenshot on Android 9+), optional Notification Listener for external Now Playing apps, and a Storage Access Framework file manager.
+
+Privacy & Freedom:
+- Licensed under GPL-3.0-or-later with FOSS-only dependencies.
+- Zero internet permission, zero trackers, zero ads, and zero analytics.
+- Uses LauncherApps (no QUERY_ALL_PACKAGES) and Storage Access Framework (no MANAGE_EXTERNAL_STORAGE).

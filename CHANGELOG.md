@@ -79,3 +79,9 @@ All notable changes to Vela are documented in this file.
 - Added TalkBack `semantics` (`Role.Tab`, `Role.Button`, `contentDescription`, `selected`) across `HomeTopBar` and `HeroCardRow`, multi-line title wrapping (`maxLines = 2`) for 200% font scaling, and frozen dust-wave motion under `reduceMotion` in `StartupOverlay`.
 - Added `ThemeContrastTest` enforcing WCAG 2.1 AA (`>= 4.5:1`) contrast across all 18 themes (and tuned `SLATE_EMERALD`'s pill fill from `#159485` to `#0C7266` with `#FFFFFF` ink to exceed 5.5:1).
 - Added `EdgeCaseQaTest` (1,200+ app catalog normalization/sorting/search, uninstalled pinned app resilience, personal + work profile isolation), Compose UI test `HomeNavigationUiTest` (`compileDebugAndroidTestKotlin` verified), and `docs/qa-checklist.md` (52 unit tests total).
+
+### Phase 11 — Release
+- Configured reproducible R8 release builds in `app/build.gradle.kts` (`dependenciesInfo` disabled for F-Droid, optional external signing via gitignored `keystore.properties` or `VELA_KEYSTORE_*` environment variables, clean unsigned fallback when unconfigured) and stripped Media3's transitive `ACCESS_NETWORK_STATE` permission via `tools:node="remove"` so the merged APK declares zero network permissions.
+- Added F-Droid / IzzyOnDroid Fastlane metadata under `fastlane/metadata/android/en-US/` (`title.txt`, `short_description.txt`, `full_description.txt`, `changelogs/1.txt`).
+- Expanded `.github/workflows/ci.yml` to verify `compileDebugAndroidTestKotlin` and `assembleRelease`, and added `.github/workflows/release.yml` for tag-triggered signed APK releases with `SHA256SUMS.txt`.
+- Completed release & community documentation: updated `README.md`, added `CONTRIBUTING.md`, `SECURITY.md`, `.github/ISSUE_TEMPLATE/` (`bug_report.md`, `feature_request.md`, `device_compatibility.md`, `config.yml`), and `docs/release-checklist.md`.

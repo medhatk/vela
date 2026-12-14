@@ -23,12 +23,19 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run Detekt, Unit Tests, Android Lint, and Debug Build
-        run: ./gradlew detekt testDebugUnitTest lintDebug assembleDebug
+      - name: Run Detekt, Unit Tests, AndroidTest Compile, Lint, Debug & Release Builds
+        run: ./gradlew detekt testDebugUnitTest compileDebugAndroidTestKotlin lintDebug assembleDebug assembleRelease
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: vela-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload Unsigned Release APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vela-release-unsigned-apk
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error

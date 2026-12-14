@@ -1,0 +1,7 @@
+Initial alpha release (0.1.0-alpha):
+- Games, Apps, Library, Categories, and instant Search
+- Built-in Music, Pictures, and Videos Media Hub powered by Media3
+- Control Center with real volume, brightness, and Android system panels
+- Standby screen with OLED low-power mode and burn-in drift
+- 18 WCAG-verified themes, synthesized UI audio, startup wave intro, and 10 languages
+- Opt-in Accessibility Lock/Screenshot, external Now Playing listener, and SAF file manager
