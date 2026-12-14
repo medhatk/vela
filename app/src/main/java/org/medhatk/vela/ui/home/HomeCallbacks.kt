@@ -6,6 +6,7 @@ import org.medhatk.vela.core.input.VelaTab
 import org.medhatk.vela.core.theme.VelaThemeId
 import org.medhatk.vela.domain.HomeRowCard
 import org.medhatk.vela.domain.LaunchItem
+import org.medhatk.vela.ui.controlcenter.ControlCenterCallbacks
 import org.medhatk.vela.ui.library.CategoryPickerCallbacks
 import org.medhatk.vela.ui.media.MediaArtCallbacks
 import org.medhatk.vela.ui.media.MediaHubIntent
@@ -28,6 +29,7 @@ data class HomeCallbacks(
     val onOpenCategories: () -> Unit,
     val onToggleLibrarySort: () -> Unit,
     val onOpenSearch: () -> Unit,
+    val onOpenControlCenter: () -> Unit,
     val categoryPicker: CategoryPickerCallbacks,
     val onToggleAssignCategory: (String) -> Unit,
     val onCreateAndAssignCategory: (String) -> Unit,
@@ -36,4 +38,5 @@ data class HomeCallbacks(
     val mediaArt: MediaArtCallbacks,
     val onMediaIntent: (MediaHubIntent) -> Unit,
     val onClickNowPlaying: () -> Unit,
+    val controlCenter: ControlCenterCallbacks,
 )

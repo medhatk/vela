@@ -56,6 +56,7 @@ internal fun HomeTopBar(
     nowPlaying: NowPlayingState,
     onSelectTab: (VelaTab) -> Unit,
     onClickNowPlaying: () -> Unit,
+    onOpenControlCenter: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -92,7 +93,33 @@ internal fun HomeTopBar(
             )
             Spacer(modifier = Modifier.width(8.dp))
         }
+        ControlCenterTopButton(onClick = onOpenControlCenter)
+        Spacer(modifier = Modifier.width(8.dp))
         SystemStatusCluster(status = status, batteryMode = batteryMode)
+    }
+}
+
+@Composable
+private fun ControlCenterTopButton(onClick: () -> Unit) {
+    val theme = VelaTheme.spec
+    val shape = RoundedCornerShape(14.dp)
+    val strokeColor = theme.ink.textPrimary
+    Canvas(
+        modifier = Modifier
+            .clip(shape)
+            .background(theme.surface.panel)
+            .border(1.dp, theme.surface.border, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 9.dp, vertical = 7.dp)
+            .size(width = 16.dp, height = 14.dp),
+    ) {
+        val w = size.width
+        val h = size.height
+        val stroke = 1.6.dp.toPx()
+        drawLine(strokeColor, Offset(0f, h * 0.25f), Offset(w, h * 0.25f), strokeWidth = stroke)
+        drawCircle(strokeColor, radius = 2.2.dp.toPx(), center = Offset(w * 0.32f, h * 0.25f))
+        drawLine(strokeColor, Offset(0f, h * 0.75f), Offset(w, h * 0.75f), strokeWidth = stroke)
+        drawCircle(strokeColor, radius = 2.2.dp.toPx(), center = Offset(w * 0.70f, h * 0.75f))
     }
 }
 

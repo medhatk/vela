@@ -67,6 +67,7 @@ data class HomeUiState(
     val categoryPicker: CategoryPickerState? = null,
     val categoryAssign: CategoryAssignState? = null,
     val searchState: SearchUiState? = null,
+    val isControlCenterOpen: Boolean = false,
     val homeResetCount: Long = 0L,
 )
 
@@ -174,6 +175,7 @@ class HomeViewModel(
                 isCategoryPickerOpen = false,
                 assignTargetItemKey = null,
                 isSearchOpen = false,
+                isControlCenterOpen = false,
             )
         }
         viewModelScope.launch { settingsRepository.setLastPosition(tab, null) }
@@ -292,6 +294,7 @@ class HomeViewModel(
                 assignTargetItemKey = null,
                 isSearchOpen = false,
                 searchQuery = "",
+                isControlCenterOpen = false,
                 homeResetCount = state.homeResetCount + 1L,
             )
         }

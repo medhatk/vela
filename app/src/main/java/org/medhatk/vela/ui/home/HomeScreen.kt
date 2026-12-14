@@ -6,7 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,7 +50,11 @@ import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.core.ui.VelaActionGlyph
 import org.medhatk.vela.core.ui.VelaActionHint
 import org.medhatk.vela.core.ui.VelaKeyCap
+import org.medhatk.vela.data.SystemControlSnapshot
 import org.medhatk.vela.domain.HomeRowCard
+import org.medhatk.vela.ui.controlcenter.ControlCenterCapabilities
+import org.medhatk.vela.ui.controlcenter.ControlCenterSheet
+import org.medhatk.vela.ui.controlcenter.ControlCenterState
 import org.medhatk.vela.ui.library.CategoryAssignSheet
 import org.medhatk.vela.ui.library.CategoryPickerSheet
 import org.medhatk.vela.ui.library.LibraryScreen
@@ -65,6 +69,7 @@ import org.medhatk.vela.ui.search.SearchScreen
 fun HomeScreen(
     uiState: HomeUiState,
     mediaState: MediaHubUiState,
+    controlSnapshot: SystemControlSnapshot,
     callbacks: HomeCallbacks,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -120,7 +125,12 @@ fun HomeScreen(
             }
         }
 
-        HomeOverlays(uiState = uiState, mediaState = mediaState, callbacks = callbacks)
+        HomeOverlays(
+            uiState = uiState,
+            mediaState = mediaState,
+            controlSnapshot = controlSnapshot,
+            callbacks = callbacks,
+        )
     }
 }
 
@@ -154,6 +164,7 @@ private fun CategoryBackgroundLayer(
 private fun HomeOverlays(
     uiState: HomeUiState,
     mediaState: MediaHubUiState,
+    controlSnapshot: SystemControlSnapshot,
     callbacks: HomeCallbacks,
 ) {
     uiState.optionsSheet?.let { sheetState ->
@@ -188,6 +199,16 @@ private fun HomeOverlays(
                 callbacks = callbacks.search,
             )
         }
+    }
+    if (uiState.isControlCenterOpen) {
+        ControlCenterSheet(
+            state = ControlCenterState(
+                snapshot = controlSnapshot,
+                nowPlaying = mediaState.nowPlaying,
+                capabilities = ControlCenterCapabilities(),
+            ),
+            callbacks = callbacks.controlCenter,
+        )
     }
     MediaFullscreenOverlays(mediaState = mediaState, callbacks = callbacks)
 }
@@ -246,7 +267,8 @@ private fun SwipeableTopBar(
     mediaState: MediaHubUiState,
     callbacks: HomeCallbacks,
 ) {
-    var accumulatedDrag by remember { mutableFloatStateOf(0f) }
+    var dragX by remember { mutableFloatStateOf(0f) }
+    var dragY by remember { mutableFloatStateOf(0f) }
     val tabs = VelaTab.entries
     val currentTab = uiState.focusState.tab
 
@@ -258,18 +280,30 @@ private fun SwipeableTopBar(
         nowPlaying = mediaState.nowPlaying,
         onSelectTab = callbacks.onSelectTab,
         onClickNowPlaying = callbacks.onClickNowPlaying,
+        onOpenControlCenter = callbacks.onOpenControlCenter,
         modifier = Modifier.pointerInput(currentTab) {
-            detectHorizontalDragGestures(
-                onDragStart = { accumulatedDrag = 0f },
-                onHorizontalDrag = { _, dragAmount -> accumulatedDrag += dragAmount },
+            detectDragGestures(
+                onDragStart = {
+                    dragX = 0f
+                    dragY = 0f
+                },
+                onDrag = { _, dragAmount ->
+                    dragX += dragAmount.x
+                    dragY += dragAmount.y
+                },
                 onDragEnd = {
-                    val idx = tabs.indexOf(currentTab)
-                    if (accumulatedDrag > TAB_SWIPE_THRESHOLD_PX && idx > 0) {
-                        callbacks.onSelectTab(tabs[idx - 1])
-                    } else if (accumulatedDrag < -TAB_SWIPE_THRESHOLD_PX && idx < tabs.lastIndex) {
-                        callbacks.onSelectTab(tabs[idx + 1])
+                    if (dragY > CONTROL_CENTER_SWIPE_PX && dragY > kotlin.math.abs(dragX)) {
+                        callbacks.onOpenControlCenter()
+                    } else {
+                        val idx = tabs.indexOf(currentTab)
+                        if (dragX > TAB_SWIPE_THRESHOLD_PX && idx > 0) {
+                            callbacks.onSelectTab(tabs[idx - 1])
+                        } else if (dragX < -TAB_SWIPE_THRESHOLD_PX && idx < tabs.lastIndex) {
+                            callbacks.onSelectTab(tabs[idx + 1])
+                        }
                     }
-                    accumulatedDrag = 0f
+                    dragX = 0f
+                    dragY = 0f
                 },
             )
         },
@@ -433,3 +467,4 @@ private fun HomeFooterRight(
 }
 
 private const val TAB_SWIPE_THRESHOLD_PX = 96f
+private const val CONTROL_CENTER_SWIPE_PX = 64f

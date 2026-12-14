@@ -43,3 +43,12 @@ All notable changes to Vela are documented in this file.
 - Built **Pictures** (responsive thumbnail grid, full-screen viewer with swipe/D-pad navigation, and internal "Set as launcher wallpaper" stored inside Vela without changing system wallpaper).
 - Built **Videos** (thumbnail grid with duration & resume badges, Media3 `ExoPlayer` full-screen player with automatic background-music pause, audio focus coordination, 10-second seek, and persistent resume position).
 - Added `MediaHelpersTest` and `MediaHubViewModelTest` (34 unit tests total).
+
+### Phase 6 — Control Center
+- Added `ControlCenterSheet` opened by swiping down on `HomeTopBar`, tapping the top-bar Control Center button, or triggering `VelaAction.ControlCenter`, and dismissed via swipe-up, tap outside, or `Back`.
+- Implemented `SystemControlRepository` and `SystemControlMath` for real Android controls with zero fake toggles:
+  - Live **Media Volume** slider backed by `AudioManager.STREAM_MUSIC`.
+  - Live **Brightness** slider writing `Settings.System.SCREEN_BRIGHTNESS` when `WRITE_SETTINGS` is granted, or adjusting in-window brightness with a direct shortcut to Android's "Modify system settings" permission page when not granted.
+  - Real system panels via `Settings.Panel` on Android 10+ (with standard `Settings.ACTION_*` fallbacks on Android 8–9) for Wi-Fi / Internet, Bluetooth, Sound Panel, and Android Settings.
+  - Live Music playback controls (Prev / Play-Pause / Next or Open Music) and Themes shortcut; Standby, Launcher Settings, Lock, and Screenshot entries stay hidden via `ControlCenterCapabilities` until Phases 7–9 wire their real screens/services.
+- Added `SystemControlMathTest` and Control Center coverage in `HomeViewModelTest` (38 unit tests total).

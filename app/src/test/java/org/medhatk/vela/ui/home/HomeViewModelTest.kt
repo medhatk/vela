@@ -263,6 +263,29 @@ class HomeViewModelTest {
         collectJob.cancel()
     }
 
+    @Test
+    fun controlCenter_opensAndClosesCleanlyViaActions() = runTest {
+        val repo = FakeAppRepository()
+        val viewModel = createViewModel(repo)
+        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect()
+        }
+
+        repo.emitApps(listOf(sampleItem("org.example.app", "Sample", isGame = true)))
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isControlCenterOpen)
+
+        viewModel.onAction(VelaAction.ControlCenter)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.isControlCenterOpen)
+
+        viewModel.onAction(VelaAction.Back)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isControlCenterOpen)
+
+        collectJob.cancel()
+    }
+
     private fun createViewModel(
         repo: FakeAppRepository,
         meta: FakeMetadataRepository = FakeMetadataRepository(),

@@ -9,6 +9,7 @@ import org.medhatk.vela.data.LauncherAppsRepository
 import org.medhatk.vela.data.RoomAppMetadataRepository
 import org.medhatk.vela.data.RoomCategoryRepository
 import org.medhatk.vela.data.RoomVideoProgressRepository
+import org.medhatk.vela.data.SystemControlRepository
 import org.medhatk.vela.data.SystemStatusRepository
 import org.medhatk.vela.data.db.VelaDatabase
 import org.medhatk.vela.data.media.MediaArtworkLoader
@@ -34,6 +35,9 @@ class VelaApplication : Application() {
         private set
 
     lateinit var systemStatusRepository: SystemStatusRepository
+        private set
+
+    lateinit var systemControlRepository: SystemControlRepository
         private set
 
     lateinit var settingsRepository: LauncherSettingsRepository
@@ -68,6 +72,7 @@ class VelaApplication : Application() {
         iconProvider = LauncherAppIconProvider(this)
         accentExtractor = IconAccentExtractor(iconProvider)
         systemStatusRepository = SystemStatusRepository(this)
+        systemControlRepository = SystemControlRepository(this)
         settingsRepository = DataStoreSettingsRepository(this)
         database = Room.databaseBuilder(this, VelaDatabase::class.java, "vela.db")
             .addMigrations(VelaDatabase.MIGRATION_1_2, VelaDatabase.MIGRATION_2_3)

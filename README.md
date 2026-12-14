@@ -16,6 +16,7 @@
 - **Phase 3 (Home: Games & Apps Tabs):** Complete — Room + DataStore persistence, responsive `HomeTopBar` (4 tabs, live clock & animated battery), `HeroCardRow` (landscape 16:9 & portrait), ambient icon-accent wash, Games/Apps manual override, Pin/Move reordering, and `ItemOptionsSheet` (App Info, Uninstall).
 - **Phase 4 (Library, Categories & Search):** Complete — Room v2 categories (`MIGRATION_1_2`) with create/rename/delete/assign and optional SAF background images, independent Games/Library category filters (active category shown in top-bar pill), `LibraryScreen` with Name / Recently Added sorting and remembered startup position, and live ranked `SearchScreen`.
 - **Phase 5 (Media Hub):** Complete — Android 13+/legacy media permissions flow with graceful denied/empty states, Media3 foreground `VelaMusicService` (Tracks, Albums, embedded/`cover.jpg` art, shuffle, hold-to-seek, notification & audio focus, Top Bar Now Playing pill), Pictures gallery with fullscreen viewer & internal launcher wallpaper, and Media3 Video player with 10s seek & Room v3 resume positions.
+- **Phase 6 (Control Center):** Complete — Swipe-down / top-bar Control Center with real `AudioManager` media volume slider, `WRITE_SETTINGS`/window brightness slider, `Settings.Panel` / Android system panel launchers (Wi-Fi, Bluetooth, Sound, Settings), live Music controls, and Themes shortcut (zero fake toggles).
 
 ## Building
 

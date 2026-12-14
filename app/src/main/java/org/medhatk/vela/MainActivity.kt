@@ -22,15 +22,16 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.medhatk.vela.core.input.KeyEventMapper
 import org.medhatk.vela.core.input.RepeatDirectionController
 import org.medhatk.vela.core.input.VelaAction
 import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.core.theme.VelaThemeRegistry
+import org.medhatk.vela.data.SystemControlSnapshot
 import org.medhatk.vela.domain.MediaHelpers
 import org.medhatk.vela.domain.MediaSection
 import org.medhatk.vela.ui.home.CategoryIntent
@@ -47,6 +48,7 @@ class MainActivity : ComponentActivity() {
     private val stickRepeater = RepeatDirectionController()
     private var lastMotionTimeMs: Long = 0L
     private var pendingBgCategoryId: String? = null
+    private val controlSnapshotState = mutableStateOf(SystemControlSnapshot())
 
     private val categoryBgPicker = registerForActivityResult(
         ActivityResultContracts.OpenDocument(),
@@ -74,32 +76,17 @@ class MainActivity : ComponentActivity() {
         applySystemBars(isDarkTheme = true)
 
         val velaApp = application as VelaApplication
-        homeViewModel = ViewModelProvider(
-            this,
-            HomeViewModel.factory(
-                appRepository = velaApp.appRepository,
-                metadataRepository = velaApp.metadataRepository,
-                settingsRepository = velaApp.settingsRepository,
-                categoryRepository = velaApp.categoryRepository,
-                systemStatusFlow = velaApp.systemStatusRepository.observeStatus(),
-            ),
-        )[HomeViewModel::class.java]
-
-        mediaHubViewModel = ViewModelProvider(
-            this,
-            MediaHubViewModel.factory(
-                mediaRepository = velaApp.mediaLibraryRepository,
-                videoProgressRepository = velaApp.videoProgressRepository,
-                settingsRepository = velaApp.settingsRepository,
-                musicController = velaApp.musicController,
-            ),
-        )[MediaHubViewModel::class.java]
+        val (home, media) = createViewModels(this, velaApp)
+        homeViewModel = home
+        mediaHubViewModel = media
 
         syncMediaPermissions()
+        refreshControlSnapshot(velaApp)
 
         setContent {
             val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
             val mediaState by mediaHubViewModel.uiState.collectAsStateWithLifecycle()
+            val controlSnapshot by controlSnapshotState
             val themeSpec = VelaThemeRegistry.byId(uiState.settings.themeId)
 
             LaunchedEffect(themeSpec.isDark) { applySystemBars(isDarkTheme = themeSpec.isDark) }
@@ -115,14 +102,25 @@ class MainActivity : ComponentActivity() {
             }
 
             val callbacks = remember(velaApp, homeViewModel, mediaHubViewModel) {
-                createHomeCallbacks(this, velaApp, homeViewModel, mediaHubViewModel)
+                val handlers = buildControlHandlers(
+                    activity = this,
+                    velaApp = velaApp,
+                    homeViewModel = homeViewModel,
+                    snapshotState = controlSnapshotState,
+                )
+                createHomeCallbacks(this, velaApp, homeViewModel, mediaHubViewModel, handlers)
             }
 
             VelaTheme(
                 themeId = uiState.settings.themeId,
                 reduceMotion = uiState.settings.reduceMotion,
             ) {
-                HomeScreen(uiState = uiState, mediaState = mediaState, callbacks = callbacks)
+                HomeScreen(
+                    uiState = uiState,
+                    mediaState = mediaState,
+                    controlSnapshot = controlSnapshot,
+                    callbacks = callbacks,
+                )
             }
         }
     }
@@ -130,6 +128,11 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         if (::mediaHubViewModel.isInitialized) syncMediaPermissions()
+        refreshControlSnapshot(application as VelaApplication)
+    }
+
+    private fun refreshControlSnapshot(velaApp: VelaApplication) {
+        controlSnapshotState.value = velaApp.systemControlRepository.readSnapshot(window.attributes.screenBrightness)
     }
 
     override fun onNewIntent(intent: Intent) {

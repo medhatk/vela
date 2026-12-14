@@ -76,4 +76,20 @@
     <string name="media_permission_title">Access %1$s</string>
     <string name="media_permission_body">Vela reads only your local files on-device to browse and play media. Nothing leaves your phone.</string>
     <string name="media_permission_grant">Grant access</string>
+    <string name="control_center_title">Control Center</string>
+    <string name="control_center_cd">Open Control Center</string>
+    <string name="control_center_music_idle">No music playing</string>
+    <string name="control_center_open_music">Open Music</string>
+    <string name="control_center_volume">Media volume</string>
+    <string name="control_center_brightness">Brightness</string>
+    <string name="control_center_brightness_window_hint">Window only · Tap to allow system brightness</string>
+    <string name="control_center_wifi">Wi-Fi &amp; Internet</string>
+    <string name="control_center_bluetooth">Bluetooth</string>
+    <string name="control_center_sound_panel">Sound panel</string>
+    <string name="control_center_themes">Themes</string>
+    <string name="control_center_system_settings">Android Settings</string>
+    <string name="control_center_standby">Standby</string>
+    <string name="control_center_launcher_settings">Launcher Settings</string>
+    <string name="control_center_lock">Lock screen</string>
+    <string name="control_center_screenshot">Screenshot</string>
 </resources>

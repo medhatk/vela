@@ -34,8 +34,27 @@ internal object HomeActionReducer {
         state: HomeUiState,
         action: VelaAction,
         libraryColumns: Int,
-    ): HomeActionOutcome = when {
-        state.searchState != null -> reduceSearch(current, state.searchState, action)
+    ): HomeActionOutcome = reduceDismissibleOverlay(current, state, action)
+        ?: when {
+            state.searchState != null -> reduceSearch(current, state.searchState, action)
+            state.optionsSheet != null -> reduceOptions(current, state.optionsSheet, action)
+            state.isMoveMode -> reduceMoveMode(current, state, action)
+            else -> reduceMain(current, state, action, libraryColumns)
+        }
+
+    private fun reduceDismissibleOverlay(
+        current: HomeInteractionState,
+        state: HomeUiState,
+        action: VelaAction,
+    ): HomeActionOutcome? = when {
+        state.isControlCenterOpen -> HomeActionOutcome(
+            updated = if (action == VelaAction.Back || action == VelaAction.ControlCenter) {
+                current.copy(isControlCenterOpen = false)
+            } else {
+                current
+            },
+        )
+
         state.categoryAssign != null -> HomeActionOutcome(
             updated = if (action == VelaAction.Back) current.copy(assignTargetItemKey = null) else current,
         )
@@ -48,9 +67,7 @@ internal object HomeActionReducer {
             },
         )
 
-        state.optionsSheet != null -> reduceOptions(current, state.optionsSheet, action)
-        state.isMoveMode -> reduceMoveMode(current, state, action)
-        else -> reduceMain(current, state, action, libraryColumns)
+        else -> null
     }
 
     private fun reduceSearch(
@@ -199,6 +216,10 @@ internal object HomeActionReducer {
 
         VelaAction.QuickSettings -> HomeActionOutcome(
             updated = current.copy(showThemeStrip = !current.showThemeStrip),
+        )
+
+        VelaAction.ControlCenter -> HomeActionOutcome(
+            updated = current.copy(isControlCenterOpen = true, isMoveMode = false, showThemeStrip = false),
         )
 
         else -> HomeActionOutcome(updated = current)
