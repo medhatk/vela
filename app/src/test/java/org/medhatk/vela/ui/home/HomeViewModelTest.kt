@@ -18,6 +18,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import org.medhatk.vela.core.input.VelaAction
+import org.medhatk.vela.core.theme.VelaThemeId
 import org.medhatk.vela.domain.AppRepository
 import org.medhatk.vela.domain.LaunchItem
 
@@ -99,6 +101,31 @@ class HomeViewModelTest {
         collectJob.cancel()
     }
 
+    @Test
+    fun actions_moveFocusSwitchThemesAndLaunchSelectedItem() = runTest {
+        val repo = FakeAppRepository()
+        val viewModel = HomeViewModel(repo)
+        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect()
+        }
+        val first = sampleItem("org.example.first", "First")
+        val second = sampleItem("org.example.second", "Second")
+        repo.emitApps(listOf(first, second))
+        advanceUntilIdle()
+
+        viewModel.onAction(VelaAction.Move(VelaAction.Direction.DOWN))
+        viewModel.onAction(VelaAction.TabNext)
+        advanceUntilIdle()
+
+        assertEquals(1, viewModel.uiState.value.focusState.selectedIndex)
+        assertEquals(VelaThemeId.OBSIDIAN, viewModel.uiState.value.themeId)
+
+        viewModel.onAction(VelaAction.Confirm)
+        assertEquals(second, repo.lastLaunched)
+
+        collectJob.cancel()
+    }
+
     private fun sampleItem(packageName: String, label: String): LaunchItem = LaunchItem(
         packageName = packageName,
         activityName = "$packageName.MainActivity",
@@ -123,8 +150,14 @@ class HomeViewModelTest {
             _isLoading.value = false
         }
 
+        var lastLaunched: LaunchItem? = null
+            private set
+
         override fun refresh() = Unit
 
-        override fun launch(item: LaunchItem): Boolean = launchSucceeds
+        override fun launch(item: LaunchItem): Boolean {
+            lastLaunched = item
+            return launchSucceeds
+        }
     }
 }

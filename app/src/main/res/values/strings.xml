@@ -1,11 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Vela</string>
-    <string name="home_apps_count">%1$d apps</string>
+    <plurals name="home_apps_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
     <string name="home_loading">Loading apps…</string>
     <string name="home_empty">No launchable apps found.</string>
     <string name="home_badge_game">GAME</string>
     <string name="home_badge_work">WORK</string>
     <string name="home_launch_failed">Could not open %1$s</string>
     <string name="home_app_icon_cd">%1$s icon</string>
+    <string name="home_toggle_reduce_motion">Reduce motion</string>
+    <string name="home_toggle_swap_confirm">Swap A/B</string>
+    <string name="home_hint_launch">Launch</string>
+    <string name="home_hint_theme">Theme</string>
+    <string name="home_hint_focus_index">%1$d / %2$d</string>
 </resources>

@@ -13,3 +13,11 @@ All notable changes to Vela are documented in this file.
 - Configured `MAIN` / `HOME` / `DEFAULT` launcher manifest, `singleTask` launch mode, and edge-to-edge display.
 - Implemented `AppRepository` backed by `LauncherApps` with live package install/update/remove callbacks and multi-profile (work profile) support.
 - Built initial plain Compose app-list screen and unit tests for app normalization/sorting and repository updates.
+
+### Phase 2 — Design System, Themes, Input Model & Backdrop Renderer
+- Bundled SIL OFL 1.1 **Plus Jakarta Sans** static weights (`Regular`, `Medium`, `SemiBold`, `Bold`) and recorded attribution in `NOTICE.md`.
+- Implemented all 18 original trademark-free Vela themes (`VelaThemeRegistry`), motion tokens (`VelaMotionTokens`), and Compose theme locals (`VelaTheme`).
+- Added original vector button glyphs and key caps (`VelaActionGlyph`, `VelaGlyphBadge`, `VelaKeyCap`, `VelaActionHint`).
+- Built unified `VelaAction`, `FocusState`, `FocusReducer`, `RepeatDirectionController`, and `KeyEventMapper` (D-pad, keyboard, gamepad, analog stick, and A/B confirm swap).
+- Implemented GPU-native AGSL `RuntimeShader` backdrops on Android 13+ (API 33+) with an allocation-free Canvas fallback on Android 8–12 (API 26–32), respecting `reduceMotion`.
+- Wired interactive 18-theme switching and touch + key/gamepad focus navigation into `HomeScreen` and added unit tests for themes, focus rules, repeat timing, and key mapping.
