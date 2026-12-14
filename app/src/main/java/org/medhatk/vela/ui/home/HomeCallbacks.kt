@@ -11,6 +11,7 @@ import org.medhatk.vela.ui.library.CategoryPickerCallbacks
 import org.medhatk.vela.ui.media.MediaArtCallbacks
 import org.medhatk.vela.ui.media.MediaHubIntent
 import org.medhatk.vela.ui.search.SearchCallbacks
+import org.medhatk.vela.ui.standby.StandbyCallbacks
 
 data class HomeCallbacks(
     val loadIcon: (LaunchItem) -> ImageBitmap?,
@@ -39,4 +40,5 @@ data class HomeCallbacks(
     val onMediaIntent: (MediaHubIntent) -> Unit,
     val onClickNowPlaying: () -> Unit,
     val controlCenter: ControlCenterCallbacks,
+    val standby: StandbyCallbacks,
 )

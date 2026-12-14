@@ -92,4 +92,8 @@
     <string name="control_center_launcher_settings">Launcher Settings</string>
     <string name="control_center_lock">Lock screen</string>
     <string name="control_center_screenshot">Screenshot</string>
+    <string name="standby_charging">Charging · %1$d%%</string>
+    <string name="standby_battery">%1$d%%</string>
+    <string name="standby_low_power">Low-power OLED</string>
+    <string name="standby_wake_hint">Tap or press any key to wake</string>
 </resources>

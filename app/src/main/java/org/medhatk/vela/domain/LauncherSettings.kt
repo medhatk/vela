@@ -14,12 +14,25 @@ enum class BatteryDisplayMode(val rawValue: Int) {
     }
 }
 
+enum class ClockFormatMode(val rawValue: Int) {
+    SYSTEM(0),
+    HOUR_12(1),
+    HOUR_24(2),
+    ;
+
+    companion object {
+        fun fromRaw(raw: Int): ClockFormatMode = entries.firstOrNull { it.rawValue == raw } ?: SYSTEM
+    }
+}
+
 data class LauncherSettings(
     val themeId: VelaThemeId = VelaThemeId.VELA_DEEP,
     val reduceMotion: Boolean = false,
     val confirmSwapped: Boolean = false,
     val showAllGamesOnHome: Boolean = false,
     val batteryDisplayMode: BatteryDisplayMode = BatteryDisplayMode.PERCENT,
+    val clockFormatMode: ClockFormatMode = ClockFormatMode.SYSTEM,
+    val standbyLowPower: Boolean = false,
     val librarySortMode: LibrarySortMode = LibrarySortMode.NAME,
     val lastTab: VelaTab = VelaTab.GAMES,
     val lastSelectedKey: String? = null,
@@ -35,6 +48,8 @@ interface LauncherSettingsRepository {
     suspend fun setReduceMotion(enabled: Boolean)
     suspend fun setConfirmSwapped(swapped: Boolean)
     suspend fun setShowAllGamesOnHome(showAll: Boolean)
+    suspend fun setClockFormatMode(mode: ClockFormatMode)
+    suspend fun setStandbyLowPower(enabled: Boolean)
     suspend fun setLibrarySortMode(mode: LibrarySortMode)
     suspend fun setLastPosition(tab: VelaTab, selectedKey: String?)
     suspend fun setTabCategory(tab: VelaTab, categoryId: String?)

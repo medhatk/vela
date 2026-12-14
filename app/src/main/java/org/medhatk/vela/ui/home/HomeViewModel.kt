@@ -68,6 +68,7 @@ data class HomeUiState(
     val categoryAssign: CategoryAssignState? = null,
     val searchState: SearchUiState? = null,
     val isControlCenterOpen: Boolean = false,
+    val isStandbyOpen: Boolean = false,
     val homeResetCount: Long = 0L,
 )
 
@@ -158,6 +159,10 @@ class HomeViewModel(
             is HomeActionSideEffect.ReorderPinned -> {
                 selectIndex(effect.newIndex)
                 viewModelScope.launch { metadataRepository.updatePinOrders(effect.orderedKeys) }
+            }
+
+            HomeActionSideEffect.ToggleStandbyLowPower -> viewModelScope.launch {
+                settingsRepository.setStandbyLowPower(!uiState.value.settings.standbyLowPower)
             }
 
             null -> Unit
@@ -295,6 +300,7 @@ class HomeViewModel(
                 isSearchOpen = false,
                 searchQuery = "",
                 isControlCenterOpen = false,
+                isStandbyOpen = false,
                 homeResetCount = state.homeResetCount + 1L,
             )
         }

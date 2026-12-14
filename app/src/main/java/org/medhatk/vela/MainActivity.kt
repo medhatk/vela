@@ -149,19 +149,26 @@ class MainActivity : ComponentActivity() {
         val textOverlayOpen = state.searchState != null ||
             state.categoryPicker != null ||
             state.categoryAssign != null
-        if (textOverlayOpen && keyCode !in TEXT_OVERLAY_NAV_KEYS) {
-            return super.onKeyDown(keyCode, event)
-        }
-        val mapped = KeyEventMapper.mapKeyCode(
-            keyCode = keyCode,
-            confirmSwapped = state.focusState.confirmSwapped,
-            isRepeat = event.repeatCount > 0,
-        )
-        return if (mapped != null) {
-            dispatchMappedAction(mapped)
-            true
-        } else {
-            super.onKeyDown(keyCode, event)
+        return when {
+            state.isStandbyOpen -> {
+                homeViewModel.onAction(VelaAction.Back)
+                true
+            }
+
+            textOverlayOpen && keyCode !in TEXT_OVERLAY_NAV_KEYS -> super.onKeyDown(keyCode, event)
+            else -> {
+                val mapped = KeyEventMapper.mapKeyCode(
+                    keyCode = keyCode,
+                    confirmSwapped = state.focusState.confirmSwapped,
+                    isRepeat = event.repeatCount > 0,
+                )
+                if (mapped != null) {
+                    dispatchMappedAction(mapped)
+                    true
+                } else {
+                    super.onKeyDown(keyCode, event)
+                }
+            }
         }
     }
 

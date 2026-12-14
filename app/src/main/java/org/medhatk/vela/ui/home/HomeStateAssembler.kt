@@ -30,6 +30,7 @@ internal data class HomeInteractionState(
     val searchQuery: String = "",
     val searchSelectedIndex: Int = 0,
     val isControlCenterOpen: Boolean = false,
+    val isStandbyOpen: Boolean = false,
     val homeResetCount: Long = 0L,
 )
 
@@ -96,6 +97,7 @@ internal object HomeStateAssembler {
             categoryAssign = buildCategoryAssign(inputs),
             searchState = buildSearchState(inputs.ui, visibleApps),
             isControlCenterOpen = inputs.ui.isControlCenterOpen,
+            isStandbyOpen = inputs.ui.isStandbyOpen,
             homeResetCount = inputs.ui.homeResetCount,
         )
     }

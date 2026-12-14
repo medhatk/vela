@@ -32,6 +32,7 @@ import org.medhatk.vela.domain.AppMetadataRepository
 import org.medhatk.vela.domain.AppRepository
 import org.medhatk.vela.domain.Category
 import org.medhatk.vela.domain.CategoryRepository
+import org.medhatk.vela.domain.ClockFormatMode
 import org.medhatk.vela.domain.HomeRowCard
 import org.medhatk.vela.domain.LaunchItem
 import org.medhatk.vela.domain.LauncherSettings
@@ -283,6 +284,23 @@ class HomeViewModelTest {
         advanceUntilIdle()
         assertFalse(viewModel.uiState.value.isControlCenterOpen)
 
+        // Open Standby directly from Control Center, toggle low-power OLED, and wake with any key
+        viewModel.onAction(VelaAction.ControlCenter)
+        advanceUntilIdle()
+        viewModel.onAction(VelaAction.Standby)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isControlCenterOpen)
+        assertTrue(viewModel.uiState.value.isStandbyOpen)
+
+        viewModel.onAction(VelaAction.ToggleStandbyLowPower)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.settings.standbyLowPower)
+        assertTrue(viewModel.uiState.value.isStandbyOpen)
+
+        viewModel.onAction(VelaAction.Confirm)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isStandbyOpen)
+
         collectJob.cancel()
     }
 
@@ -394,6 +412,14 @@ class HomeViewModelTest {
 
         override suspend fun setShowAllGamesOnHome(showAll: Boolean) {
             state.update { it.copy(showAllGamesOnHome = showAll) }
+        }
+
+        override suspend fun setClockFormatMode(mode: ClockFormatMode) {
+            state.update { it.copy(clockFormatMode = mode) }
+        }
+
+        override suspend fun setStandbyLowPower(enabled: Boolean) {
+            state.update { it.copy(standbyLowPower = enabled) }
         }
 
         override suspend fun setLibrarySortMode(mode: LibrarySortMode) {

@@ -52,3 +52,10 @@ All notable changes to Vela are documented in this file.
   - Real system panels via `Settings.Panel` on Android 10+ (with standard `Settings.ACTION_*` fallbacks on Android 8–9) for Wi-Fi / Internet, Bluetooth, Sound Panel, and Android Settings.
   - Live Music playback controls (Prev / Play-Pause / Next or Open Music) and Themes shortcut; Standby, Launcher Settings, Lock, and Screenshot entries stay hidden via `ControlCenterCapabilities` until Phases 7–9 wire their real screens/services.
 - Added `SystemControlMathTest` and Control Center coverage in `HomeViewModelTest` (38 unit tests total).
+
+### Phase 7 — Standby Screen
+- Added `StandbyScreen` and `StandbyHelpers` with theme-styled clock, date, live battery/charging status, and Media3 music controls (Prev / Play-Pause / Next).
+- Added `ClockFormatMode` (`SYSTEM`, `HOUR_12`, `HOUR_24`) and `standbyLowPower` preferences in DataStore.
+- Implemented power-conscious standby lifecycle: `FLAG_KEEP_SCREEN_ON` (no extra wake locks), in-app window brightness dimming automatically restored on exit, minute-aligned clock ticks (no continuous 60 fps shader loop), non-repeating sinusoidal AMOLED burn-in drift (`±22 dp × ±16 dp`), and a pure-black Low-Power OLED mode.
+- Enabled the real **Standby** entry inside `ControlCenterSheet` and wired instant wake on touch, hardware key, or gamepad input.
+- Added `StandbyHelpersTest` and Standby flow tests in `HomeViewModelTest` (41 unit tests total).

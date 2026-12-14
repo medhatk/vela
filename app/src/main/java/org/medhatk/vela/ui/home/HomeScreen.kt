@@ -64,6 +64,8 @@ import org.medhatk.vela.ui.media.MediaHubUiState
 import org.medhatk.vela.ui.media.PictureViewerOverlay
 import org.medhatk.vela.ui.media.VideoPlayerOverlay
 import org.medhatk.vela.ui.search.SearchScreen
+import org.medhatk.vela.ui.standby.StandbyScreen
+import org.medhatk.vela.ui.standby.StandbyUiState
 
 @Composable
 fun HomeScreen(
@@ -205,12 +207,23 @@ private fun HomeOverlays(
             state = ControlCenterState(
                 snapshot = controlSnapshot,
                 nowPlaying = mediaState.nowPlaying,
-                capabilities = ControlCenterCapabilities(),
+                capabilities = ControlCenterCapabilities(showStandby = true),
             ),
             callbacks = callbacks.controlCenter,
         )
     }
     MediaFullscreenOverlays(mediaState = mediaState, callbacks = callbacks)
+    if (uiState.isStandbyOpen) {
+        StandbyScreen(
+            state = StandbyUiState(
+                status = uiState.systemStatus,
+                nowPlaying = mediaState.nowPlaying,
+                clockFormatMode = uiState.settings.clockFormatMode,
+                lowPowerMode = uiState.settings.standbyLowPower,
+            ),
+            callbacks = callbacks.standby,
+        )
+    }
 }
 
 @Composable

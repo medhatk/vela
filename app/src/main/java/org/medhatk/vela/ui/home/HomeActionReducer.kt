@@ -15,6 +15,7 @@ internal sealed interface HomeActionSideEffect {
     data class SelectTab(val tab: VelaTab) : HomeActionSideEffect
     data class PersistPosition(val tab: VelaTab, val selectedKey: String?) : HomeActionSideEffect
     data class ReorderPinned(val orderedKeys: List<String>, val newIndex: Int) : HomeActionSideEffect
+    data object ToggleStandbyLowPower : HomeActionSideEffect
 }
 
 internal data class HomeActionOutcome(
@@ -47,13 +48,13 @@ internal object HomeActionReducer {
         state: HomeUiState,
         action: VelaAction,
     ): HomeActionOutcome? = when {
-        state.isControlCenterOpen -> HomeActionOutcome(
-            updated = if (action == VelaAction.Back || action == VelaAction.ControlCenter) {
-                current.copy(isControlCenterOpen = false)
-            } else {
-                current
-            },
-        )
+        state.isStandbyOpen -> if (action == VelaAction.ToggleStandbyLowPower) {
+            HomeActionOutcome(updated = current, sideEffect = HomeActionSideEffect.ToggleStandbyLowPower)
+        } else {
+            HomeActionOutcome(updated = current.copy(isStandbyOpen = false))
+        }
+
+        state.isControlCenterOpen -> reduceControlCenterAction(current, action)
 
         state.categoryAssign != null -> HomeActionOutcome(
             updated = if (action == VelaAction.Back) current.copy(assignTargetItemKey = null) else current,
@@ -222,6 +223,15 @@ internal object HomeActionReducer {
             updated = current.copy(isControlCenterOpen = true, isMoveMode = false, showThemeStrip = false),
         )
 
+        VelaAction.Standby -> HomeActionOutcome(
+            updated = current.copy(
+                isStandbyOpen = true,
+                isControlCenterOpen = false,
+                isMoveMode = false,
+                showThemeStrip = false,
+            ),
+        )
+
         else -> HomeActionOutcome(updated = current)
     }
 
@@ -260,4 +270,16 @@ internal object HomeActionReducer {
             ((currentIndex + delta) % size + size) % size
         }
     }
+}
+
+private fun reduceControlCenterAction(
+    current: HomeInteractionState,
+    action: VelaAction,
+): HomeActionOutcome = when (action) {
+    VelaAction.Back, VelaAction.ControlCenter -> HomeActionOutcome(updated = current.copy(isControlCenterOpen = false))
+    VelaAction.Standby -> HomeActionOutcome(
+        updated = current.copy(isControlCenterOpen = false, isStandbyOpen = true),
+    )
+
+    else -> HomeActionOutcome(updated = current)
 }

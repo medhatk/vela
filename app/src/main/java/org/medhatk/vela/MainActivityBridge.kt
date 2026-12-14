@@ -31,6 +31,7 @@ import org.medhatk.vela.ui.media.MediaArtCallbacks
 import org.medhatk.vela.ui.media.MediaHubIntent
 import org.medhatk.vela.ui.media.MediaHubViewModel
 import org.medhatk.vela.ui.search.SearchCallbacks
+import org.medhatk.vela.ui.standby.StandbyCallbacks
 
 private const val TAG = "MainActivityBridge"
 private const val ICON_SIZE_PX = 144
@@ -144,6 +145,13 @@ internal fun createHomeCallbacks(
         onMediaIntent = mediaHubViewModel::onIntent,
         onClickNowPlaying = openMusic,
         controlCenter = buildControlCenterCallbacks(homeViewModel, mediaHubViewModel, controls, openMusic),
+        standby = StandbyCallbacks(
+            onWake = { homeViewModel.onAction(VelaAction.Back) },
+            onToggleLowPower = { homeViewModel.onAction(VelaAction.ToggleStandbyLowPower) },
+            onTogglePlayPause = { mediaHubViewModel.onIntent(MediaHubIntent.TogglePlayPause) },
+            onSkipPrevious = { mediaHubViewModel.onIntent(MediaHubIntent.SkipPrevious) },
+            onSkipNext = { mediaHubViewModel.onIntent(MediaHubIntent.SkipNext) },
+        ),
     )
 }
 
@@ -189,6 +197,7 @@ private fun buildControlCenterCallbacks(
     onTogglePlayPause = { mediaHubViewModel.onIntent(MediaHubIntent.TogglePlayPause) },
     onSkipPrevious = { mediaHubViewModel.onIntent(MediaHubIntent.SkipPrevious) },
     onSkipNext = { mediaHubViewModel.onIntent(MediaHubIntent.SkipNext) },
+    onOpenStandby = { homeViewModel.onAction(VelaAction.Standby) },
 )
 
 internal fun launchSystemPanel(context: Context, velaApp: VelaApplication, target: SystemPanelTarget) {

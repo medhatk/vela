@@ -19,6 +19,8 @@ sealed interface VelaAction {
     data object Categories : VelaAction
     data object QuickSettings : VelaAction
     data object ControlCenter : VelaAction
+    data object Standby : VelaAction
+    data object ToggleStandbyLowPower : VelaAction
 
     enum class Direction {
         LEFT,

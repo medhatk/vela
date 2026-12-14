@@ -14,6 +14,7 @@ import org.medhatk.vela.core.input.VelaTab
 import org.medhatk.vela.core.theme.VelaThemeId
 import org.medhatk.vela.core.theme.VelaThemeRegistry
 import org.medhatk.vela.domain.BatteryDisplayMode
+import org.medhatk.vela.domain.ClockFormatMode
 import org.medhatk.vela.domain.LauncherSettings
 import org.medhatk.vela.domain.LauncherSettingsRepository
 import org.medhatk.vela.domain.LibrarySortMode
@@ -38,6 +39,10 @@ class DataStoreSettingsRepository(
             batteryDisplayMode = BatteryDisplayMode.fromRaw(
                 prefs[KEY_BATTERY_MODE] ?: BatteryDisplayMode.PERCENT.rawValue,
             ),
+            clockFormatMode = ClockFormatMode.fromRaw(
+                prefs[KEY_CLOCK_FORMAT] ?: ClockFormatMode.SYSTEM.rawValue,
+            ),
+            standbyLowPower = prefs[KEY_STANDBY_LOW_POWER] ?: false,
             librarySortMode = LibrarySortMode.fromRaw(
                 prefs[KEY_LIBRARY_SORT] ?: LibrarySortMode.NAME.rawValue,
             ),
@@ -63,6 +68,14 @@ class DataStoreSettingsRepository(
 
     override suspend fun setShowAllGamesOnHome(showAll: Boolean) {
         store.edit { it[KEY_SHOW_ALL_GAMES] = showAll }
+    }
+
+    override suspend fun setClockFormatMode(mode: ClockFormatMode) {
+        store.edit { it[KEY_CLOCK_FORMAT] = mode.rawValue }
+    }
+
+    override suspend fun setStandbyLowPower(enabled: Boolean) {
+        store.edit { it[KEY_STANDBY_LOW_POWER] = enabled }
     }
 
     override suspend fun setLibrarySortMode(mode: LibrarySortMode) {
@@ -103,6 +116,8 @@ class DataStoreSettingsRepository(
         val KEY_CONFIRM_SWAPPED = booleanPreferencesKey("confirm_swapped")
         val KEY_SHOW_ALL_GAMES = booleanPreferencesKey("show_all_games")
         val KEY_BATTERY_MODE = intPreferencesKey("battery_display_mode")
+        val KEY_CLOCK_FORMAT = intPreferencesKey("clock_format_mode")
+        val KEY_STANDBY_LOW_POWER = booleanPreferencesKey("standby_low_power")
         val KEY_LIBRARY_SORT = intPreferencesKey("library_sort_mode")
         val KEY_LAST_TAB = stringPreferencesKey("last_tab")
         val KEY_LAST_SELECTED_KEY = stringPreferencesKey("last_selected_key")
