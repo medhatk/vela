@@ -61,5 +61,19 @@
     <string name="media_music">Music</string>
     <string name="media_pictures">Pictures</string>
     <string name="media_videos">Videos</string>
-    <string name="media_coming_soon">Media hub opens in Phase 5</string>
+    <string name="media_music_tracks">Tracks</string>
+    <string name="media_music_albums">Albums</string>
+    <string name="media_back_albums">← Albums</string>
+    <string name="media_shuffle">Shuffle</string>
+    <string name="media_music_empty">No local music files found on this device.</string>
+    <string name="media_pictures_empty">No pictures found on this device.</string>
+    <string name="media_videos_empty">No videos found on this device.</string>
+    <string name="media_wallpaper_badge">BG</string>
+    <string name="media_set_wallpaper">Set as launcher wallpaper</string>
+    <string name="media_clear_wallpaper">Clear launcher wallpaper</string>
+    <string name="media_close">Close</string>
+    <string name="media_video_resume_badge">Resume %1$s</string>
+    <string name="media_permission_title">Access %1$s</string>
+    <string name="media_permission_body">Vela reads only your local files on-device to browse and play media. Nothing leaves your phone.</string>
+    <string name="media_permission_grant">Grant access</string>
 </resources>

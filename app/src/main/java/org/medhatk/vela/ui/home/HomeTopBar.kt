@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +44,7 @@ import org.medhatk.vela.core.theme.VelaMotionTokens
 import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.data.SystemStatusSnapshot
 import org.medhatk.vela.domain.BatteryDisplayMode
+import org.medhatk.vela.domain.NowPlayingState
 
 @Suppress("LongParameterList")
 @Composable
@@ -50,7 +53,9 @@ internal fun HomeTopBar(
     activeCategoryName: String?,
     status: SystemStatusSnapshot,
     batteryMode: BatteryDisplayMode,
+    nowPlaying: NowPlayingState,
     onSelectTab: (VelaTab) -> Unit,
+    onClickNowPlaying: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -79,7 +84,50 @@ internal fun HomeTopBar(
             }
         }
         Spacer(modifier = Modifier.weight(1f))
+        if (activeTab != VelaTab.MEDIA && nowPlaying.currentTrack != null) {
+            NowPlayingTopPill(
+                title = nowPlaying.currentTrack.title,
+                isPlaying = nowPlaying.isPlaying,
+                onClick = onClickNowPlaying,
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+        }
         SystemStatusCluster(status = status, batteryMode = batteryMode)
+    }
+}
+
+@Composable
+private fun NowPlayingTopPill(
+    title: String,
+    isPlaying: Boolean,
+    onClick: () -> Unit,
+) {
+    val theme = VelaTheme.spec
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier = Modifier
+            .widthIn(max = 160.dp)
+            .clip(shape)
+            .background(theme.surface.panel)
+            .border(1.dp, theme.surface.borderHighlight, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 9.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        androidx.compose.foundation.layout.Box(
+            modifier = Modifier
+                .size(6.dp)
+                .clip(CircleShape)
+                .background(if (isPlaying) theme.ink.ok else theme.ink.textSecondary),
+        )
+        Text(
+            text = title,
+            color = theme.ink.textPrimary,
+            style = VelaTheme.typography.badge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

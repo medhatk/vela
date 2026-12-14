@@ -35,3 +35,11 @@ All notable changes to Vela are documented in this file.
 - Added `CategoryPickerSheet` (All + user categories with create, rename, delete, and SAF `OpenDocument` background picker with persistable URI permission), `CategoryAssignSheet`, active category label inside `HomeTopBar` tab pill (`Games · <Category>` / `Library · <Category>`), and category background layer in `HomeScreen`.
 - Added live `SearchScreen` (`AppSearchFilter` ranking prefix → word-boundary → substring → package matches) with auto-focused system IME, hardware keyboard passthrough, D-pad/gamepad navigation, and instant launch.
 - Added `AppSearchFilterTest` and expanded `HomeCatalogBuilderTest` and `HomeViewModelTest` (27 unit tests total).
+
+### Phase 5 — Media Hub
+- Added AndroidX Media3 (`1.6.1`, Apache 2.0) and upgraded `VelaDatabase` to version 3 (`MIGRATION_2_3`) with `VideoProgressEntity` (`RoomVideoProgressRepository`) plus `launcherWallpaperUri` in DataStore.
+- Added runtime media permissions flow (`READ_MEDIA_AUDIO`/`IMAGES`/`VIDEO` on Android 13+, `READ_EXTERNAL_STORAGE` on Android 8–12, plus optional `POST_NOTIFICATIONS`) with graceful permission explanation cards and empty states when denied.
+- Built **Music** (`MediaStoreRepository`, `MediaArtworkLoader` with embedded tag art + `cover.jpg`/`folder.jpg` fallback, `VelaMusicService` foreground `MediaSessionService` with media notification & audio focus, `Media3MusicController`, Tracks & Albums views, Now Playing deck with shuffle + hold-to-seek, and compact Now Playing pill in `HomeTopBar` on other tabs).
+- Built **Pictures** (responsive thumbnail grid, full-screen viewer with swipe/D-pad navigation, and internal "Set as launcher wallpaper" stored inside Vela without changing system wallpaper).
+- Built **Videos** (thumbnail grid with duration & resume badges, Media3 `ExoPlayer` full-screen player with automatic background-music pause, audio focus coordination, 10-second seek, and persistent resume position).
+- Added `MediaHelpersTest` and `MediaHubViewModelTest` (34 unit tests total).

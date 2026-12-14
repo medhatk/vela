@@ -25,6 +25,7 @@ data class LauncherSettings(
     val lastSelectedKey: String? = null,
     val gamesCategoryId: String? = null,
     val libraryCategoryId: String? = null,
+    val launcherWallpaperUri: String? = null,
 )
 
 interface LauncherSettingsRepository {
@@ -37,4 +38,5 @@ interface LauncherSettingsRepository {
     suspend fun setLibrarySortMode(mode: LibrarySortMode)
     suspend fun setLastPosition(tab: VelaTab, selectedKey: String?)
     suspend fun setTabCategory(tab: VelaTab, categoryId: String?)
+    suspend fun setLauncherWallpaperUri(uri: String?)
 }

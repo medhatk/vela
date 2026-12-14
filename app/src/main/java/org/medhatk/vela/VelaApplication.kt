@@ -8,12 +8,19 @@ import org.medhatk.vela.data.LauncherAppIconProvider
 import org.medhatk.vela.data.LauncherAppsRepository
 import org.medhatk.vela.data.RoomAppMetadataRepository
 import org.medhatk.vela.data.RoomCategoryRepository
+import org.medhatk.vela.data.RoomVideoProgressRepository
 import org.medhatk.vela.data.SystemStatusRepository
 import org.medhatk.vela.data.db.VelaDatabase
+import org.medhatk.vela.data.media.MediaArtworkLoader
+import org.medhatk.vela.data.media.MediaStoreRepository
 import org.medhatk.vela.domain.AppMetadataRepository
 import org.medhatk.vela.domain.AppRepository
 import org.medhatk.vela.domain.CategoryRepository
 import org.medhatk.vela.domain.LauncherSettingsRepository
+import org.medhatk.vela.domain.MediaLibraryRepository
+import org.medhatk.vela.domain.VideoProgressRepository
+import org.medhatk.vela.media.Media3MusicController
+import org.medhatk.vela.media.MusicPlayerController
 
 /**
  * Lightweight manual dependency container for the launcher process.
@@ -38,6 +45,18 @@ class VelaApplication : Application() {
     lateinit var categoryRepository: CategoryRepository
         private set
 
+    lateinit var mediaLibraryRepository: MediaLibraryRepository
+        private set
+
+    lateinit var videoProgressRepository: VideoProgressRepository
+        private set
+
+    lateinit var mediaArtworkLoader: MediaArtworkLoader
+        private set
+
+    lateinit var musicController: MusicPlayerController
+        private set
+
     private lateinit var database: VelaDatabase
     private lateinit var launcherAppsRepository: LauncherAppsRepository
 
@@ -51,10 +70,14 @@ class VelaApplication : Application() {
         systemStatusRepository = SystemStatusRepository(this)
         settingsRepository = DataStoreSettingsRepository(this)
         database = Room.databaseBuilder(this, VelaDatabase::class.java, "vela.db")
-            .addMigrations(VelaDatabase.MIGRATION_1_2)
+            .addMigrations(VelaDatabase.MIGRATION_1_2, VelaDatabase.MIGRATION_2_3)
             .build()
         metadataRepository = RoomAppMetadataRepository(database.appMetadataDao())
         categoryRepository = RoomCategoryRepository(database.categoryDao())
+        videoProgressRepository = RoomVideoProgressRepository(database.videoProgressDao())
+        mediaLibraryRepository = MediaStoreRepository(this)
+        mediaArtworkLoader = MediaArtworkLoader(this)
+        musicController = Media3MusicController(this)
         launcherAppsRepository = LauncherAppsRepository(
             context = this,
             onPackageTopologyChanged = {
@@ -65,6 +88,8 @@ class VelaApplication : Application() {
     }
 
     override fun onTerminate() {
+        musicController.release()
+        mediaArtworkLoader.clearCache()
         launcherAppsRepository.close()
         database.close()
         super.onTerminate()

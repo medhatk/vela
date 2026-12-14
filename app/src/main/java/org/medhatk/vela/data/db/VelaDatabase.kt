@@ -101,18 +101,40 @@ interface CategoryDao {
     suspend fun deleteMembership(categoryId: String, itemKey: String)
 }
 
+@Entity(tableName = "video_progress")
+data class VideoProgressEntity(
+    @PrimaryKey val videoUri: String,
+    val positionMs: Long,
+    val durationMs: Long,
+    val updatedAtMillis: Long,
+)
+
+@Dao
+interface VideoProgressDao {
+    @Query("SELECT * FROM video_progress")
+    fun observeAll(): Flow<List<VideoProgressEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entity: VideoProgressEntity)
+
+    @Query("DELETE FROM video_progress WHERE videoUri = :videoUri")
+    suspend fun deleteByUri(videoUri: String)
+}
+
 @Database(
     entities = [
         AppMetadataEntity::class,
         CategoryEntity::class,
         CategoryMembershipEntity::class,
+        VideoProgressEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class VelaDatabase : RoomDatabase() {
     abstract fun appMetadataDao(): AppMetadataDao
     abstract fun categoryDao(): CategoryDao
+    abstract fun videoProgressDao(): VideoProgressDao
 
     companion object {
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
@@ -141,6 +163,22 @@ abstract class VelaDatabase : RoomDatabase() {
                 db.execSQL(
                     "CREATE INDEX IF NOT EXISTS `index_category_memberships_itemKey` " +
                         "ON `category_memberships` (`itemKey`)",
+                )
+            }
+        }
+
+        val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `video_progress` (
+                        `videoUri` TEXT NOT NULL,
+                        `positionMs` INTEGER NOT NULL,
+                        `durationMs` INTEGER NOT NULL,
+                        `updatedAtMillis` INTEGER NOT NULL,
+                        PRIMARY KEY(`videoUri`)
+                    )
+                    """.trimIndent(),
                 )
             }
         }

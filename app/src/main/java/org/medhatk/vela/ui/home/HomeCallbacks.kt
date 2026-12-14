@@ -7,6 +7,8 @@ import org.medhatk.vela.core.theme.VelaThemeId
 import org.medhatk.vela.domain.HomeRowCard
 import org.medhatk.vela.domain.LaunchItem
 import org.medhatk.vela.ui.library.CategoryPickerCallbacks
+import org.medhatk.vela.ui.media.MediaArtCallbacks
+import org.medhatk.vela.ui.media.MediaHubIntent
 import org.medhatk.vela.ui.search.SearchCallbacks
 
 data class HomeCallbacks(
@@ -31,4 +33,7 @@ data class HomeCallbacks(
     val onCreateAndAssignCategory: (String) -> Unit,
     val onDismissCategoryAssign: () -> Unit,
     val search: SearchCallbacks,
+    val mediaArt: MediaArtCallbacks,
+    val onMediaIntent: (MediaHubIntent) -> Unit,
+    val onClickNowPlaying: () -> Unit,
 )

@@ -45,6 +45,7 @@ class DataStoreSettingsRepository(
             lastSelectedKey = prefs[KEY_LAST_SELECTED_KEY],
             gamesCategoryId = prefs[KEY_GAMES_CATEGORY_ID],
             libraryCategoryId = prefs[KEY_LIBRARY_CATEGORY_ID],
+            launcherWallpaperUri = prefs[KEY_LAUNCHER_WALLPAPER_URI],
         )
     }
 
@@ -90,6 +91,12 @@ class DataStoreSettingsRepository(
         }
     }
 
+    override suspend fun setLauncherWallpaperUri(uri: String?) {
+        store.edit { prefs ->
+            if (uri != null) prefs[KEY_LAUNCHER_WALLPAPER_URI] = uri else prefs.remove(KEY_LAUNCHER_WALLPAPER_URI)
+        }
+    }
+
     private companion object {
         val KEY_THEME_CODE = stringPreferencesKey("theme_code")
         val KEY_REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
@@ -101,5 +108,6 @@ class DataStoreSettingsRepository(
         val KEY_LAST_SELECTED_KEY = stringPreferencesKey("last_selected_key")
         val KEY_GAMES_CATEGORY_ID = stringPreferencesKey("games_category_id")
         val KEY_LIBRARY_CATEGORY_ID = stringPreferencesKey("library_category_id")
+        val KEY_LAUNCHER_WALLPAPER_URI = stringPreferencesKey("launcher_wallpaper_uri")
     }
 }

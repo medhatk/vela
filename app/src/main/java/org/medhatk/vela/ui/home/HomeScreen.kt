@@ -54,11 +54,17 @@ import org.medhatk.vela.domain.HomeRowCard
 import org.medhatk.vela.ui.library.CategoryAssignSheet
 import org.medhatk.vela.ui.library.CategoryPickerSheet
 import org.medhatk.vela.ui.library.LibraryScreen
+import org.medhatk.vela.ui.media.MediaHubIntent
+import org.medhatk.vela.ui.media.MediaHubScreen
+import org.medhatk.vela.ui.media.MediaHubUiState
+import org.medhatk.vela.ui.media.PictureViewerOverlay
+import org.medhatk.vela.ui.media.VideoPlayerOverlay
 import org.medhatk.vela.ui.search.SearchScreen
 
 @Composable
 fun HomeScreen(
     uiState: HomeUiState,
+    mediaState: MediaHubUiState,
     callbacks: HomeCallbacks,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -80,11 +86,12 @@ fun HomeScreen(
         delay(VelaMotionTokens.BACKDROP_DELAY_MS.toLong())
         value = withContext(Dispatchers.IO) { callbacks.loadAccent(selectedApp) }
     }
+    val effectiveBackdropUri = uiState.activeCategoryBackgroundUri ?: uiState.settings.launcherWallpaperUri
 
     Box(modifier = Modifier.fillMaxSize()) {
         VelaBackdrop()
         CategoryBackgroundLayer(
-            uri = uiState.activeCategoryBackgroundUri,
+            uri = effectiveBackdropUri,
             loadBitmap = callbacks.loadBackgroundBitmap,
         )
         SelectedAccentWash(accent = accentTint)
@@ -99,7 +106,7 @@ fun HomeScreen(
                     .padding(innerPadding)
                     .windowInsetsPadding(WindowInsets.safeDrawing),
             ) {
-                SwipeableTopBar(uiState = uiState, callbacks = callbacks)
+                SwipeableTopBar(uiState = uiState, mediaState = mediaState, callbacks = callbacks)
                 AnimatedVisibility(visible = uiState.showThemeStrip) {
                     ThemeSwatchStrip(
                         selectedThemeId = uiState.settings.themeId,
@@ -107,13 +114,13 @@ fun HomeScreen(
                     )
                 }
                 Box(modifier = Modifier.weight(1f)) {
-                    HomeTabContent(uiState = uiState, callbacks = callbacks)
+                    HomeTabContent(uiState = uiState, mediaState = mediaState, callbacks = callbacks)
                 }
                 HomeFooter(uiState = uiState, callbacks = callbacks)
             }
         }
 
-        HomeOverlays(uiState = uiState, callbacks = callbacks)
+        HomeOverlays(uiState = uiState, mediaState = mediaState, callbacks = callbacks)
     }
 }
 
@@ -146,6 +153,7 @@ private fun CategoryBackgroundLayer(
 @Composable
 private fun HomeOverlays(
     uiState: HomeUiState,
+    mediaState: MediaHubUiState,
     callbacks: HomeCallbacks,
 ) {
     uiState.optionsSheet?.let { sheetState ->
@@ -181,6 +189,33 @@ private fun HomeOverlays(
             )
         }
     }
+    MediaFullscreenOverlays(mediaState = mediaState, callbacks = callbacks)
+}
+
+@Composable
+private fun MediaFullscreenOverlays(
+    mediaState: MediaHubUiState,
+    callbacks: HomeCallbacks,
+) {
+    mediaState.activePictureIndex?.let { index ->
+        PictureViewerOverlay(
+            pictures = mediaState.pictures,
+            activeIndex = index,
+            launcherWallpaperUri = mediaState.launcherWallpaperUri,
+            loadFullPicture = callbacks.mediaArt.loadFullPicture,
+            onIntent = callbacks.onMediaIntent,
+        )
+    }
+    mediaState.activeVideo?.let { video ->
+        VideoPlayerOverlay(
+            video = video,
+            resumePositionMs = mediaState.activeVideoResumeMs,
+            onSaveProgress = { uri, pos, dur ->
+                callbacks.onMediaIntent(MediaHubIntent.SaveVideoProgress(uri, pos, dur))
+            },
+            onClose = { callbacks.onMediaIntent(MediaHubIntent.CloseVideo) },
+        )
+    }
 }
 
 @Composable
@@ -208,6 +243,7 @@ private fun SelectedAccentWash(accent: Color?) {
 @Composable
 private fun SwipeableTopBar(
     uiState: HomeUiState,
+    mediaState: MediaHubUiState,
     callbacks: HomeCallbacks,
 ) {
     var accumulatedDrag by remember { mutableFloatStateOf(0f) }
@@ -219,7 +255,9 @@ private fun SwipeableTopBar(
         activeCategoryName = uiState.activeCategoryName,
         status = uiState.systemStatus,
         batteryMode = uiState.settings.batteryDisplayMode,
+        nowPlaying = mediaState.nowPlaying,
         onSelectTab = callbacks.onSelectTab,
+        onClickNowPlaying = callbacks.onClickNowPlaying,
         modifier = Modifier.pointerInput(currentTab) {
             detectHorizontalDragGestures(
                 onDragStart = { accumulatedDrag = 0f },
@@ -241,6 +279,7 @@ private fun SwipeableTopBar(
 @Composable
 private fun HomeTabContent(
     uiState: HomeUiState,
+    mediaState: MediaHubUiState,
     callbacks: HomeCallbacks,
 ) {
     val theme = VelaTheme.spec
@@ -257,7 +296,11 @@ private fun HomeTabContent(
             }
         }
 
-        uiState.focusState.tab == VelaTab.MEDIA -> MediaHubPreview()
+        uiState.focusState.tab == VelaTab.MEDIA -> MediaHubScreen(
+            state = mediaState,
+            artCallbacks = callbacks.mediaArt,
+            onIntent = callbacks.onMediaIntent,
+        )
 
         uiState.focusState.tab == VelaTab.LIBRARY -> LibraryScreen(
             cards = uiState.cards,

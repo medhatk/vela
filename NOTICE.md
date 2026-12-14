@@ -11,9 +11,10 @@ Vela is an original Kotlin / Jetpack Compose rewrite inspired by the visual layo
 
 Portions of color palette tokens, layout ratios, sound synthesis math (`synth_charge_chime`), and localization strings are adapted from those GPL-3.0 projects. All Android UI code, vector iconography, shaders, and synthesized UI sound cues in Vela are newly written for Android.
 
-## Bundled Fonts
+## Bundled Fonts & Open-Source Libraries
 
 - **Plus Jakarta Sans** — Copyright 2020 The Plus Jakarta Sans Project Authors (<https://github.com/tokotype/PlusJakartaSans>), licensed under the **SIL Open Font License 1.1** (GPL-3.0 & F-Droid compatible).
+- **AndroidX Jetpack & Media3** — Copyright The Android Open Source Project, licensed under the **Apache License 2.0**.
 
 ## Trademarks
 

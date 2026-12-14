@@ -390,6 +390,10 @@ class HomeViewModelTest {
                 }
             }
         }
+
+        override suspend fun setLauncherWallpaperUri(uri: String?) {
+            state.update { it.copy(launcherWallpaperUri = uri) }
+        }
     }
 
     private class FakeCategoryRepository : CategoryRepository {

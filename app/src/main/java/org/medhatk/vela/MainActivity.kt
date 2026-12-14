@@ -1,10 +1,12 @@
 package org.medhatk.vela
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.graphics.BitmapFactory
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.Settings
@@ -21,9 +23,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.core.graphics.drawable.toBitmap
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.medhatk.vela.core.input.KeyEventMapper
@@ -31,19 +31,19 @@ import org.medhatk.vela.core.input.RepeatDirectionController
 import org.medhatk.vela.core.input.VelaAction
 import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.core.theme.VelaThemeRegistry
-import org.medhatk.vela.domain.AppMetadata
-import org.medhatk.vela.domain.HomeRowCard
+import org.medhatk.vela.domain.MediaHelpers
+import org.medhatk.vela.domain.MediaSection
 import org.medhatk.vela.ui.home.CategoryIntent
-import org.medhatk.vela.ui.home.HomeCallbacks
 import org.medhatk.vela.ui.home.HomeExternalEvent
 import org.medhatk.vela.ui.home.HomeScreen
 import org.medhatk.vela.ui.home.HomeViewModel
-import org.medhatk.vela.ui.library.CategoryPickerCallbacks
-import org.medhatk.vela.ui.search.SearchCallbacks
+import org.medhatk.vela.ui.media.MediaHubViewModel
+import org.medhatk.vela.ui.media.MediaPermissionStatus
 
 class MainActivity : ComponentActivity() {
 
     private lateinit var homeViewModel: HomeViewModel
+    private lateinit var mediaHubViewModel: MediaHubViewModel
     private val stickRepeater = RepeatDirectionController()
     private var lastMotionTimeMs: Long = 0L
     private var pendingBgCategoryId: String? = null
@@ -63,6 +63,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val mediaPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        syncMediaPermissions()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applySystemBars(isDarkTheme = true)
@@ -79,38 +85,58 @@ class MainActivity : ComponentActivity() {
             ),
         )[HomeViewModel::class.java]
 
+        mediaHubViewModel = ViewModelProvider(
+            this,
+            MediaHubViewModel.factory(
+                mediaRepository = velaApp.mediaLibraryRepository,
+                videoProgressRepository = velaApp.videoProgressRepository,
+                settingsRepository = velaApp.settingsRepository,
+                musicController = velaApp.musicController,
+            ),
+        )[MediaHubViewModel::class.java]
+
+        syncMediaPermissions()
+
         setContent {
             val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
+            val mediaState by mediaHubViewModel.uiState.collectAsStateWithLifecycle()
             val themeSpec = VelaThemeRegistry.byId(uiState.settings.themeId)
 
-            LaunchedEffect(themeSpec.isDark) {
-                applySystemBars(isDarkTheme = themeSpec.isDark)
+            LaunchedEffect(themeSpec.isDark) { applySystemBars(isDarkTheme = themeSpec.isDark) }
+            LaunchedEffect(homeViewModel) { homeViewModel.externalEvents.collect(::handleExternalEvent) }
+            LaunchedEffect(mediaHubViewModel) {
+                mediaHubViewModel.permissionRequests.collect(::requestMediaPermissions)
             }
 
-            LaunchedEffect(homeViewModel) {
-                homeViewModel.externalEvents.collect(::handleExternalEvent)
-            }
-
-            // A launcher root must absorb system Back so it never finishes to an empty stack.
             BackHandler(enabled = true) {
-                homeViewModel.onAction(VelaAction.Back)
+                if (!mediaHubViewModel.handleBackAction()) {
+                    homeViewModel.onAction(VelaAction.Back)
+                }
             }
 
-            val callbacks = remember(velaApp, homeViewModel) { buildHomeCallbacks(velaApp) }
+            val callbacks = remember(velaApp, homeViewModel, mediaHubViewModel) {
+                createHomeCallbacks(this, velaApp, homeViewModel, mediaHubViewModel)
+            }
 
             VelaTheme(
                 themeId = uiState.settings.themeId,
                 reduceMotion = uiState.settings.reduceMotion,
             ) {
-                HomeScreen(uiState = uiState, callbacks = callbacks)
+                HomeScreen(uiState = uiState, mediaState = mediaState, callbacks = callbacks)
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::mediaHubViewModel.isInitialized) syncMediaPermissions()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         if (intent.hasCategory(Intent.CATEGORY_HOME)) {
+            mediaHubViewModel.handleBackAction()
             homeViewModel.onHomePressed()
         }
     }
@@ -129,7 +155,7 @@ class MainActivity : ComponentActivity() {
             isRepeat = event.repeatCount > 0,
         )
         return if (mapped != null) {
-            homeViewModel.onAction(mapped)
+            dispatchMappedAction(mapped)
             true
         } else {
             super.onKeyDown(keyCode, event)
@@ -149,101 +175,70 @@ class MainActivity : ComponentActivity() {
         val hatY = event.getAxisValue(MotionEvent.AXIS_HAT_Y)
         val axisX = if (hatX != 0f) hatX else event.getAxisValue(MotionEvent.AXIS_X)
         val axisY = if (hatY != 0f) hatY else event.getAxisValue(MotionEvent.AXIS_Y)
-        val direction = KeyEventMapper.mapAnalogAxis(axisX, axisY)
-        stickRepeater.update(direction, dt)?.let(homeViewModel::onAction)
+        stickRepeater.update(KeyEventMapper.mapAnalogAxis(axisX, axisY), dt)?.let(::dispatchMappedAction)
         return true
     }
 
-    private fun buildHomeCallbacks(velaApp: VelaApplication): HomeCallbacks {
-        val loadIcon: (org.medhatk.vela.domain.LaunchItem) -> ImageBitmap? = { item ->
-            velaApp.iconProvider.loadIcon(item)
-                ?.toBitmap(width = ICON_SIZE_PX, height = ICON_SIZE_PX)
-                ?.asImageBitmap()
+    private fun dispatchMappedAction(action: VelaAction) {
+        val consumedByMedia = when (action) {
+            VelaAction.Back -> mediaHubViewModel.handleBackAction()
+            is VelaAction.Move -> mediaHubViewModel.handleDirectionAction(action.direction)
+            else -> false
         }
-        return HomeCallbacks(
-            loadIcon = loadIcon,
-            loadAccent = velaApp.accentExtractor::extractAccent,
-            loadBackgroundBitmap = ::decodeBackgroundBitmap,
-            onSelectTab = homeViewModel::selectTab,
-            onSelectIndex = homeViewModel::selectIndex,
-            onActivateCard = homeViewModel::activateCard,
-            onOpenOptions = { homeViewModel.onAction(VelaAction.Options) },
-            onSelectOption = homeViewModel::executeOption,
-            onDismissOptions = { homeViewModel.onAction(VelaAction.Back) },
-            onExitMoveMode = { homeViewModel.onAction(VelaAction.Back) },
-            onSelectTheme = homeViewModel::selectTheme,
-            onToggleThemeStrip = { homeViewModel.onAction(VelaAction.QuickSettings) },
-            onDismissError = homeViewModel::clearLaunchError,
-            onOpenCategories = { homeViewModel.onAction(VelaAction.Categories) },
-            onToggleLibrarySort = { homeViewModel.onCategoryIntent(CategoryIntent.ToggleLibrarySort) },
-            onOpenSearch = { homeViewModel.onAction(VelaAction.Search) },
-            categoryPicker = CategoryPickerCallbacks(
-                onSelectCategory = { homeViewModel.onCategoryIntent(CategoryIntent.Select(it)) },
-                onCreateCategory = { homeViewModel.onCategoryIntent(CategoryIntent.Create(it)) },
-                onRenameCategory = { id, name -> homeViewModel.onCategoryIntent(CategoryIntent.Rename(id, name)) },
-                onDeleteCategory = { homeViewModel.onCategoryIntent(CategoryIntent.Delete(it)) },
-                onPickBackground = { homeViewModel.onCategoryIntent(CategoryIntent.RequestPickBackground(it)) },
-                onDismiss = { homeViewModel.onAction(VelaAction.Back) },
-            ),
-            onToggleAssignCategory = { homeViewModel.onCategoryIntent(CategoryIntent.ToggleAssign(it)) },
-            onCreateAndAssignCategory = { homeViewModel.onCategoryIntent(CategoryIntent.CreateAndAssign(it)) },
-            onDismissCategoryAssign = { homeViewModel.onAction(VelaAction.Back) },
-            search = SearchCallbacks(
-                loadIcon = loadIcon,
-                onQueryChange = homeViewModel::onSearchQueryChange,
-                onLaunch = { item ->
-                    homeViewModel.activateCard(
-                        HomeRowCard.AppCard(item, AppMetadata(item.key), item.isSystemGame),
-                    )
-                },
-                onClose = { homeViewModel.onAction(VelaAction.Back) },
+        if (!consumedByMedia) homeViewModel.onAction(action)
+    }
+
+    private fun syncMediaPermissions() {
+        val granted: (MediaSection) -> Boolean = { section ->
+            val perm = MediaHelpers.requiredPermission(section)
+            ContextCompat.checkSelfPermission(this, perm) == PackageManager.PERMISSION_GRANTED
+        }
+        mediaHubViewModel.updatePermissions(
+            MediaPermissionStatus(
+                musicGranted = granted(MediaSection.MUSIC),
+                picturesGranted = granted(MediaSection.PICTURES),
+                videosGranted = granted(MediaSection.VIDEOS),
             ),
         )
     }
 
+    private fun requestMediaPermissions(section: MediaSection) {
+        val requested = buildList {
+            add(MediaHelpers.requiredPermission(section))
+            if (section == MediaSection.MUSIC && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                add(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+        mediaPermissionLauncher.launch(requested.toTypedArray())
+    }
+
     private fun handleExternalEvent(event: HomeExternalEvent) {
-        when (event) {
+        val intent = when (event) {
             is HomeExternalEvent.PickCategoryBackground -> {
                 pendingBgCategoryId = event.categoryId
-                try {
-                    categoryBgPicker.launch(arrayOf("image/*"))
-                } catch (ex: ActivityNotFoundException) {
-                    Log.w(TAG, "No document picker available for category background", ex)
-                }
+                runCatching { categoryBgPicker.launch(arrayOf("image/*")) }
+                    .onFailure { Log.w(TAG, "No document picker available", it) }
+                null
             }
 
-            is HomeExternalEvent.OpenAppInfo -> launchActivitySafely(
-                Intent(
-                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.fromParts("package", event.packageName, null),
-                ),
+            is HomeExternalEvent.OpenAppInfo -> Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", event.packageName, null),
             )
 
-            is HomeExternalEvent.RequestUninstall -> launchActivitySafely(
-                Intent(Intent.ACTION_DELETE, Uri.fromParts("package", event.packageName, null)),
+            is HomeExternalEvent.RequestUninstall -> Intent(
+                Intent.ACTION_DELETE,
+                Uri.fromParts("package", event.packageName, null),
             )
         }
-    }
-
-    private fun launchActivitySafely(intent: Intent) {
-        try {
-            startActivity(intent)
-        } catch (ex: ActivityNotFoundException) {
-            Log.w(TAG, "No activity available for $intent", ex)
+        intent?.let { target ->
+            try {
+                startActivity(target)
+            } catch (ex: ActivityNotFoundException) {
+                Log.w(TAG, "No activity available for $target", ex)
+            }
         }
     }
-
-    private fun decodeBackgroundBitmap(uriString: String): ImageBitmap? = runCatching {
-        val uri = Uri.parse(uriString)
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-        val maxDim = maxOf(bounds.outWidth, bounds.outHeight)
-        val sample = (maxDim / MAX_BG_DIMENSION_PX).coerceAtLeast(1)
-        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-        contentResolver.openInputStream(uri)?.use { stream ->
-            BitmapFactory.decodeStream(stream, null, opts)?.asImageBitmap()
-        }
-    }.getOrNull()
 
     private fun applySystemBars(isDarkTheme: Boolean) {
         val style = if (isDarkTheme) {
@@ -256,8 +251,6 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val TAG = "MainActivity"
-        const val ICON_SIZE_PX = 144
-        const val MAX_BG_DIMENSION_PX = 1280
 
         val TEXT_OVERLAY_NAV_KEYS = setOf(
             KeyEvent.KEYCODE_DPAD_UP,
