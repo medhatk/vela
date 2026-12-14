@@ -36,4 +36,17 @@ for ABI in arm64-v8a armeabi-v7a; do
      "${JNI_OUT}/${ABI}/libpcsx_rearmed_libretro_android.so"
 done
 
-echo "Built PCSX-ReARMed cores into ${JNI_OUT}"
+if [ ! -d "${WORK_DIR}/mupen64plus-libretro-nx" ]; then
+  git clone --depth=1 https://github.com/libretro/mupen64plus-libretro-nx.git "${WORK_DIR}/mupen64plus-libretro-nx"
+fi
+
+pushd "${WORK_DIR}/mupen64plus-libretro-nx/jni" >/dev/null
+"${NDK_BUILD}" -j"$(nproc)" APP_ABI="arm64-v8a armeabi-v7a" FORCE_GLES3=1
+popd >/dev/null
+
+for ABI in arm64-v8a armeabi-v7a; do
+  cp "${WORK_DIR}/mupen64plus-libretro-nx/libs/${ABI}/libretro.so" \
+     "${JNI_OUT}/${ABI}/libmupen64plus_next_gles3_libretro_android.so"
+done
+
+echo "Built PCSX-ReARMed and Mupen64Plus-Next GLES3 cores into ${JNI_OUT}"

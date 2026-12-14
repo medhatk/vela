@@ -124,7 +124,7 @@
     <string name="settings_off">No</string>
     <string name="settings_about_license">GPL-3.0-or-later · Software libre y de código abierto</string>
     <string name="settings_about_privacy">Cero rastreadores, cero anuncios y sin permiso de internet. Todo permanece local.</string>
-    <string name="settings_about_credits">Creado por medhatk. Emulación: LibretroDroid (Swordfish90, GPL-3.0) &amp; PCSX-ReARMed (notaz, PCSX Team, Libretro, GPL-2.0-or-later). Fuente: Plus Jakarta Sans (SIL OFL 1.1). Media: AndroidX Media3 (Apache 2.0).</string>
+    <string name="settings_about_credits">Creado por medhatk. Emulación: LibretroDroid (Swordfish90, GPL-3.0), PCSX-ReARMed (notaz, PCSX Team, Libretro, GPL-2.0-or-later) &amp; Mupen64Plus-Next (Mupen64Plus Team, GLideN64, Libretro, GPL-2.0-or-later). Fuente: Plus Jakarta Sans (SIL OFL 1.1). Media: AndroidX Media3 (Apache 2.0).</string>
     <string name="accessibility_service_label">Vela Bloqueo y Captura</string>
     <string name="accessibility_service_desc">Servicio opcional usado solo al pulsar Bloquear o Captura dentro de Vela.</string>
     <string name="notification_listener_label">Vela En reproducción</string>

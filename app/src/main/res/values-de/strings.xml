@@ -124,7 +124,7 @@
     <string name="settings_off">Aus</string>
     <string name="settings_about_license">GPL-3.0-or-later · Freie Open-Source-Software</string>
     <string name="settings_about_privacy">Keine Tracker, keine Werbung und keine Internetberechtigung. Alles bleibt lokal.</string>
-    <string name="settings_about_credits">Erstellt von medhatk. Emulation: LibretroDroid (Swordfish90, GPL-3.0) &amp; PCSX-ReARMed (notaz, PCSX Team, Libretro, GPL-2.0-or-later). Schrift: Plus Jakarta Sans (SIL OFL 1.1). Medien: AndroidX Media3 (Apache 2.0).</string>
+    <string name="settings_about_credits">Erstellt von medhatk. Emulation: LibretroDroid (Swordfish90, GPL-3.0), PCSX-ReARMed (notaz, PCSX Team, Libretro, GPL-2.0-or-later) &amp; Mupen64Plus-Next (Mupen64Plus Team, GLideN64, Libretro, GPL-2.0-or-later). Schrift: Plus Jakarta Sans (SIL OFL 1.1). Medien: AndroidX Media3 (Apache 2.0).</string>
     <string name="accessibility_service_label">Vela Sperren &amp; Screenshot</string>
     <string name="accessibility_service_desc">Optionaler Dienst nur für Bildschirm sperren und Screenshot in Vela.</string>
     <string name="notification_listener_label">Vela Aktuelle Wiedergabe</string>

@@ -16,10 +16,13 @@ class EmulatorCoreRegistryTest {
     }
 
     @Test
-    fun detectSystemForFileName_recognizesPs1FormatsAndRejectsUnknown() {
+    fun detectSystemForFileName_recognizesPs1AndN64FormatsAndRejectsUnknown() {
         assertEquals(EmulatedSystemId.PS1, EmulatorCoreRegistry.detectSystemForFileName("game.chd"))
         assertEquals(EmulatedSystemId.PS1, EmulatorCoreRegistry.detectSystemForFileName("game.PBP"))
         assertEquals(EmulatedSystemId.PS1, EmulatorCoreRegistry.detectSystemForFileName("game.cue"))
+        assertEquals(EmulatedSystemId.N64, EmulatorCoreRegistry.detectSystemForFileName("Super Mario 64.z64"))
+        assertEquals(EmulatedSystemId.N64, EmulatorCoreRegistry.detectSystemForFileName("Ocarina.N64"))
+        assertEquals(EmulatedSystemId.N64, EmulatorCoreRegistry.detectSystemForFileName("Banjo.v64"))
         assertNull(EmulatorCoreRegistry.detectSystemForFileName("readme.txt"))
     }
 

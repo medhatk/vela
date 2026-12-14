@@ -23,8 +23,10 @@ import org.medhatk.vela.R
 import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.core.ui.VelaActionGlyph
 import org.medhatk.vela.core.ui.VelaTouchPill
+import org.medhatk.vela.emulation.ControllerLayoutType
 
 internal data class EmulatorPlayerContent(
+    val controllerLayout: ControllerLayoutType,
     val preparedData: GLRetroViewData?,
     val errorMessage: String?,
     val isPausedMenuOpen: Boolean,
@@ -37,8 +39,7 @@ internal fun EmulatorPlayerHost(
     state: EmulatorPlayerContent,
     onAttachRetroView: (GLRetroView) -> Unit,
     onDetachRetroView: () -> Unit,
-    onTouchKeyEvent: (Int, Int) -> Unit,
-    onTouchDpadAxis: (Float, Float) -> Unit,
+    touchInput: TouchGamepadInput,
     onOpenMenu: () -> Unit,
     pauseCallbacks: EmulatorPauseCallbacks,
 ) {
@@ -61,9 +62,9 @@ internal fun EmulatorPlayerHost(
                     factory = { ctx -> GLRetroView(ctx, state.preparedData).also(onAttachRetroView) },
                 )
                 TouchGamepadOverlay(
+                    layout = state.controllerLayout,
                     showControls = state.pauseState.showTouchControls && !state.isPausedMenuOpen,
-                    onKeyEvent = onTouchKeyEvent,
-                    onDpadAxis = onTouchDpadAxis,
+                    input = touchInput,
                     onOpenMenu = onOpenMenu,
                 )
                 if (state.isPausedMenuOpen) {

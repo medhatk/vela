@@ -130,7 +130,7 @@
     <string name="settings_off">Off</string>
     <string name="settings_about_license">GPL-3.0-or-later · Free &amp; Open Source</string>
     <string name="settings_about_privacy">Zero trackers, zero ads, and no internet permission. All app data and media stay on your device.</string>
-    <string name="settings_about_credits">Created by medhatk. Emulation: LibretroDroid (Swordfish90, GPL-3.0) &amp; PCSX-ReARMed (notaz, PCSX Team, Libretro, GPL-2.0-or-later). Typeface: Plus Jakarta Sans (SIL OFL 1.1). Media: AndroidX Media3 (Apache 2.0).</string>
+    <string name="settings_about_credits">Created by medhatk. Emulation: LibretroDroid (Swordfish90, GPL-3.0), PCSX-ReARMed (notaz, PCSX Team, Libretro, GPL-2.0-or-later) &amp; Mupen64Plus-Next (Mupen64Plus Team, GLideN64, Libretro, GPL-2.0-or-later). Typeface: Plus Jakarta Sans (SIL OFL 1.1). Media: AndroidX Media3 (Apache 2.0).</string>
     <string name="accessibility_service_label">Vela Lock &amp; Screenshot</string>
     <string name="accessibility_service_desc">Optional service used only when you tap Lock Screen or Screenshot inside Vela. Does not read screen content.</string>
     <string name="notification_listener_label">Vela Now Playing</string>

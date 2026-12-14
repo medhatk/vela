@@ -6,6 +6,7 @@ package org.medhatk.vela.emulation
  */
 enum class EmulatedSystemId(val code: String) {
     PS1("ps1"),
+    N64("n64"),
     ;
 
     companion object {
@@ -15,6 +16,7 @@ enum class EmulatedSystemId(val code: String) {
 
 enum class ControllerLayoutType {
     DUAL_SHOULDER_4FACE,
+    N64_ANALOG_C_CLUSTER,
 }
 
 data class EmulatorCoreSpec(
@@ -64,7 +66,30 @@ object EmulatorCoreRegistry {
         ),
     )
 
-    val allCores: List<EmulatorCoreSpec> = listOf(PS1_CORE)
+    val N64_CORE = EmulatorCoreSpec(
+        systemId = EmulatedSystemId.N64,
+        shortBadge = "N64",
+        displayName = "N64 (64-bit Console)",
+        coreLibraryName = "libmupen64plus_next_gles3_libretro_android.so",
+        coreDisplayName = "Mupen64Plus-Next GLES3",
+        coreLicense = "GPL-2.0-or-later",
+        coreAuthors = "Mupen64Plus Team, GLideN64, Libretro",
+        supportedExtensions = setOf("z64", "n64", "v64"),
+        recommendedBiosFiles = emptyList(),
+        supportsHleBios = true,
+        controllerLayout = ControllerLayoutType.N64_ANALOG_C_CLUSTER,
+        defaultVariables = mapOf(
+            "mupen64plus-cpucore" to "dynamic_recompiler",
+            "mupen64plus-rdp-plugin" to "gliden64",
+            "mupen64plus-rsp-plugin" to "hle",
+            "mupen64plus-43screensize" to "640x480",
+            "mupen64plus-aspect" to "4:3",
+            "mupen64plus-EnableFBEmulation" to "True",
+            "mupen64plus-pak1" to "memory",
+        ),
+    )
+
+    val allCores: List<EmulatorCoreSpec> = listOf(PS1_CORE, N64_CORE)
 
     private val bySystemMap: Map<EmulatedSystemId, EmulatorCoreSpec> = allCores.associateBy { it.systemId }
     private val regionTagRegex = Regex("""\s*(\([^)]*\)|\[[^\]]*\])""")

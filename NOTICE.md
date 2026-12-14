@@ -15,6 +15,7 @@ Vela integrates the following free, open-source emulation components (no proprie
 
 - **LibretroDroid** by **Swordfish90** (<https://github.com/Swordfish90/LibretroDroid>), licensed under the **GNU General Public License v3.0** (`GPL-3.0`).
 - **PCSX-ReARMed** by **notaz**, **PCSX Team**, and **Libretro** (<https://github.com/libretro/pcsx_rearmed>), licensed under the **GNU General Public License v2.0 or later** (`GPL-2.0-or-later`).
+- **Mupen64Plus-Next** by **Mupen64Plus Team**, **GLideN64**, and **Libretro** (<https://github.com/libretro/mupen64plus-libretro-nx>), licensed under the **GNU General Public License v2.0 or later** (`GPL-2.0-or-later`).
 
 ## Bundled Fonts & Open-Source Libraries
 

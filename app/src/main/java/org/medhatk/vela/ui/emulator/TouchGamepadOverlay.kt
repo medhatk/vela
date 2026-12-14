@@ -36,15 +36,23 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.medhatk.vela.R
+import org.medhatk.vela.emulation.ControllerLayoutType
 import kotlin.math.abs
 
 private const val DPAD_DEADZONE = 0.24f
 
+internal data class TouchGamepadInput(
+    val onKeyEvent: (action: Int, keyCode: Int) -> Unit,
+    val onDpadAxis: (x: Float, y: Float) -> Unit,
+    val onAnalogLeft: (x: Float, y: Float) -> Unit,
+    val onAnalogRight: (x: Float, y: Float) -> Unit,
+)
+
 @Composable
 internal fun TouchGamepadOverlay(
+    layout: ControllerLayoutType,
     showControls: Boolean,
-    onKeyEvent: (action: Int, keyCode: Int) -> Unit,
-    onDpadAxis: (x: Float, y: Float) -> Unit,
+    input: TouchGamepadInput,
     onOpenMenu: () -> Unit,
 ) {
     Box(
@@ -57,42 +65,50 @@ internal fun TouchGamepadOverlay(
             modifier = Modifier.align(Alignment.TopCenter),
         )
         if (showControls) {
-            ShoulderCluster(
-                topLabel = "L2",
-                topKey = KeyEvent.KEYCODE_BUTTON_L2,
-                bottomLabel = "L1",
-                bottomKey = KeyEvent.KEYCODE_BUTTON_L1,
-                onKeyEvent = onKeyEvent,
-                modifier = Modifier.align(Alignment.TopStart),
-            )
-            ShoulderCluster(
-                topLabel = "R2",
-                topKey = KeyEvent.KEYCODE_BUTTON_R2,
-                bottomLabel = "R1",
-                bottomKey = KeyEvent.KEYCODE_BUTTON_R1,
-                onKeyEvent = onKeyEvent,
-                modifier = Modifier.align(Alignment.TopEnd),
-            )
-            TouchDpad(
-                onAxisChange = onDpadAxis,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(bottom = 14.dp),
-            )
-            FaceButtonsCluster(
-                onKeyEvent = onKeyEvent,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(bottom = 14.dp),
-            )
-            CenterMetaButtons(
-                onKeyEvent = onKeyEvent,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 12.dp),
-            )
+            when (layout) {
+                ControllerLayoutType.DUAL_SHOULDER_4FACE -> Ps1TouchControls(input = input)
+                ControllerLayoutType.N64_ANALOG_C_CLUSTER -> N64TouchControls(input = input)
+            }
         }
     }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.Ps1TouchControls(input: TouchGamepadInput) {
+    ShoulderCluster(
+        topLabel = "L2",
+        topKey = KeyEvent.KEYCODE_BUTTON_L2,
+        bottomLabel = "L1",
+        bottomKey = KeyEvent.KEYCODE_BUTTON_L1,
+        onKeyEvent = input.onKeyEvent,
+        modifier = Modifier.align(Alignment.TopStart),
+    )
+    ShoulderCluster(
+        topLabel = "R2",
+        topKey = KeyEvent.KEYCODE_BUTTON_R2,
+        bottomLabel = "R1",
+        bottomKey = KeyEvent.KEYCODE_BUTTON_R1,
+        onKeyEvent = input.onKeyEvent,
+        modifier = Modifier.align(Alignment.TopEnd),
+    )
+    TouchDpad(
+        onAxisChange = input.onDpadAxis,
+        modifier = Modifier
+            .align(Alignment.BottomStart)
+            .padding(bottom = 14.dp),
+    )
+    FaceButtonsCluster(
+        onKeyEvent = input.onKeyEvent,
+        modifier = Modifier
+            .align(Alignment.BottomEnd)
+            .padding(bottom = 14.dp),
+    )
+    CenterMetaButtons(
+        onKeyEvent = input.onKeyEvent,
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .padding(bottom = 12.dp),
+    )
 }
 
 @Composable
@@ -146,7 +162,7 @@ private fun ShoulderCluster(
 }
 
 @Composable
-private fun TouchDpad(
+internal fun TouchDpad(
     onAxisChange: (Float, Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -188,23 +204,25 @@ private fun TouchDpad(
 private fun DpadVisualCross(activeDir: Offset) {
     val activeBg = Color.White.copy(alpha = 0.42f)
     val idleBg = Color.White.copy(alpha = 0.14f)
+    val arms = listOf(
+        Triple("▲", activeDir.y < -0.5f, Alignment.TopCenter),
+        Triple("▼", activeDir.y > 0.5f, Alignment.BottomCenter),
+        Triple("◀", activeDir.x < -0.5f, Alignment.CenterStart),
+        Triple("▶", activeDir.x > 0.5f, Alignment.CenterEnd),
+    )
     Box(modifier = Modifier.size(132.dp)) {
-        DpadArm("▲", activeDir.y < -0.5f, activeBg, idleBg, Modifier.align(Alignment.TopCenter).size(42.dp))
-        DpadArm("▼", activeDir.y > 0.5f, activeBg, idleBg, Modifier.align(Alignment.BottomCenter).size(42.dp))
-        DpadArm("◀", activeDir.x < -0.5f, activeBg, idleBg, Modifier.align(Alignment.CenterStart).size(42.dp))
-        DpadArm("▶", activeDir.x > 0.5f, activeBg, idleBg, Modifier.align(Alignment.CenterEnd).size(42.dp))
-    }
-}
-
-@Composable
-private fun DpadArm(label: String, lit: Boolean, activeBg: Color, idleBg: Color, modifier: Modifier) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (lit) activeBg else idleBg),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text = label, color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp)
+        arms.forEach { (label, lit, alignment) ->
+            Box(
+                modifier = Modifier
+                    .align(alignment)
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (lit) activeBg else idleBg),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(text = label, color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp)
+            }
+        }
     }
 }
 
@@ -237,7 +255,7 @@ private fun CenterMetaButtons(
 }
 
 @Composable
-private fun HoldCircleButton(
+internal fun HoldCircleButton(
     label: String,
     keyCode: Int,
     onKeyEvent: (Int, Int) -> Unit,
@@ -275,15 +293,16 @@ private fun HoldCircleButton(
 }
 
 @Composable
-private fun HoldPillButton(
+internal fun HoldPillButton(
     label: String,
     keyCode: Int,
     width: Dp,
     onKeyEvent: (Int, Int) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var pressed by remember { mutableStateOf(false) }
     Box(
-        modifier = Modifier
+        modifier = modifier
             .defaultMinSize(minWidth = width, minHeight = 44.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(if (pressed) Color.White.copy(alpha = 0.42f) else Color.Black.copy(alpha = 0.42f))

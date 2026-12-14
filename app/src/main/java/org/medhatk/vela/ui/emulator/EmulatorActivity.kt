@@ -76,6 +76,7 @@ class EmulatorActivity : ComponentActivity() {
             VelaTheme(themeId = themeId, reduceMotion = false) {
                 EmulatorPlayerHost(
                     state = EmulatorPlayerContent(
+                        controllerLayout = coreSpec.controllerLayout,
                         preparedData = preparedData,
                         errorMessage = errorMessage,
                         isPausedMenuOpen = isPausedMenuOpen,
@@ -93,8 +94,16 @@ class EmulatorActivity : ComponentActivity() {
                         retroView?.let(lifecycle::removeObserver)
                         retroView = null
                     },
-                    onTouchKeyEvent = { action, keyCode -> retroView?.sendKeyEvent(action, keyCode, 0) },
-                    onTouchDpadAxis = { x, y -> retroView?.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, x, y, 0) },
+                    touchInput = TouchGamepadInput(
+                        onKeyEvent = { action, keyCode -> retroView?.sendKeyEvent(action, keyCode, 0) },
+                        onDpadAxis = { x, y -> retroView?.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, x, y, 0) },
+                        onAnalogLeft = { x, y ->
+                            retroView?.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT, x, y, 0)
+                        },
+                        onAnalogRight = { x, y ->
+                            retroView?.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT, x, y, 0)
+                        },
+                    ),
                     onOpenMenu = ::togglePauseMenu,
                     pauseCallbacks = buildPauseCallbacks(),
                 )
