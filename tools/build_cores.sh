@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Reproducible build script to compile Libretro cores (starting with PCSX-ReARMed)
+# from official GPL source using the Android NDK (`ndk-build`).
+#
+# Usage:
+#   ANDROID_NDK_HOME=/path/to/android-ndk ./tools/build_cores.sh
+#
+# Output:
+#   app/src/main/jniLibs/arm64-v8a/libpcsx_rearmed_libretro_android.so
+#   app/src/main/jniLibs/armeabi-v7a/libpcsx_rearmed_libretro_android.so
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+WORK_DIR="${ROOT_DIR}/.core-build"
+JNI_OUT="${ROOT_DIR}/app/src/main/jniLibs"
+NDK_BUILD="${ANDROID_NDK_HOME:-}/ndk-build"
+
+if [ ! -x "${NDK_BUILD}" ]; then
+  echo "ERROR: Set ANDROID_NDK_HOME to an installed Android NDK containing ndk-build." >&2
+  exit 1
+fi
+
+mkdir -p "${WORK_DIR}"
+if [ ! -d "${WORK_DIR}/pcsx_rearmed" ]; then
+  git clone --depth=1 https://github.com/libretro/pcsx_rearmed.git "${WORK_DIR}/pcsx_rearmed"
+fi
+
+pushd "${WORK_DIR}/pcsx_rearmed/jni" >/dev/null
+"${NDK_BUILD}" -j"$(nproc)" APP_ABI="arm64-v8a armeabi-v7a"
+popd >/dev/null
+
+for ABI in arm64-v8a armeabi-v7a; do
+  mkdir -p "${JNI_OUT}/${ABI}"
+  cp "${WORK_DIR}/pcsx_rearmed/libs/${ABI}/libretro.so" \
+     "${JNI_OUT}/${ABI}/libpcsx_rearmed_libretro_android.so"
+done
+
+echo "Built PCSX-ReARMed cores into ${JNI_OUT}"

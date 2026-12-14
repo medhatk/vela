@@ -86,6 +86,7 @@ internal fun SettingsScreen(
                 when (selectedPage) {
                     SettingsPage.SYSTEM -> SystemSettingsPage(settings, extrasStatus, onIntent)
                     SettingsPage.LAUNCHER -> LauncherSettingsPage(settings, onIntent)
+                    SettingsPage.EMULATION -> EmulationSettingsPage(settings, extrasStatus.emulation, onIntent)
                     SettingsPage.THEME -> ThemeSettingsPage(settings, onIntent)
                     SettingsPage.LANGUAGE -> LanguageSettingsPage(settings, onIntent)
                     SettingsPage.ABOUT -> AboutSettingsPage()
@@ -115,6 +116,7 @@ private fun SettingsHeaderRow(onDismiss: () -> Unit) {
 private fun pageLabel(page: SettingsPage): String = when (page) {
     SettingsPage.SYSTEM -> stringResource(R.string.settings_page_system)
     SettingsPage.LAUNCHER -> stringResource(R.string.settings_page_launcher)
+    SettingsPage.EMULATION -> stringResource(R.string.settings_page_emulation)
     SettingsPage.THEME -> stringResource(R.string.settings_page_theme)
     SettingsPage.LANGUAGE -> stringResource(R.string.settings_page_language)
     SettingsPage.ABOUT -> stringResource(R.string.settings_page_about)

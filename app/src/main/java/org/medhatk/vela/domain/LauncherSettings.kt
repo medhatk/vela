@@ -44,6 +44,8 @@ data class LauncherSettings(
     val gamesCategoryId: String? = null,
     val libraryCategoryId: String? = null,
     val launcherWallpaperUri: String? = null,
+    val biosFolderUri: String? = null,
+    val showTouchControls: Boolean = true,
 )
 
 interface LauncherSettingsRepository {

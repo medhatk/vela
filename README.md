@@ -6,7 +6,8 @@
 
 ## Features
 
-- **Games & Apps Home:** Responsive hero-card carousel for landscape handhelds/tablets and portrait phones, ambient icon-accent wash, pinning, Move reordering, Games/Apps manual override, and quick App Info / Uninstall actions.
+- **Games & Apps Home:** Responsive hero-card carousel for landscape handhelds/tablets and portrait phones, ambient icon-accent wash, pinning, Move reordering (with touch arrows), Games/Apps manual override, custom per-card artwork (SAF image picker), and quick App Info / Uninstall actions.
+- **Built-in Extensible Emulation (PS1 Ready):** Built-in LibretroDroid (`GPL-3.0`) runtime with **PCSX-ReARMed** (`GPL-2.0-or-later`) for direct 1-tap PS1 gameplay right from the `Games` tab — user-chosen SAF BIOS folder (with built-in HLE BIOS fallback), SAF ROM folder scanning & single-file import (`.chd`, `.pbp`, `.cue`, `.iso`), full-screen `EmulatorActivity` with multi-touch on-screen gamepad + hardware controller support, automatic SRAM memory card saves, and 3 Save State slots. Designed around `EmulatorCoreRegistry` so future consoles can be plugged in cleanly.
 - **Library, Categories & Instant Search:** Complete app library (personal + work profiles via `LauncherApps`), Name / Recently Added sorting, custom user categories with optional SAF background images, and live ranked search with IME and hardware keyboard support.
 - **Built-in Media Hub:**
   - **Music:** Foreground `MediaSessionService` powered by AndroidX Media3 (`ExoPlayer`), Tracks & Albums views, embedded / `cover.jpg` album art, shuffle, hold-to-seek (`-10s` / `+10s`), media notification, audio focus, and compact Top Bar Now Playing pill.

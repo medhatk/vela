@@ -12,6 +12,7 @@ room = "2.8.5"
 datastore = "1.3.0"
 media3 = "1.6.1"
 profileinstaller = "1.4.1"
+libretrodroid = "0.13.2"
 junit = "4.13.2"
 androidxTestExtJunit = "1.2.1"
 
@@ -36,6 +37,7 @@ androidx-media3-exoplayer = { group = "androidx.media3", name = "media3-exoplaye
 androidx-media3-session = { group = "androidx.media3", name = "media3-session", version.ref = "media3" }
 androidx-media3-ui = { group = "androidx.media3", name = "media3-ui", version.ref = "media3" }
 androidx-profileinstaller = { group = "androidx.profileinstaller", name = "profileinstaller", version.ref = "profileinstaller" }
+libretrodroid = { group = "com.github.swordfish90", name = "LibretroDroid", version.ref = "libretrodroid" }
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxTestExtJunit" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }

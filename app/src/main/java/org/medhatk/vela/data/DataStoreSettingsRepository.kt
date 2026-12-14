@@ -66,6 +66,8 @@ class DataStoreSettingsRepository(
             gamesCategoryId = prefs[KEY_GAMES_CATEGORY_ID],
             libraryCategoryId = prefs[KEY_LIBRARY_CATEGORY_ID],
             launcherWallpaperUri = prefs[KEY_LAUNCHER_WALLPAPER_URI],
+            biosFolderUri = prefs[KEY_BIOS_FOLDER_URI],
+            showTouchControls = prefOr(prefs, KEY_SHOW_TOUCH_CONTROLS, true),
         )
     }
 
@@ -85,11 +87,13 @@ class DataStoreSettingsRepository(
         prefs[KEY_GAME_PREVIEWS] = value.enableGamePreviews
         prefs[KEY_LIBRARY_SORT] = value.librarySortMode.rawValue
         prefs[KEY_LAST_TAB] = value.lastTab.name
+        prefs[KEY_SHOW_TOUCH_CONTROLS] = value.showTouchControls
         setOrRemove(prefs, KEY_LANGUAGE_TAG, value.languageTag.ifBlank { null })
         setOrRemove(prefs, KEY_LAST_SELECTED_KEY, value.lastSelectedKey)
         setOrRemove(prefs, KEY_GAMES_CATEGORY_ID, value.gamesCategoryId)
         setOrRemove(prefs, KEY_LIBRARY_CATEGORY_ID, value.libraryCategoryId)
         setOrRemove(prefs, KEY_LAUNCHER_WALLPAPER_URI, value.launcherWallpaperUri)
+        setOrRemove(prefs, KEY_BIOS_FOLDER_URI, value.biosFolderUri)
     }
 
     private fun setOrRemove(prefs: MutablePreferences, key: Preferences.Key<String>, value: String?) {
@@ -117,5 +121,7 @@ class DataStoreSettingsRepository(
         val KEY_GAMES_CATEGORY_ID = stringPreferencesKey("games_category_id")
         val KEY_LIBRARY_CATEGORY_ID = stringPreferencesKey("library_category_id")
         val KEY_LAUNCHER_WALLPAPER_URI = stringPreferencesKey("launcher_wallpaper_uri")
+        val KEY_BIOS_FOLDER_URI = stringPreferencesKey("bios_folder_uri")
+        val KEY_SHOW_TOUCH_CONTROLS = booleanPreferencesKey("show_touch_controls")
     }
 }

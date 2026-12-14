@@ -1,0 +1,70 @@
+package org.medhatk.vela.emulation
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.medhatk.vela.domain.EmulatedGame
+
+class EmulatorCoreRegistryTest {
+
+    @Test
+    fun cleanRomTitle_stripsExtensionAndRegionTags() {
+        assertEquals("Crash Bandicoot", EmulatorCoreRegistry.cleanRomTitle("Crash Bandicoot (USA) [Rev 1].chd"))
+        assertEquals("Spyro the Dragon", EmulatorCoreRegistry.cleanRomTitle("Spyro the Dragon (Europe).pbp"))
+        assertEquals("Metal Gear Solid", EmulatorCoreRegistry.cleanRomTitle("Metal Gear Solid (Disc 1).cue"))
+    }
+
+    @Test
+    fun detectSystemForFileName_recognizesPs1FormatsAndRejectsUnknown() {
+        assertEquals(EmulatedSystemId.PS1, EmulatorCoreRegistry.detectSystemForFileName("game.chd"))
+        assertEquals(EmulatedSystemId.PS1, EmulatorCoreRegistry.detectSystemForFileName("game.PBP"))
+        assertEquals(EmulatedSystemId.PS1, EmulatorCoreRegistry.detectSystemForFileName("game.cue"))
+        assertNull(EmulatorCoreRegistry.detectSystemForFileName("readme.txt"))
+    }
+
+    @Test
+    fun extractCueTrackFileNames_parsesQuotedTrackFiles() {
+        val cue = """
+            FILE "Tekken 3 (Track 1).bin" BINARY
+              TRACK 01 MODE2/2352
+                INDEX 01 00:00:00
+            FILE "Tekken 3 (Track 2).bin" BINARY
+              TRACK 02 AUDIO
+                INDEX 01 00:00:00
+        """.trimIndent()
+        assertEquals(
+            listOf("Tekken 3 (Track 1).bin", "Tekken 3 (Track 2).bin"),
+            RomLibraryScanner.extractCueTrackFileNames(cue),
+        )
+    }
+
+    @Test
+    fun filterPlayableEntries_prefersCueOverRawImgAndSortsByTitle() {
+        val entries = listOf(
+            SafRomEntry("Zelda.txt", "content://1"),
+            SafRomEntry("Wipeout (USA).chd", "content://2"),
+            SafRomEntry("Castlevania (USA).cue", "content://3"),
+            SafRomEntry("Castlevania (USA).img", "content://4"),
+        )
+        val filtered = RomLibraryScanner.filterPlayableEntries(EmulatorCoreRegistry.PS1_CORE, entries)
+        assertEquals(listOf("Castlevania (USA).cue", "Wipeout (USA).chd"), filtered.map { it.displayName })
+    }
+
+    @Test
+    fun emulatedGame_convertsToFirstClassGameLaunchItem() {
+        val game = EmulatedGame(
+            id = "ps1_abc123",
+            systemId = EmulatedSystemId.PS1,
+            title = "Ridge Racer",
+            contentUri = "content://roms/ridge.chd",
+            fileName = "Ridge Racer.chd",
+            folderUri = "content://roms",
+            addedAtMillis = 42L,
+        )
+        val item = game.toLaunchItem()
+        assertTrue(item.isSystemGame)
+        assertEquals("Ridge Racer", item.label)
+        assertEquals(game, item.emulatedGame)
+    }
+}

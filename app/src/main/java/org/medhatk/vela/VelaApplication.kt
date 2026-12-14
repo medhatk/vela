@@ -9,6 +9,7 @@ import org.medhatk.vela.data.LauncherAppIconProvider
 import org.medhatk.vela.data.LauncherAppsRepository
 import org.medhatk.vela.data.RoomAppMetadataRepository
 import org.medhatk.vela.data.RoomCategoryRepository
+import org.medhatk.vela.data.RoomEmulatedGameRepository
 import org.medhatk.vela.data.RoomVideoProgressRepository
 import org.medhatk.vela.data.SystemControlRepository
 import org.medhatk.vela.data.SystemStatusRepository
@@ -18,9 +19,13 @@ import org.medhatk.vela.data.media.MediaStoreRepository
 import org.medhatk.vela.domain.AppMetadataRepository
 import org.medhatk.vela.domain.AppRepository
 import org.medhatk.vela.domain.CategoryRepository
+import org.medhatk.vela.domain.EmulatedGameRepository
 import org.medhatk.vela.domain.LauncherSettingsRepository
 import org.medhatk.vela.domain.MediaLibraryRepository
 import org.medhatk.vela.domain.VideoProgressRepository
+import org.medhatk.vela.emulation.BiosSyncManager
+import org.medhatk.vela.emulation.EmulatorSaveStorage
+import org.medhatk.vela.emulation.RomLibraryScanner
 import org.medhatk.vela.extras.ExternalMediaMonitor
 import org.medhatk.vela.extras.SafFileRepository
 import org.medhatk.vela.media.Media3MusicController
@@ -73,6 +78,18 @@ class VelaApplication : Application() {
     lateinit var safFileRepository: SafFileRepository
         private set
 
+    lateinit var emulatedGameRepository: EmulatedGameRepository
+        private set
+
+    lateinit var biosSyncManager: BiosSyncManager
+        private set
+
+    lateinit var romLibraryScanner: RomLibraryScanner
+        private set
+
+    lateinit var emulatorSaveStorage: EmulatorSaveStorage
+        private set
+
     private lateinit var database: VelaDatabase
     private lateinit var launcherAppsRepository: LauncherAppsRepository
 
@@ -91,11 +108,16 @@ class VelaApplication : Application() {
                 VelaDatabase.MIGRATION_1_2,
                 VelaDatabase.MIGRATION_2_3,
                 VelaDatabase.MIGRATION_3_4,
+                VelaDatabase.MIGRATION_4_5,
             )
             .build()
         metadataRepository = RoomAppMetadataRepository(database.appMetadataDao())
         categoryRepository = RoomCategoryRepository(database.categoryDao())
         videoProgressRepository = RoomVideoProgressRepository(database.videoProgressDao())
+        emulatedGameRepository = RoomEmulatedGameRepository(database.emulatedGameDao())
+        biosSyncManager = BiosSyncManager(this)
+        romLibraryScanner = RomLibraryScanner(this)
+        emulatorSaveStorage = EmulatorSaveStorage(this)
         mediaLibraryRepository = MediaStoreRepository(this)
         mediaArtworkLoader = MediaArtworkLoader(this)
         musicController = Media3MusicController(this)

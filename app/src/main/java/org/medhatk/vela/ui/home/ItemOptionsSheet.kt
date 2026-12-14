@@ -46,6 +46,7 @@ enum class ItemOptionAction {
     TOGGLE_ALL_GAMES,
     APP_INFO,
     UNINSTALL,
+    REMOVE_EMULATED_GAME,
 }
 
 data class OptionsSheetState(
@@ -106,7 +107,8 @@ internal fun ItemOptionsSheet(
                 OptionRow(
                     label = optionLabel(option, state),
                     focused = focused,
-                    isDestructive = option == ItemOptionAction.UNINSTALL,
+                    isDestructive = option == ItemOptionAction.UNINSTALL ||
+                        option == ItemOptionAction.REMOVE_EMULATED_GAME,
                     onClick = { onSelectOption(option) },
                 )
             }
@@ -193,4 +195,5 @@ private val STATIC_OPTION_LABELS: Map<ItemOptionAction, Int> = mapOf(
     ItemOptionAction.ADD_TO_CATEGORY to R.string.option_add_to_category,
     ItemOptionAction.APP_INFO to R.string.option_app_info,
     ItemOptionAction.UNINSTALL to R.string.option_uninstall,
+    ItemOptionAction.REMOVE_EMULATED_GAME to R.string.option_remove_emulated_game,
 )

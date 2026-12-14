@@ -293,7 +293,15 @@ private fun AppCardArtwork(
                     ),
             )
         } else {
-            DefaultAppCardIcon(label = card.item.label, focused = focused, iconBitmap = iconBitmap)
+            val systemBadge = card.item.emulatedGame?.let {
+                org.medhatk.vela.emulation.EmulatorCoreRegistry.bySystem(it.systemId).shortBadge
+            }
+            DefaultAppCardIcon(
+                label = card.item.label,
+                focused = focused,
+                iconBitmap = iconBitmap,
+                systemBadge = systemBadge,
+            )
         }
         if (card.metadata.isPinned) {
             Box(
@@ -312,7 +320,12 @@ private fun AppCardArtwork(
 }
 
 @Composable
-private fun DefaultAppCardIcon(label: String, focused: Boolean, iconBitmap: ImageBitmap?) {
+private fun DefaultAppCardIcon(
+    label: String,
+    focused: Boolean,
+    iconBitmap: ImageBitmap?,
+    systemBadge: String? = null,
+) {
     val theme = VelaTheme.spec
     Box(
         modifier = Modifier
@@ -325,16 +338,29 @@ private fun DefaultAppCardIcon(label: String, focused: Boolean, iconBitmap: Imag
         contentAlignment = Alignment.Center,
     ) {
         val iconSize = if (focused) 64.dp else 42.dp
-        if (iconBitmap != null) {
-            Image(
+        when {
+            iconBitmap != null -> Image(
                 bitmap = iconBitmap,
                 contentDescription = stringResource(R.string.home_app_icon_cd, label),
                 modifier = Modifier
                     .size(iconSize)
                     .clip(RoundedCornerShape(if (focused) 14.dp else 10.dp)),
             )
-        } else {
-            Text(
+
+            systemBadge != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                MetaBadge(text = systemBadge)
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = label,
+                    color = theme.ink.textPrimary,
+                    style = if (focused) VelaTheme.typography.titleMedium else VelaTheme.typography.label,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                )
+            }
+
+            else -> Text(
                 text = label.firstOrNull()?.uppercaseChar()?.toString().orEmpty(),
                 color = theme.ink.textPrimary,
                 style = VelaTheme.typography.headline,
@@ -463,8 +489,12 @@ private fun SelectedCardBadges(card: HomeRowCard, isMoveMode: Boolean) {
     ) {
         when (card) {
             is HomeRowCard.AppCard -> {
-                val badgeRes = if (card.isGameEffective) R.string.home_badge_game else R.string.home_badge_app
-                MetaBadge(text = stringResource(badgeRes))
+                card.item.emulatedGame?.let { emu ->
+                    MetaBadge(text = org.medhatk.vela.emulation.EmulatorCoreRegistry.bySystem(emu.systemId).shortBadge)
+                } ?: run {
+                    val badgeRes = if (card.isGameEffective) R.string.home_badge_game else R.string.home_badge_app
+                    MetaBadge(text = stringResource(badgeRes))
+                }
                 if (card.metadata.isPinned) MetaBadge(text = stringResource(R.string.home_badge_pinned))
                 if (card.item.isWorkProfile) MetaBadge(text = stringResource(R.string.home_badge_work))
                 if (isMoveMode) {

@@ -230,11 +230,18 @@ internal object HomeStateAssembler {
         if (tab == VelaTab.LIBRARY) {
             add(ItemOptionAction.TOGGLE_LIBRARY_SORT)
         }
-        add(ItemOptionAction.TOGGLE_GAME_OVERRIDE)
+        val isEmulated = card.item.emulatedGame != null
+        if (!isEmulated) {
+            add(ItemOptionAction.TOGGLE_GAME_OVERRIDE)
+        }
         if (tab == VelaTab.GAMES) {
             add(ItemOptionAction.TOGGLE_ALL_GAMES)
         }
-        add(ItemOptionAction.APP_INFO)
-        add(ItemOptionAction.UNINSTALL)
+        if (isEmulated) {
+            add(ItemOptionAction.REMOVE_EMULATED_GAME)
+        } else {
+            add(ItemOptionAction.APP_INFO)
+            add(ItemOptionAction.UNINSTALL)
+        }
     }
 }

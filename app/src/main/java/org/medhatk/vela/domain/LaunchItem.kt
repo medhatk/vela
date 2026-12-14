@@ -11,8 +11,9 @@ data class LaunchItem(
     val isWorkProfile: Boolean,
     val isSystemGame: Boolean,
     val firstInstallTimeMillis: Long,
+    val emulatedGame: EmulatedGame? = null,
 ) {
-    /** Stable key uniquely identifying an app entry across personal and work profiles. */
+    /** Stable key uniquely identifying an app or emulated game entry across profiles. */
     val key: String
         get() = "$userSerialNumber/$packageName/$activityName"
 }

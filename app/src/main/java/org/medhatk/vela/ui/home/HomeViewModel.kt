@@ -23,11 +23,14 @@ import org.medhatk.vela.data.SystemStatusSnapshot
 import org.medhatk.vela.domain.AppMetadataRepository
 import org.medhatk.vela.domain.AppRepository
 import org.medhatk.vela.domain.CategoryRepository
+import org.medhatk.vela.domain.EmulatedGame
+import org.medhatk.vela.domain.EmulatedGameRepository
 import org.medhatk.vela.domain.HomeRowCard
 import org.medhatk.vela.domain.LauncherSettings
 import org.medhatk.vela.domain.LauncherSettingsRepository
 import org.medhatk.vela.domain.LibrarySortMode
 import org.medhatk.vela.domain.TabOverride
+import org.medhatk.vela.emulation.EmulatedSystemId
 import org.medhatk.vela.ui.library.CategoryAssignState
 import org.medhatk.vela.ui.library.CategoryPickerState
 import org.medhatk.vela.ui.library.LibraryHeaderState
@@ -44,6 +47,12 @@ sealed interface HomeExternalEvent {
     data object OpenAccessibilitySettings : HomeExternalEvent
     data object OpenNotificationListenerSettings : HomeExternalEvent
     data object OpenSafFileManager : HomeExternalEvent
+    data class LaunchEmulatedGame(val game: EmulatedGame) : HomeExternalEvent
+    data object PickBiosFolder : HomeExternalEvent
+    data object ClearBiosFolder : HomeExternalEvent
+    data class PickRomFolder(val systemId: EmulatedSystemId) : HomeExternalEvent
+    data class RescanRomFolder(val systemId: EmulatedSystemId) : HomeExternalEvent
+    data class AddSingleRom(val systemId: EmulatedSystemId) : HomeExternalEvent
 }
 
 sealed interface CategoryIntent {
@@ -86,6 +95,7 @@ class HomeViewModel(
     private val settingsRepository: LauncherSettingsRepository,
     private val categoryRepository: CategoryRepository,
     systemStatusFlow: Flow<SystemStatusSnapshot>,
+    private val emulatedGameRepository: EmulatedGameRepository = EmptyEmulatedGameRepository,
 ) : ViewModel() {
 
     private val interaction = MutableStateFlow(HomeInteractionState())
@@ -101,8 +111,16 @@ class HomeViewModel(
         CategorySnapshot(categories = categories, membershipsByCategory = memberships)
     }
 
+    private val unifiedAppsFlow = combine(
+        appRepository.apps,
+        emulatedGameRepository.games,
+        appRepository.isLoading,
+    ) { apps, emulatedGames, loading ->
+        (apps + emulatedGames.map { it.toLaunchItem() }) to loading
+    }
+
     private val assembledInputsFlow = combine(
-        combine(appRepository.apps, appRepository.isLoading) { apps, loading -> apps to loading },
+        unifiedAppsFlow,
         metadataRepository.metadataByKey,
         settingsRepository.settings,
         categorySnapshotFlow,
@@ -214,7 +232,13 @@ class HomeViewModel(
         when (card) {
             is HomeRowCard.LibraryShortcutCard -> selectTab(VelaTab.LIBRARY)
             is HomeRowCard.AppCard -> {
-                val launched = appRepository.launch(card.item)
+                val emuGame = card.item.emulatedGame
+                val launched = if (emuGame != null) {
+                    _externalEvents.tryEmit(HomeExternalEvent.LaunchEmulatedGame(emuGame))
+                    true
+                } else {
+                    appRepository.launch(card.item)
+                }
                 if (launched) {
                     viewModelScope.launch {
                         metadataRepository.recordLaunch(card.item.key, System.currentTimeMillis())
@@ -250,7 +274,7 @@ class HomeViewModel(
             )
 
             else -> viewModelScope.launch {
-                applyPersistedOption(option, sheet, metadataRepository, settingsRepository)
+                applyPersistedOption(option, sheet, metadataRepository, settingsRepository, emulatedGameRepository)
             }
         }
     }
@@ -307,21 +331,17 @@ class HomeViewModel(
     }
 
     fun onSettingsIntent(intent: SettingsIntent) {
-        when (intent) {
-            SettingsIntent.PickWallpaper -> _externalEvents.tryEmit(HomeExternalEvent.PickLauncherWallpaper)
-            SettingsIntent.OpenAccessibilitySettings ->
-                _externalEvents.tryEmit(HomeExternalEvent.OpenAccessibilitySettings)
-
-            SettingsIntent.OpenNotificationListenerSettings ->
-                _externalEvents.tryEmit(HomeExternalEvent.OpenNotificationListenerSettings)
-
-            SettingsIntent.OpenFileManager -> _externalEvents.tryEmit(HomeExternalEvent.OpenSafFileManager)
-            is SettingsIntent.SelectLanguage -> {
+        val external = mapExternalSettingsEvent(intent)
+        if (external != null) {
+            _externalEvents.tryEmit(external)
+            if (intent is SettingsIntent.SelectLanguage) {
                 viewModelScope.launch { settingsRepository.update { it.copy(languageTag = intent.tag) } }
-                _externalEvents.tryEmit(HomeExternalEvent.ApplyLanguage(intent.tag))
             }
-
-            else -> viewModelScope.launch { applySettingsMutation(intent, settingsRepository) }
+            if (intent is SettingsIntent.ClearBiosFolder) {
+                viewModelScope.launch { settingsRepository.update { it.copy(biosFolderUri = null) } }
+            }
+        } else {
+            viewModelScope.launch { applySettingsMutation(intent, settingsRepository) }
         }
     }
 
@@ -356,12 +376,14 @@ class HomeViewModel(
         private const val STOP_TIMEOUT_MILLIS = 5_000L
         private const val LIBRARY_COLUMNS = 4
 
+        @Suppress("LongParameterList")
         fun factory(
             appRepository: AppRepository,
             metadataRepository: AppMetadataRepository,
             settingsRepository: LauncherSettingsRepository,
             categoryRepository: CategoryRepository,
             systemStatusFlow: Flow<SystemStatusSnapshot>,
+            emulatedGameRepository: EmulatedGameRepository = EmptyEmulatedGameRepository,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -374,10 +396,44 @@ class HomeViewModel(
                     settingsRepository = settingsRepository,
                     categoryRepository = categoryRepository,
                     systemStatusFlow = systemStatusFlow,
+                    emulatedGameRepository = emulatedGameRepository,
                 ) as T
             }
         }
     }
+}
+
+private object EmptyEmulatedGameRepository : EmulatedGameRepository {
+    override val games: Flow<List<EmulatedGame>> = kotlinx.coroutines.flow.flowOf(emptyList())
+    override val folders: Flow<Map<EmulatedSystemId, String>> = kotlinx.coroutines.flow.flowOf(emptyMap())
+    override suspend fun upsertGame(game: EmulatedGame) = Unit
+    override suspend fun replaceGamesForFolder(
+        systemId: EmulatedSystemId,
+        folderUri: String,
+        games: List<EmulatedGame>,
+    ) = Unit
+
+    override suspend fun removeGame(gameId: String) = Unit
+    override suspend fun setRomFolder(systemId: EmulatedSystemId, folderUri: String?) = Unit
+}
+
+private fun mapExternalSettingsEvent(intent: SettingsIntent): HomeExternalEvent? =
+    mapEmulationSettingsEvent(intent) ?: when (intent) {
+        SettingsIntent.PickWallpaper -> HomeExternalEvent.PickLauncherWallpaper
+        SettingsIntent.OpenAccessibilitySettings -> HomeExternalEvent.OpenAccessibilitySettings
+        SettingsIntent.OpenNotificationListenerSettings -> HomeExternalEvent.OpenNotificationListenerSettings
+        SettingsIntent.OpenFileManager -> HomeExternalEvent.OpenSafFileManager
+        is SettingsIntent.SelectLanguage -> HomeExternalEvent.ApplyLanguage(intent.tag)
+        else -> null
+    }
+
+private fun mapEmulationSettingsEvent(intent: SettingsIntent): HomeExternalEvent? = when (intent) {
+    SettingsIntent.PickBiosFolder -> HomeExternalEvent.PickBiosFolder
+    SettingsIntent.ClearBiosFolder -> HomeExternalEvent.ClearBiosFolder
+    is SettingsIntent.PickRomFolder -> HomeExternalEvent.PickRomFolder(intent.systemId)
+    is SettingsIntent.RescanRomFolder -> HomeExternalEvent.RescanRomFolder(intent.systemId)
+    is SettingsIntent.AddSingleRom -> HomeExternalEvent.AddSingleRom(intent.systemId)
+    else -> null
 }
 
 private suspend fun applyPersistedOption(
@@ -385,11 +441,16 @@ private suspend fun applyPersistedOption(
     sheet: OptionsSheetState,
     metadataRepository: AppMetadataRepository,
     settingsRepository: LauncherSettingsRepository,
+    emulatedGameRepository: EmulatedGameRepository,
 ) {
     val card = sheet.card
     when (option) {
         ItemOptionAction.TOGGLE_PIN -> metadataRepository.setPinned(card.item.key, !card.metadata.isPinned)
         ItemOptionAction.RESET_CARD_IMAGE -> metadataRepository.setCustomArtwork(card.item.key, null)
+        ItemOptionAction.REMOVE_EMULATED_GAME -> card.item.emulatedGame?.let {
+            emulatedGameRepository.removeGame(it.id)
+        }
+
         ItemOptionAction.TOGGLE_GAME_OVERRIDE -> {
             val target = if (card.isGameEffective) TabOverride.APPS else TabOverride.GAMES
             metadataRepository.setTabOverride(card.item.key, target)
@@ -398,6 +459,7 @@ private suspend fun applyPersistedOption(
         ItemOptionAction.TOGGLE_ALL_GAMES -> settingsRepository.update {
             it.copy(showAllGamesOnHome = !sheet.showAllGamesOnHome)
         }
+
         else -> Unit
     }
 }
@@ -457,6 +519,7 @@ private fun transformAppearanceSetting(
     is SettingsIntent.SetShowStartupSequence -> current.copy(showStartupSequence = intent.enabled)
     is SettingsIntent.SetHideDuplicateApps -> current.copy(hideDuplicateApps = intent.enabled)
     is SettingsIntent.SetEnableGamePreviews -> current.copy(enableGamePreviews = intent.enabled)
+    is SettingsIntent.SetShowTouchControls -> current.copy(showTouchControls = intent.enabled)
     is SettingsIntent.SelectTheme -> current.copy(themeId = intent.themeId)
     SettingsIntent.ClearWallpaper -> current.copy(launcherWallpaperUri = null)
     else -> current

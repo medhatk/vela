@@ -56,6 +56,7 @@ internal fun createViewModels(
             settingsRepository = velaApp.settingsRepository,
             categoryRepository = velaApp.categoryRepository,
             systemStatusFlow = velaApp.systemStatusRepository.observeStatus(),
+            emulatedGameRepository = velaApp.emulatedGameRepository,
         ),
     )[HomeViewModel::class.java]
     val media = ViewModelProvider(

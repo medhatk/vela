@@ -3,18 +3,27 @@ package org.medhatk.vela.ui.settings
 import org.medhatk.vela.core.theme.VelaThemeId
 import org.medhatk.vela.domain.BatteryDisplayMode
 import org.medhatk.vela.domain.ClockFormatMode
+import org.medhatk.vela.emulation.EmulatedSystemId
 
 enum class SettingsPage {
     SYSTEM,
     LAUNCHER,
+    EMULATION,
     THEME,
     LANGUAGE,
     ABOUT,
 }
 
+data class EmulationStatus(
+    val syncedBiosCount: Int = 0,
+    val romFolderBySystem: Map<EmulatedSystemId, String> = emptyMap(),
+    val gameCountBySystem: Map<EmulatedSystemId, Int> = emptyMap(),
+)
+
 data class ExtrasStatus(
     val accessibilityActive: Boolean = false,
     val notificationListenerActive: Boolean = false,
+    val emulation: EmulationStatus = EmulationStatus(),
 )
 
 sealed interface SettingsIntent {
@@ -34,4 +43,10 @@ sealed interface SettingsIntent {
     data object OpenAccessibilitySettings : SettingsIntent
     data object OpenNotificationListenerSettings : SettingsIntent
     data object OpenFileManager : SettingsIntent
+    data object PickBiosFolder : SettingsIntent
+    data object ClearBiosFolder : SettingsIntent
+    data class PickRomFolder(val systemId: EmulatedSystemId) : SettingsIntent
+    data class RescanRomFolder(val systemId: EmulatedSystemId) : SettingsIntent
+    data class AddSingleRom(val systemId: EmulatedSystemId) : SettingsIntent
+    data class SetShowTouchControls(val enabled: Boolean) : SettingsIntent
 }

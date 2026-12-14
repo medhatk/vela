@@ -22,10 +22,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import org.medhatk.vela.core.AppLocaleHelper
 import org.medhatk.vela.core.audio.VelaSoundId
 import org.medhatk.vela.core.input.KeyEventMapper
@@ -36,8 +38,11 @@ import org.medhatk.vela.core.theme.VelaThemeRegistry
 import org.medhatk.vela.data.SystemControlSnapshot
 import org.medhatk.vela.domain.MediaHelpers
 import org.medhatk.vela.domain.MediaSection
+import org.medhatk.vela.emulation.EmulatedSystemId
+import org.medhatk.vela.emulation.EmulatorCoreRegistry
 import org.medhatk.vela.extras.NowPlayingMerger
 import org.medhatk.vela.extras.VelaAccessibilityService
+import org.medhatk.vela.ui.emulator.EmulatorActivity
 import org.medhatk.vela.ui.home.CategoryIntent
 import org.medhatk.vela.ui.home.HomeExternalEvent
 import org.medhatk.vela.ui.home.HomeExtraOverlaysState
@@ -56,11 +61,13 @@ class MainActivity : ComponentActivity() {
     private var pendingBgCategoryId: String? = null
     private var pendingArtworkItemKey: String? = null
     private var pendingLauncherWallpaper = false
+    private var pendingTreePurpose = TreePickerPurpose.SAF_FILE_MANAGER
+    private var pendingRomSystem: EmulatedSystemId? = null
     private val controlSnapshotState = mutableStateOf(SystemControlSnapshot())
     private val startupVisibleState = mutableStateOf(true)
     private val extrasStatusState = mutableStateOf(ExtrasStatus())
+    private val syncedBiosCountState = mutableIntStateOf(0)
     private val safTreeUriState = mutableStateOf<Uri?>(null)
-    private var lastChargingState: Boolean? = null
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocaleHelper.wrapContext(newBase))
@@ -69,12 +76,42 @@ class MainActivity : ComponentActivity() {
     private val safFolderPicker = registerForActivityResult(
         ActivityResultContracts.OpenDocumentTree(),
     ) { uri ->
+        val purpose = pendingTreePurpose
+        val romSystem = pendingRomSystem
+        pendingTreePurpose = TreePickerPurpose.SAF_FILE_MANAGER
+        pendingRomSystem = null
         if (uri != null) {
             runCatching {
                 val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                 contentResolver.takePersistableUriPermission(uri, flags)
             }.onFailure { Log.w(TAG, "Persistable tree URI unavailable for $uri", it) }
-            safTreeUriState.value = uri
+            val velaApp = application as VelaApplication
+            when (purpose) {
+                TreePickerPurpose.SAF_FILE_MANAGER -> safTreeUriState.value = uri
+                TreePickerPurpose.BIOS_FOLDER -> MainActivityEmulationBridge.syncBiosFolder(
+                    lifecycleScope,
+                    velaApp,
+                    uri,
+                ) { count -> syncedBiosCountState.intValue = count }
+
+                TreePickerPurpose.ROM_FOLDER -> if (romSystem != null) {
+                    MainActivityEmulationBridge.scanAndStoreRomFolder(lifecycleScope, velaApp, romSystem, uri)
+                }
+            }
+        }
+    }
+
+    private val romFilePicker = registerForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        val romSystem = pendingRomSystem
+        pendingRomSystem = null
+        if (uri != null && romSystem != null) {
+            runCatching {
+                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }.onFailure { Log.w(TAG, "Persistable ROM URI unavailable for $uri", it) }
+            val velaApp = application as VelaApplication
+            MainActivityEmulationBridge.importSingleRom(lifecycleScope, velaApp, romSystem, uri)
         }
     }
 
@@ -113,7 +150,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        applySystemBars(isDarkTheme = true)
+        applyActivitySystemBars(this, isDarkTheme = true)
 
         val velaApp = application as VelaApplication
         val (home, media) = createViewModels(this, velaApp)
@@ -121,56 +158,24 @@ class MainActivity : ComponentActivity() {
         mediaHubViewModel = media
         syncMediaPermissions()
         controlSnapshotState.value = velaApp.systemControlRepository.readSnapshot(window.attributes.screenBrightness)
+        syncedBiosCountState.intValue = velaApp.biosSyncManager.inspectStatus(
+            EmulatorCoreRegistry.PS1_CORE,
+        ).syncedFileNames.size
 
         setContent {
-            val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
-            val mediaState by mediaHubViewModel.uiState.collectAsStateWithLifecycle()
-            val externalNowPlaying by velaApp.externalMediaMonitor.externalNowPlaying.collectAsStateWithLifecycle()
-            val themeSpec = VelaThemeRegistry.byId(uiState.settings.themeId)
-
-            LaunchedEffect(themeSpec.isDark) { applySystemBars(isDarkTheme = themeSpec.isDark) }
-            LaunchedEffect(uiState.settings.soundVolumeLevel) {
-                velaApp.soundEngine.setVolumeLevel(uiState.settings.soundVolumeLevel)
-            }
-            LaunchedEffect(uiState.systemStatus.isCharging) {
-                val prev = lastChargingState
-                val nowCharging = uiState.systemStatus.isCharging
-                lastChargingState = nowCharging
-                if (prev == false && nowCharging) velaApp.soundEngine.play(VelaSoundId.CHARGE)
-            }
-            LaunchedEffect(homeViewModel) { homeViewModel.externalEvents.collect(::handleExternalEvent) }
-            LaunchedEffect(mediaHubViewModel) {
-                mediaHubViewModel.permissionRequests.collect(::requestMediaPermissions)
-            }
-            BackHandler(enabled = true) {
-                when {
-                    startupVisibleState.value -> startupVisibleState.value = false
-                    safTreeUriState.value != null -> safTreeUriState.value = null
-                    !mediaHubViewModel.handleBackAction() -> homeViewModel.onAction(VelaAction.Back)
-                }
-            }
-            val callbacks = remember(velaApp, homeViewModel, mediaHubViewModel) {
-                val handlers = buildControlHandlers(this, velaApp, homeViewModel, controlSnapshotState)
-                createHomeCallbacks(this, velaApp, homeViewModel, mediaHubViewModel, handlers)
-            }
-            val extrasOverlayState = HomeExtraOverlaysState(
-                mergedNowPlaying = NowPlayingMerger.merge(mediaState.nowPlaying, externalNowPlaying),
-                extrasStatus = extrasStatusState.value,
-                activeSafTreeUri = safTreeUriState.value,
-                safRepository = velaApp.safFileRepository,
-                onDismissFileManager = { safTreeUriState.value = null },
+            VelaLauncherRoot(
+                activity = this,
+                velaApp = velaApp,
+                homeViewModel = homeViewModel,
+                mediaHubViewModel = mediaHubViewModel,
+                controlSnapshotState = controlSnapshotState,
+                startupVisibleState = startupVisibleState,
+                extrasStatusState = extrasStatusState,
+                syncedBiosCount = syncedBiosCountState.intValue,
+                safTreeUriState = safTreeUriState,
+                onExternalEvent = ::handleExternalEvent,
+                onRequestMediaPermission = ::requestMediaPermissions,
             )
-            VelaTheme(themeId = uiState.settings.themeId, reduceMotion = uiState.settings.reduceMotion) {
-                HomeScreen(
-                    uiState = uiState,
-                    mediaState = mediaState,
-                    controlSnapshot = controlSnapshotState.value,
-                    extrasState = extrasOverlayState,
-                    showStartupOverlay = startupVisibleState.value,
-                    onStartupFinished = { startupVisibleState.value = false },
-                    callbacks = callbacks,
-                )
-            }
         }
     }
 
@@ -274,6 +279,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleExternalEvent(event: HomeExternalEvent) {
+        if (handleEmulationEvent(event)) return
         when (event) {
             is HomeExternalEvent.PickCategoryBackground -> {
                 pendingBgCategoryId = event.categoryId
@@ -301,20 +307,51 @@ class MainActivity : ComponentActivity() {
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) recreate()
             }
 
-            HomeExternalEvent.OpenSafFileManager -> runCatching { safFolderPicker.launch(null) }
+            HomeExternalEvent.OpenSafFileManager -> {
+                pendingTreePurpose = TreePickerPurpose.SAF_FILE_MANAGER
+                runCatching { safFolderPicker.launch(null) }
+            }
+
             else -> resolveExternalActivityIntent(event)?.let { target ->
                 runCatching { startActivity(target) }.onFailure { Log.w(TAG, "No activity for $target", it) }
             }
         }
     }
 
-    private fun applySystemBars(isDarkTheme: Boolean) {
-        val style = if (isDarkTheme) {
-            SystemBarStyle.dark(Color.TRANSPARENT)
-        } else {
-            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+    private fun handleEmulationEvent(event: HomeExternalEvent): Boolean {
+        val velaApp = application as VelaApplication
+        when (event) {
+            HomeExternalEvent.PickBiosFolder -> {
+                pendingTreePurpose = TreePickerPurpose.BIOS_FOLDER
+                runCatching { safFolderPicker.launch(null) }
+            }
+
+            HomeExternalEvent.ClearBiosFolder -> MainActivityEmulationBridge.clearBiosFolder(
+                lifecycleScope,
+                velaApp,
+            ) { syncedBiosCountState.intValue = 0 }
+
+            is HomeExternalEvent.PickRomFolder -> {
+                pendingTreePurpose = TreePickerPurpose.ROM_FOLDER
+                pendingRomSystem = event.systemId
+                runCatching { safFolderPicker.launch(null) }
+            }
+
+            is HomeExternalEvent.RescanRomFolder -> MainActivityEmulationBridge.rescanExistingRomFolder(
+                lifecycleScope,
+                velaApp,
+                event.systemId,
+            )
+
+            is HomeExternalEvent.AddSingleRom -> {
+                pendingRomSystem = event.systemId
+                runCatching { romFilePicker.launch(arrayOf("*/*")) }
+            }
+
+            is HomeExternalEvent.LaunchEmulatedGame -> startActivity(EmulatorActivity.createIntent(this, event.game))
+            else -> return false
         }
-        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+        return true
     }
 
     private companion object {
@@ -348,4 +385,80 @@ private fun resolveExternalActivityIntent(event: HomeExternalEvent): Intent? = w
     )
 
     else -> null
+}
+
+private fun applyActivitySystemBars(activity: ComponentActivity, isDarkTheme: Boolean) {
+    val style = if (isDarkTheme) {
+        SystemBarStyle.dark(Color.TRANSPARENT)
+    } else {
+        SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+    }
+    activity.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+}
+
+@Suppress("LongParameterList")
+@androidx.compose.runtime.Composable
+private fun VelaLauncherRoot(
+    activity: ComponentActivity,
+    velaApp: VelaApplication,
+    homeViewModel: HomeViewModel,
+    mediaHubViewModel: MediaHubViewModel,
+    controlSnapshotState: androidx.compose.runtime.MutableState<SystemControlSnapshot>,
+    startupVisibleState: androidx.compose.runtime.MutableState<Boolean>,
+    extrasStatusState: androidx.compose.runtime.MutableState<ExtrasStatus>,
+    syncedBiosCount: Int,
+    safTreeUriState: androidx.compose.runtime.MutableState<Uri?>,
+    onExternalEvent: (HomeExternalEvent) -> Unit,
+    onRequestMediaPermission: (MediaSection) -> Unit,
+) {
+    val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
+    val mediaState by mediaHubViewModel.uiState.collectAsStateWithLifecycle()
+    val externalNowPlaying by velaApp.externalMediaMonitor.externalNowPlaying.collectAsStateWithLifecycle()
+    val emuGames by velaApp.emulatedGameRepository.games.collectAsStateWithLifecycle(emptyList())
+    val emuFolders by velaApp.emulatedGameRepository.folders.collectAsStateWithLifecycle(emptyMap())
+    val themeSpec = VelaThemeRegistry.byId(uiState.settings.themeId)
+    val lastCharging = remember { mutableStateOf<Boolean?>(null) }
+
+    LaunchedEffect(themeSpec.isDark) { applyActivitySystemBars(activity, isDarkTheme = themeSpec.isDark) }
+    LaunchedEffect(uiState.settings.soundVolumeLevel) {
+        velaApp.soundEngine.setVolumeLevel(uiState.settings.soundVolumeLevel)
+    }
+    LaunchedEffect(uiState.systemStatus.isCharging) {
+        val prev = lastCharging.value
+        val nowCharging = uiState.systemStatus.isCharging
+        lastCharging.value = nowCharging
+        if (prev == false && nowCharging) velaApp.soundEngine.play(VelaSoundId.CHARGE)
+    }
+    LaunchedEffect(homeViewModel) { homeViewModel.externalEvents.collect(onExternalEvent) }
+    LaunchedEffect(mediaHubViewModel) { mediaHubViewModel.permissionRequests.collect(onRequestMediaPermission) }
+    BackHandler(enabled = true) {
+        when {
+            startupVisibleState.value -> startupVisibleState.value = false
+            safTreeUriState.value != null -> safTreeUriState.value = null
+            !mediaHubViewModel.handleBackAction() -> homeViewModel.onAction(VelaAction.Back)
+        }
+    }
+    val callbacks = remember(velaApp, homeViewModel, mediaHubViewModel) {
+        val handlers = buildControlHandlers(activity, velaApp, homeViewModel, controlSnapshotState)
+        createHomeCallbacks(activity, velaApp, homeViewModel, mediaHubViewModel, handlers)
+    }
+    val emuStatus = MainActivityEmulationBridge.buildEmulationStatus(syncedBiosCount, emuGames, emuFolders)
+    val extrasOverlayState = HomeExtraOverlaysState(
+        mergedNowPlaying = NowPlayingMerger.merge(mediaState.nowPlaying, externalNowPlaying),
+        extrasStatus = extrasStatusState.value.copy(emulation = emuStatus),
+        activeSafTreeUri = safTreeUriState.value,
+        safRepository = velaApp.safFileRepository,
+        onDismissFileManager = { safTreeUriState.value = null },
+    )
+    VelaTheme(themeId = uiState.settings.themeId, reduceMotion = uiState.settings.reduceMotion) {
+        HomeScreen(
+            uiState = uiState,
+            mediaState = mediaState,
+            controlSnapshot = controlSnapshotState.value,
+            extrasState = extrasOverlayState,
+            showStartupOverlay = startupVisibleState.value,
+            onStartupFinished = { startupVisibleState.value = false },
+            callbacks = callbacks,
+        )
+    }
 }

@@ -128,14 +128,17 @@ interface VideoProgressDao {
         CategoryEntity::class,
         CategoryMembershipEntity::class,
         VideoProgressEntity::class,
+        EmulatedGameEntity::class,
+        EmulatorFolderEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 abstract class VelaDatabase : RoomDatabase() {
     abstract fun appMetadataDao(): AppMetadataDao
     abstract fun categoryDao(): CategoryDao
     abstract fun videoProgressDao(): VideoProgressDao
+    abstract fun emulatedGameDao(): EmulatedGameDao
 
     companion object {
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
@@ -187,6 +190,34 @@ abstract class VelaDatabase : RoomDatabase() {
         val MIGRATION_3_4: Migration = object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `app_metadata` ADD COLUMN `customArtworkUri` TEXT")
+            }
+        }
+
+        val MIGRATION_4_5: Migration = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `emulated_games` (
+                        `id` TEXT NOT NULL,
+                        `systemCode` TEXT NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `contentUri` TEXT NOT NULL,
+                        `fileName` TEXT NOT NULL,
+                        `folderUri` TEXT,
+                        `addedAtMillis` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `emulator_folders` (
+                        `systemCode` TEXT NOT NULL,
+                        `folderUri` TEXT NOT NULL,
+                        PRIMARY KEY(`systemCode`)
+                    )
+                    """.trimIndent(),
+                )
             }
         }
     }

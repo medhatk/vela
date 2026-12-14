@@ -85,3 +85,9 @@ All notable changes to Vela are documented in this file.
 - Added F-Droid / IzzyOnDroid Fastlane metadata under `fastlane/metadata/android/en-US/` (`title.txt`, `short_description.txt`, `full_description.txt`, `changelogs/1.txt`).
 - Expanded `.github/workflows/ci.yml` to verify `compileDebugAndroidTestKotlin` and `assembleRelease`, and added `.github/workflows/release.yml` for tag-triggered signed APK releases with `SHA256SUMS.txt`.
 - Completed release & community documentation: updated `README.md`, added `CONTRIBUTING.md`, `SECURITY.md`, `.github/ISSUE_TEMPLATE/` (`bug_report.md`, `feature_request.md`, `device_compatibility.md`, `config.yml`), and `docs/release-checklist.md`.
+
+### Phase 12 — Tablet Touch UX, Custom Card Art & Built-in Multi-System Emulation (PS1)
+- Overhauled touch-first ergonomics across tablets and phones (`>= 46–48dp` targets, tactile press scale, full tab labels on wide screens, direct Search/Settings/Control Center top-bar buttons, single-tap launch in Library with corner `⋯` options, inline Hero CTA + Move Mode arrows, centered sheets, and tabular clock digits).
+- Added per-app custom card artwork (`Room v4`, `MIGRATION_3_4`, SAF `OpenDocument` image picker with LRU-cached full-bleed cover rendering and reset option).
+- Integrated extensible built-in Libretro emulation powered by **LibretroDroid 0.13.2** (`GPL-3.0`) and **PCSX-ReARMed** (`GPL-2.0-or-later`, `arm64-v8a` + `armeabi-v7a`) via `EmulatorCoreRegistry`, `Room v5` (`MIGRATION_4_5`), SAF BIOS folder syncing (`BiosSyncManager`) with HLE fallback, SAF ROM folder scanning & single-file import (`RomLibraryScanner`), direct Games tab integration, and full-screen `EmulatorActivity` with multi-touch gamepad overlay, hardware controller input, SRAM memory cards, and 3 Save State slots.
+- Credited LibretroDroid and PCSX-ReARMed across all 10 locales in About and `NOTICE.md`, and added `tools/build_cores.sh` for reproducible NDK core builds.
