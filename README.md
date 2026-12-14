@@ -13,6 +13,7 @@
 - **Phase 0 (Recon & Porting Notes):** Complete — see [`docs/porting-notes.md`](docs/porting-notes.md).
 - **Phase 1 (Project Skeleton & Launcher Basics):** Complete — Gradle 9.3.1 / AGP 9.1.1 skeleton, `HOME` launcher manifest, `LauncherApps`-backed `AppRepository`, initial app list screen, Detekt, Android Lint, unit tests, and GitHub Actions CI.
 - **Phase 2 (Design System, Themes & Input Model):** Complete — Plus Jakarta Sans typography, 18 original Vela themes, original vector button glyphs, unified `VelaAction`/`FocusState`/`KeyEventMapper` input engine, AGSL `RuntimeShader` (API 33+) + Canvas fallback backdrop renderer, and interactive theme/focus demo.
+- **Phase 3 (Home: Games & Apps Tabs):** Complete — Room + DataStore persistence, responsive `HomeTopBar` (4 tabs, live clock & animated battery), `HeroCardRow` (landscape 16:9 & portrait), ambient icon-accent wash, Games/Apps manual override, Pin/Move reordering, and `ItemOptionsSheet` (App Info, Uninstall).
 
 ## Building
 

@@ -1,9 +1,13 @@
 package org.medhatk.vela
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.Settings
+import android.util.Log
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -21,9 +25,11 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.medhatk.vela.core.input.KeyEventMapper
 import org.medhatk.vela.core.input.RepeatDirectionController
+import org.medhatk.vela.core.input.VelaAction
 import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.core.theme.VelaThemeRegistry
 import org.medhatk.vela.ui.home.HomeCallbacks
+import org.medhatk.vela.ui.home.HomeExternalEvent
 import org.medhatk.vela.ui.home.HomeScreen
 import org.medhatk.vela.ui.home.HomeViewModel
 
@@ -40,19 +46,30 @@ class MainActivity : ComponentActivity() {
         val velaApp = application as VelaApplication
         homeViewModel = ViewModelProvider(
             this,
-            HomeViewModel.factory(velaApp.appRepository),
+            HomeViewModel.factory(
+                appRepository = velaApp.appRepository,
+                metadataRepository = velaApp.metadataRepository,
+                settingsRepository = velaApp.settingsRepository,
+                systemStatusFlow = velaApp.systemStatusRepository.observeStatus(),
+            ),
         )[HomeViewModel::class.java]
 
         setContent {
             val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
-            val themeSpec = VelaThemeRegistry.byId(uiState.themeId)
+            val themeSpec = VelaThemeRegistry.byId(uiState.settings.themeId)
 
             LaunchedEffect(themeSpec.isDark) {
                 applySystemBars(isDarkTheme = themeSpec.isDark)
             }
 
+            LaunchedEffect(homeViewModel) {
+                homeViewModel.externalEvents.collect(::handleExternalEvent)
+            }
+
             // A launcher root must absorb system Back so it never finishes to an empty stack.
-            BackHandler(enabled = true) {}
+            BackHandler(enabled = true) {
+                homeViewModel.onAction(VelaAction.Back)
+            }
 
             val callbacks = remember(velaApp, homeViewModel) {
                 HomeCallbacks(
@@ -61,18 +78,23 @@ class MainActivity : ComponentActivity() {
                             ?.toBitmap(width = ICON_SIZE_PX, height = ICON_SIZE_PX)
                             ?.asImageBitmap()
                     },
+                    loadAccent = velaApp.accentExtractor::extractAccent,
+                    onSelectTab = homeViewModel::selectTab,
                     onSelectIndex = homeViewModel::selectIndex,
-                    onLaunch = homeViewModel::launchApp,
+                    onActivateCard = homeViewModel::activateCard,
+                    onOpenOptions = { homeViewModel.onAction(VelaAction.Options) },
+                    onSelectOption = homeViewModel::executeOption,
+                    onDismissOptions = { homeViewModel.onAction(VelaAction.Back) },
+                    onExitMoveMode = { homeViewModel.onAction(VelaAction.Back) },
                     onSelectTheme = homeViewModel::selectTheme,
-                    onToggleReduceMotion = homeViewModel::toggleReduceMotion,
-                    onToggleConfirmSwap = homeViewModel::toggleConfirmSwapped,
+                    onToggleThemeStrip = { homeViewModel.onAction(VelaAction.QuickSettings) },
                     onDismissError = homeViewModel::clearLaunchError,
                 )
             }
 
             VelaTheme(
-                themeId = uiState.themeId,
-                reduceMotion = uiState.reduceMotion,
+                themeId = uiState.settings.themeId,
+                reduceMotion = uiState.settings.reduceMotion,
             ) {
                 HomeScreen(uiState = uiState, callbacks = callbacks)
             }
@@ -120,6 +142,25 @@ class MainActivity : ComponentActivity() {
         return true
     }
 
+    private fun handleExternalEvent(event: HomeExternalEvent) {
+        val intent = when (event) {
+            is HomeExternalEvent.OpenAppInfo -> Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", event.packageName, null),
+            )
+
+            is HomeExternalEvent.RequestUninstall -> Intent(
+                Intent.ACTION_DELETE,
+                Uri.fromParts("package", event.packageName, null),
+            )
+        }
+        try {
+            startActivity(intent)
+        } catch (ex: ActivityNotFoundException) {
+            Log.w(TAG, "No activity available for $event", ex)
+        }
+    }
+
     private fun applySystemBars(isDarkTheme: Boolean) {
         val style = if (isDarkTheme) {
             SystemBarStyle.dark(Color.TRANSPARENT)
@@ -130,6 +171,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
-        const val ICON_SIZE_PX = 96
+        const val TAG = "MainActivity"
+        const val ICON_SIZE_PX = 144
     }
 }

@@ -21,3 +21,10 @@ All notable changes to Vela are documented in this file.
 - Built unified `VelaAction`, `FocusState`, `FocusReducer`, `RepeatDirectionController`, and `KeyEventMapper` (D-pad, keyboard, gamepad, analog stick, and A/B confirm swap).
 - Implemented GPU-native AGSL `RuntimeShader` backdrops on Android 13+ (API 33+) with an allocation-free Canvas fallback on Android 8–12 (API 26–32), respecting `reduceMotion`.
 - Wired interactive 18-theme switching and touch + key/gamepad focus navigation into `HomeScreen` and added unit tests for themes, focus rules, repeat timing, and key mapping.
+
+### Phase 3 — Home: Games and Apps Tabs
+- Added Room (`2.8.5` via KSP `2.3.15`) for per-app pins, Move reorder rank, Games/Apps manual override, and launch timestamps (`VelaDatabase`, `RoomAppMetadataRepository`), plus DataStore Preferences (`1.3.0`) for persistent launcher settings (`DataStoreSettingsRepository`).
+- Implemented `HomeCatalogBuilder` for Games/Apps partitioning, pinned-first + recent-8 (or all-games) ordering, trailing Library shortcut card, and Move-mode reordering.
+- Added `SystemStatusRepository` (live clock and battery/charging broadcasts) and `IconAccentExtractor` (ambient backdrop tint from the selected app icon after 180 ms dwell).
+- Built responsive `HomeTopBar` (4 tabs with animated active pill, L/R & swipe switching, live clock & animated charging battery), `HeroCardRow` (landscape 16:9 hero + neighbors and mobile portrait layout), `ItemOptionsSheet` (Pin/Unpin, Move, Mark as Game/App, All Games toggle, Android App Info, Uninstall), and Library/Media previews.
+- Added unit tests for `HomeCatalogBuilder` and expanded `HomeViewModelTest`.

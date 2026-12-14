@@ -1,0 +1,267 @@
+package org.medhatk.vela.ui.home
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import org.medhatk.vela.R
+import org.medhatk.vela.core.input.VelaTab
+import org.medhatk.vela.core.theme.VelaMotionTokens
+import org.medhatk.vela.core.theme.VelaTheme
+import org.medhatk.vela.data.SystemStatusSnapshot
+import org.medhatk.vela.domain.BatteryDisplayMode
+
+@Composable
+internal fun HomeTopBar(
+    activeTab: VelaTab,
+    status: SystemStatusSnapshot,
+    batteryMode: BatteryDisplayMode,
+    onSelectTab: (VelaTab) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            VelaTab.entries.forEach { tab ->
+                TopBarTabPill(
+                    tab = tab,
+                    selected = tab == activeTab,
+                    onClick = { onSelectTab(tab) },
+                )
+            }
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        SystemStatusCluster(status = status, batteryMode = batteryMode)
+    }
+}
+
+@Composable
+private fun TopBarTabPill(
+    tab: VelaTab,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val theme = VelaTheme.spec
+    val duration = VelaMotionTokens.durationMillis(VelaMotionTokens.TAB_SWITCH_DURATION_MS, VelaTheme.reduceMotion)
+    val bg by animateColorAsState(
+        targetValue = if (selected) theme.ink.pillFill else Color.Transparent,
+        animationSpec = tween(durationMillis = duration),
+        label = "tabBg",
+    )
+    val fg by animateColorAsState(
+        targetValue = if (selected) theme.ink.pillInk else theme.ink.textSecondary,
+        animationSpec = tween(durationMillis = duration),
+        label = "tabFg",
+    )
+    val shape = RoundedCornerShape(18.dp)
+
+    Row(
+        modifier = Modifier
+            .clip(shape)
+            .background(bg)
+            .then(
+                if (selected) Modifier.border(1.dp, theme.ink.selectionEdge.copy(alpha = 0.7f), shape)
+                else Modifier,
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = if (selected) 12.dp else 9.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Canvas(modifier = Modifier.size(16.dp)) {
+            drawTopBarTabIcon(tab, fg)
+        }
+        AnimatedVisibility(visible = selected) {
+            Text(
+                text = tabLabel(tab),
+                color = fg,
+                style = VelaTheme.typography.label,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SystemStatusCluster(
+    status: SystemStatusSnapshot,
+    batteryMode: BatteryDisplayMode,
+) {
+    val theme = VelaTheme.spec
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (batteryMode == BatteryDisplayMode.PERCENT && status.batteryPercent >= 0) {
+            Text(
+                text = "${status.batteryPercent}%",
+                color = theme.ink.textSecondary,
+                style = VelaTheme.typography.label,
+            )
+        }
+        BatteryIndicator(percent = status.batteryPercent, charging = status.isCharging)
+        if (status.clockText.isNotEmpty()) {
+            Spacer(modifier = Modifier.width(2.dp))
+            Text(
+                text = status.clockText,
+                color = theme.ink.textPrimary,
+                style = VelaTheme.typography.titleMedium,
+            )
+        }
+    }
+}
+
+@Composable
+private fun BatteryIndicator(percent: Int, charging: Boolean) {
+    val theme = VelaTheme.spec
+    val animateCharge = charging && !VelaTheme.reduceMotion
+    val sweep = rememberChargeSweep(animateCharge)
+    val fg = theme.ink.textPrimary
+    val lowColor = theme.ink.danger
+    val boltColor = theme.ink.ok
+
+    Canvas(modifier = Modifier.size(width = 30.dp, height = 14.dp)) {
+        val bodyLeft = if (charging) 8.dp.toPx() else 2.dp.toPx()
+        val bodyW = 20.dp.toPx()
+        val bodyH = 10.dp.toPx()
+        val bodyTop = (size.height - bodyH) * 0.5f
+
+        if (charging) drawChargingBolt(bodyTop, bodyH, boltColor)
+        drawRoundRect(
+            color = fg.copy(alpha = 0.85f),
+            topLeft = Offset(bodyLeft, bodyTop),
+            size = Size(bodyW, bodyH),
+            cornerRadius = CornerRadius(2.5.dp.toPx()),
+            style = Stroke(width = 1.4.dp.toPx()),
+        )
+        drawRect(
+            color = fg.copy(alpha = 0.85f),
+            topLeft = Offset(bodyLeft + bodyW, bodyTop + bodyH * 0.3f),
+            size = Size(2.dp.toPx(), bodyH * 0.4f),
+        )
+        if (percent >= 0) {
+            drawBatteryFill(
+                left = bodyLeft,
+                top = bodyTop,
+                bodySize = Size(bodyW, bodyH),
+                state = BatteryFillVisual(percent, charging, animateCharge, sweep, fg, lowColor, boltColor),
+            )
+        }
+    }
+}
+
+private data class BatteryFillVisual(
+    val percent: Int,
+    val charging: Boolean,
+    val animateCharge: Boolean,
+    val sweep: Float,
+    val fg: Color,
+    val lowColor: Color,
+    val boltColor: Color,
+)
+
+@Composable
+private fun rememberChargeSweep(enabled: Boolean): Float {
+    if (!enabled) return 0f
+    val transition = rememberInfiniteTransition(label = "batteryCharge")
+    val value by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1_800, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "chargeSweep",
+    )
+    return value
+}
+
+private fun DrawScope.drawChargingBolt(top: Float, height: Float, color: Color) {
+    val bolt = Path().apply {
+        moveTo(4.5.dp.toPx(), top)
+        lineTo(1.2.dp.toPx(), top + height * 0.56f)
+        lineTo(3.8.dp.toPx(), top + height * 0.56f)
+        lineTo(2.4.dp.toPx(), top + height)
+        lineTo(6.2.dp.toPx(), top + height * 0.44f)
+        lineTo(3.6.dp.toPx(), top + height * 0.44f)
+        close()
+    }
+    drawPath(bolt, color = color)
+}
+
+private fun DrawScope.drawBatteryFill(
+    left: Float,
+    top: Float,
+    bodySize: Size,
+    state: BatteryFillVisual,
+) {
+    val pad = 2.4.dp.toPx()
+    val maxFill = (bodySize.width - pad * 2f).coerceAtLeast(0f)
+    val baseFill = maxFill * (state.percent / 100f)
+    val fillHeight = bodySize.height - pad * 2f
+    if (state.animateCharge) {
+        val sweepFill = baseFill + (maxFill - baseFill) * VelaMotionTokens.smoothstep(state.sweep / 0.8f)
+        val fade = 1f - VelaMotionTokens.smoothstep((state.sweep - 0.75f) / 0.25f)
+        drawRoundRect(
+            color = state.boltColor.copy(alpha = 0.45f * fade),
+            topLeft = Offset(left + pad, top + pad),
+            size = Size(sweepFill, fillHeight),
+            cornerRadius = CornerRadius(1.dp.toPx()),
+        )
+    }
+    val fillCol = if (state.percent <= 15 && !state.charging) state.lowColor else state.fg
+    drawRoundRect(
+        color = fillCol,
+        topLeft = Offset(left + pad, top + pad),
+        size = Size(baseFill.coerceAtLeast(1.5.dp.toPx()), fillHeight),
+        cornerRadius = CornerRadius(1.dp.toPx()),
+    )
+}
+
+@Composable
+private fun tabLabel(tab: VelaTab): String = when (tab) {
+    VelaTab.GAMES -> stringResource(R.string.tab_games)
+    VelaTab.APPS -> stringResource(R.string.tab_apps)
+    VelaTab.LIBRARY -> stringResource(R.string.tab_library)
+    VelaTab.MEDIA -> stringResource(R.string.tab_media)
+}
