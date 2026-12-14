@@ -28,10 +28,13 @@ import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.core.ui.VelaActionGlyph
 import org.medhatk.vela.core.ui.VelaActionHint
 import org.medhatk.vela.domain.HomeRowCard
+import org.medhatk.vela.domain.LibrarySortMode
 
 enum class ItemOptionAction {
     TOGGLE_PIN,
     START_MOVE,
+    ADD_TO_CATEGORY,
+    TOGGLE_LIBRARY_SORT,
     TOGGLE_GAME_OVERRIDE,
     TOGGLE_ALL_GAMES,
     APP_INFO,
@@ -43,6 +46,7 @@ data class OptionsSheetState(
     val options: List<ItemOptionAction>,
     val selectedOptionIndex: Int,
     val showAllGamesOnHome: Boolean,
+    val librarySortMode: LibrarySortMode = LibrarySortMode.NAME,
 )
 
 @Composable
@@ -83,7 +87,7 @@ internal fun ItemOptionsSheet(
             state.options.forEachIndexed { index, option ->
                 val focused = index == state.selectedOptionIndex
                 OptionRow(
-                    label = optionLabel(option, state.card, state.showAllGamesOnHome),
+                    label = optionLabel(option, state),
                     focused = focused,
                     isDestructive = option == ItemOptionAction.UNINSTALL,
                     onClick = { onSelectOption(option) },
@@ -140,28 +144,37 @@ private fun OptionRow(
 @Composable
 private fun optionLabel(
     option: ItemOptionAction,
-    card: HomeRowCard.AppCard,
-    showAllGamesOnHome: Boolean,
-): String = when (option) {
-    ItemOptionAction.TOGGLE_PIN -> if (card.metadata.isPinned) {
-        stringResource(R.string.option_unpin)
+    state: OptionsSheetState,
+): String = stringResource(optionLabelRes(option, state))
+
+private fun optionLabelRes(
+    option: ItemOptionAction,
+    state: OptionsSheetState,
+): Int = STATIC_OPTION_LABELS[option] ?: dynamicOptionLabelRes(option, state)
+
+private fun dynamicOptionLabelRes(
+    option: ItemOptionAction,
+    state: OptionsSheetState,
+): Int = when (option) {
+    ItemOptionAction.TOGGLE_PIN -> if (state.card.metadata.isPinned) R.string.option_unpin else R.string.option_pin
+    ItemOptionAction.TOGGLE_LIBRARY_SORT -> if (state.librarySortMode == LibrarySortMode.NAME) {
+        R.string.option_sort_by_recent
     } else {
-        stringResource(R.string.option_pin)
+        R.string.option_sort_by_name
     }
 
-    ItemOptionAction.START_MOVE -> stringResource(R.string.option_move)
-    ItemOptionAction.TOGGLE_GAME_OVERRIDE -> if (card.isGameEffective) {
-        stringResource(R.string.option_mark_as_app)
+    ItemOptionAction.TOGGLE_GAME_OVERRIDE -> if (state.card.isGameEffective) {
+        R.string.option_mark_as_app
     } else {
-        stringResource(R.string.option_mark_as_game)
+        R.string.option_mark_as_game
     }
 
-    ItemOptionAction.TOGGLE_ALL_GAMES -> if (showAllGamesOnHome) {
-        stringResource(R.string.option_recent_games_only)
-    } else {
-        stringResource(R.string.option_show_all_games)
-    }
-
-    ItemOptionAction.APP_INFO -> stringResource(R.string.option_app_info)
-    ItemOptionAction.UNINSTALL -> stringResource(R.string.option_uninstall)
+    else -> if (state.showAllGamesOnHome) R.string.option_recent_games_only else R.string.option_show_all_games
 }
+
+private val STATIC_OPTION_LABELS: Map<ItemOptionAction, Int> = mapOf(
+    ItemOptionAction.START_MOVE to R.string.option_move,
+    ItemOptionAction.ADD_TO_CATEGORY to R.string.option_add_to_category,
+    ItemOptionAction.APP_INFO to R.string.option_app_info,
+    ItemOptionAction.UNINSTALL to R.string.option_uninstall,
+)

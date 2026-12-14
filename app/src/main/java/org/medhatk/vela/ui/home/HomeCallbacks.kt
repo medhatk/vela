@@ -6,10 +6,13 @@ import org.medhatk.vela.core.input.VelaTab
 import org.medhatk.vela.core.theme.VelaThemeId
 import org.medhatk.vela.domain.HomeRowCard
 import org.medhatk.vela.domain.LaunchItem
+import org.medhatk.vela.ui.library.CategoryPickerCallbacks
+import org.medhatk.vela.ui.search.SearchCallbacks
 
 data class HomeCallbacks(
     val loadIcon: (LaunchItem) -> ImageBitmap?,
     val loadAccent: (LaunchItem) -> Color?,
+    val loadBackgroundBitmap: (String) -> ImageBitmap?,
     val onSelectTab: (VelaTab) -> Unit,
     val onSelectIndex: (Int) -> Unit,
     val onActivateCard: (HomeRowCard) -> Unit,
@@ -20,4 +23,12 @@ data class HomeCallbacks(
     val onSelectTheme: (VelaThemeId) -> Unit,
     val onToggleThemeStrip: () -> Unit,
     val onDismissError: () -> Unit,
+    val onOpenCategories: () -> Unit,
+    val onToggleLibrarySort: () -> Unit,
+    val onOpenSearch: () -> Unit,
+    val categoryPicker: CategoryPickerCallbacks,
+    val onToggleAssignCategory: (String) -> Unit,
+    val onCreateAndAssignCategory: (String) -> Unit,
+    val onDismissCategoryAssign: () -> Unit,
+    val search: SearchCallbacks,
 )

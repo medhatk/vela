@@ -28,3 +28,10 @@ All notable changes to Vela are documented in this file.
 - Added `SystemStatusRepository` (live clock and battery/charging broadcasts) and `IconAccentExtractor` (ambient backdrop tint from the selected app icon after 180 ms dwell).
 - Built responsive `HomeTopBar` (4 tabs with animated active pill, L/R & swipe switching, live clock & animated charging battery), `HeroCardRow` (landscape 16:9 hero + neighbors and mobile portrait layout), `ItemOptionsSheet` (Pin/Unpin, Move, Mark as Game/App, All Games toggle, Android App Info, Uninstall), and Library/Media previews.
 - Added unit tests for `HomeCatalogBuilder` and expanded `HomeViewModelTest`.
+
+### Phase 4 — Library, Categories & Search
+- Upgraded `VelaDatabase` to version 2 (`MIGRATION_1_2`) with `CategoryEntity`, `CategoryMembershipEntity`, and `RoomCategoryRepository`, plus DataStore keys for `librarySortMode`, independent Games/Library active categories, and remembered `lastTab` / `lastSelectedKey`.
+- Implemented full `LibraryScreen` grid with category title + item count header, Name / Recently Added sort pill, pin indicators, long-press / Options menu (`Add to category`, sort toggle), and persisted position restoration on startup.
+- Added `CategoryPickerSheet` (All + user categories with create, rename, delete, and SAF `OpenDocument` background picker with persistable URI permission), `CategoryAssignSheet`, active category label inside `HomeTopBar` tab pill (`Games · <Category>` / `Library · <Category>`), and category background layer in `HomeScreen`.
+- Added live `SearchScreen` (`AppSearchFilter` ranking prefix → word-boundary → substring → package matches) with auto-focused system IME, hardware keyboard passthrough, D-pad/gamepad navigation, and instant launch.
+- Added `AppSearchFilterTest` and expanded `HomeCatalogBuilderTest` and `HomeViewModelTest` (27 unit tests total).

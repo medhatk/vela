@@ -3,11 +3,15 @@ package org.medhatk.vela.data.db
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "app_metadata")
@@ -18,6 +22,32 @@ data class AppMetadataEntity(
     val tabOverride: Int = 0,
     val lastLaunchedAtMillis: Long = 0L,
     val isHidden: Boolean = false,
+)
+
+@Entity(tableName = "categories")
+data class CategoryEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val backgroundUri: String? = null,
+    val sortOrder: Int = 0,
+)
+
+@Entity(
+    tableName = "category_memberships",
+    primaryKeys = ["categoryId", "itemKey"],
+    foreignKeys = [
+        ForeignKey(
+            entity = CategoryEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["categoryId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("itemKey")],
+)
+data class CategoryMembershipEntity(
+    val categoryId: String,
+    val itemKey: String,
 )
 
 @Dao
@@ -38,11 +68,81 @@ interface AppMetadataDao {
     suspend fun upsertAll(entities: List<AppMetadataEntity>)
 }
 
+@Dao
+interface CategoryDao {
+    @Query("SELECT * FROM categories ORDER BY sortOrder ASC, name COLLATE NOCASE ASC")
+    fun observeCategories(): Flow<List<CategoryEntity>>
+
+    @Query("SELECT * FROM category_memberships")
+    fun observeMemberships(): Flow<List<CategoryMembershipEntity>>
+
+    @Query("SELECT MAX(sortOrder) FROM categories")
+    suspend fun maxSortOrder(): Int?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertCategory(entity: CategoryEntity)
+
+    @Query("UPDATE categories SET name = :name WHERE id = :categoryId")
+    suspend fun updateName(categoryId: String, name: String)
+
+    @Query("UPDATE categories SET backgroundUri = :backgroundUri WHERE id = :categoryId")
+    suspend fun updateBackgroundUri(categoryId: String, backgroundUri: String?)
+
+    @Query("DELETE FROM categories WHERE id = :categoryId")
+    suspend fun deleteCategory(categoryId: String)
+
+    @Query("SELECT COUNT(*) FROM category_memberships WHERE categoryId = :categoryId AND itemKey = :itemKey")
+    suspend fun membershipCount(categoryId: String, itemKey: String): Int
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertMembership(entity: CategoryMembershipEntity)
+
+    @Query("DELETE FROM category_memberships WHERE categoryId = :categoryId AND itemKey = :itemKey")
+    suspend fun deleteMembership(categoryId: String, itemKey: String)
+}
+
 @Database(
-    entities = [AppMetadataEntity::class],
-    version = 1,
+    entities = [
+        AppMetadataEntity::class,
+        CategoryEntity::class,
+        CategoryMembershipEntity::class,
+    ],
+    version = 2,
     exportSchema = false,
 )
 abstract class VelaDatabase : RoomDatabase() {
     abstract fun appMetadataDao(): AppMetadataDao
+    abstract fun categoryDao(): CategoryDao
+
+    companion object {
+        val MIGRATION_1_2: Migration = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `categories` (
+                        `id` TEXT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `backgroundUri` TEXT,
+                        `sortOrder` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `category_memberships` (
+                        `categoryId` TEXT NOT NULL,
+                        `itemKey` TEXT NOT NULL,
+                        PRIMARY KEY(`categoryId`, `itemKey`),
+                        FOREIGN KEY(`categoryId`) REFERENCES `categories`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_category_memberships_itemKey` " +
+                        "ON `category_memberships` (`itemKey`)",
+                )
+            }
+        }
+    }
 }

@@ -33,6 +33,7 @@ enum class VelaActionGlyph {
     CONFIRM,
     BACK,
     OPTIONS,
+    CATEGORIES,
     SEARCH,
     SETTINGS,
     VELA_MARK,
@@ -63,6 +64,7 @@ fun VelaGlyphBadge(
                 VelaActionGlyph.CONFIRM -> drawConfirmCheck(markColor)
                 VelaActionGlyph.BACK -> drawBackArrow(markColor)
                 VelaActionGlyph.OPTIONS -> drawOptionsBars(markColor)
+                VelaActionGlyph.CATEGORIES -> drawCategoriesFolder(markColor)
                 VelaActionGlyph.SEARCH -> drawSearchLens(markColor)
                 VelaActionGlyph.SETTINGS -> drawSettingsGear(markColor)
                 VelaActionGlyph.VELA_MARK -> drawVelaSail(markColor)
@@ -182,6 +184,20 @@ private fun DrawScope.drawSettingsGear(color: Color) {
             cap = StrokeCap.Round,
         )
     }
+}
+
+private fun DrawScope.drawCategoriesFolder(color: Color) {
+    val stroke = Stroke(width = size.minDimension * 0.15f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    val path = Path().apply {
+        moveTo(size.width * 0.14f, size.height * 0.28f)
+        lineTo(size.width * 0.44f, size.height * 0.28f)
+        lineTo(size.width * 0.54f, size.height * 0.38f)
+        lineTo(size.width * 0.86f, size.height * 0.38f)
+        lineTo(size.width * 0.86f, size.height * 0.78f)
+        lineTo(size.width * 0.14f, size.height * 0.78f)
+        close()
+    }
+    drawPath(path = path, color = color, style = stroke)
 }
 
 private fun DrawScope.drawVelaSail(color: Color) {

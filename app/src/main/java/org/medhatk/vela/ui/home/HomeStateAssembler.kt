@@ -1,16 +1,20 @@
 package org.medhatk.vela.ui.home
 
-import org.medhatk.vela.core.input.FocusNavigationBounds
-import org.medhatk.vela.core.input.FocusReducer
 import org.medhatk.vela.core.input.FocusState
-import org.medhatk.vela.core.input.VelaAction
 import org.medhatk.vela.core.input.VelaTab
 import org.medhatk.vela.data.SystemStatusSnapshot
 import org.medhatk.vela.domain.AppMetadata
+import org.medhatk.vela.domain.AppSearchFilter
+import org.medhatk.vela.domain.CatalogBuildRequest
+import org.medhatk.vela.domain.Category
 import org.medhatk.vela.domain.HomeCatalogBuilder
 import org.medhatk.vela.domain.HomeRowCard
 import org.medhatk.vela.domain.LaunchItem
 import org.medhatk.vela.domain.LauncherSettings
+import org.medhatk.vela.ui.library.CategoryAssignState
+import org.medhatk.vela.ui.library.CategoryPickerState
+import org.medhatk.vela.ui.library.LibraryHeaderState
+import org.medhatk.vela.ui.search.SearchUiState
 
 internal data class HomeInteractionState(
     val failedLaunchLabel: String? = null,
@@ -20,7 +24,17 @@ internal data class HomeInteractionState(
     val isOptionsOpen: Boolean = false,
     val selectedOptionIndex: Int = 0,
     val showThemeStrip: Boolean = false,
+    val isCategoryPickerOpen: Boolean = false,
+    val assignTargetItemKey: String? = null,
+    val isSearchOpen: Boolean = false,
+    val searchQuery: String = "",
+    val searchSelectedIndex: Int = 0,
     val homeResetCount: Long = 0L,
+)
+
+internal data class CategorySnapshot(
+    val categories: List<Category> = emptyList(),
+    val membershipsByCategory: Map<String, Set<String>> = emptyMap(),
 )
 
 internal data class HomeStateInputs(
@@ -28,22 +42,29 @@ internal data class HomeStateInputs(
     val isLoading: Boolean,
     val metadata: Map<String, AppMetadata>,
     val settings: LauncherSettings,
+    val categorySnapshot: CategorySnapshot,
     val status: SystemStatusSnapshot,
     val ui: HomeInteractionState,
 )
 
 /**
- * Pure assembler deriving [HomeUiState] and contextual option lists from repository flows.
+ * Pure assembler deriving [HomeUiState] and category/search overlay models from repository flows.
  */
 internal object HomeStateAssembler {
 
     fun assemble(inputs: HomeStateInputs): HomeUiState {
         val tab = inputs.ui.focusState.tab
+        val activeCategory = resolveActiveCategory(tab, inputs.settings, inputs.categorySnapshot.categories)
+        val activeKeys = activeCategory?.let { inputs.categorySnapshot.membershipsByCategory[it.id].orEmpty() }
         val cards = HomeCatalogBuilder.buildRow(
-            tab = tab,
-            allApps = inputs.apps,
-            metadataByKey = inputs.metadata,
-            showAllGamesOnHome = inputs.settings.showAllGamesOnHome,
+            CatalogBuildRequest(
+                tab = tab,
+                allApps = inputs.apps,
+                metadataByKey = inputs.metadata,
+                showAllGamesOnHome = inputs.settings.showAllGamesOnHome,
+                activeCategoryItemKeys = activeKeys,
+                librarySortMode = inputs.settings.librarySortMode,
+            ),
         )
         val clamped = if (cards.isEmpty()) 0 else inputs.ui.focusState.selectedIndex.coerceIn(0, cards.lastIndex)
         val syncedFocus = inputs.ui.focusState.copy(
@@ -51,17 +72,8 @@ internal object HomeStateAssembler {
             confirmSwapped = inputs.settings.confirmSwapped,
         )
         val selectedCard = cards.getOrNull(clamped) as? HomeRowCard.AppCard
-        val sheet = if (inputs.ui.isOptionsOpen && selectedCard != null) {
-            val options = buildOptions(selectedCard, tab, inputs.settings.showAllGamesOnHome)
-            OptionsSheetState(
-                card = selectedCard,
-                options = options,
-                selectedOptionIndex = inputs.ui.selectedOptionIndex.coerceIn(0, (options.size - 1).coerceAtLeast(0)),
-                showAllGamesOnHome = inputs.settings.showAllGamesOnHome,
-            )
-        } else {
-            null
-        }
+        val visibleApps = inputs.apps.filterNot { inputs.metadata[it.key]?.isHidden == true }
+
         return HomeUiState(
             cards = cards,
             isLoading = inputs.isLoading,
@@ -70,40 +82,124 @@ internal object HomeStateAssembler {
             systemStatus = inputs.status,
             focusState = syncedFocus,
             isMoveMode = inputs.ui.isMoveMode && selectedCard != null,
-            optionsSheet = sheet,
+            optionsSheet = buildOptionsSheet(inputs.ui, selectedCard, tab, inputs.settings),
             showThemeStrip = inputs.ui.showThemeStrip,
+            activeCategoryName = activeCategory?.name,
+            activeCategoryBackgroundUri = activeCategory?.backgroundUri,
+            libraryHeader = LibraryHeaderState(
+                categoryName = activeCategory?.name,
+                itemCount = cards.count { it is HomeRowCard.AppCard },
+                sortMode = inputs.settings.librarySortMode,
+            ),
+            categoryPicker = buildCategoryPicker(inputs, tab, activeCategory, visibleApps),
+            categoryAssign = buildCategoryAssign(inputs),
+            searchState = buildSearchState(inputs.ui, visibleApps),
             homeResetCount = inputs.ui.homeResetCount,
         )
     }
 
-    fun applyMainMove(
-        current: HomeInteractionState,
-        state: HomeUiState,
-        action: VelaAction.Move,
-        libraryColumns: Int,
-    ): HomeInteractionState {
-        val cols = if (state.focusState.tab == VelaTab.LIBRARY) libraryColumns else 1
-        val next = FocusReducer.reduce(
-            state = state.focusState,
-            action = action,
-            bounds = FocusNavigationBounds(itemCount = state.cards.size, columns = cols),
+    fun resolveRestoredIndex(inputs: HomeStateInputs, targetTab: VelaTab, lastSelectedKey: String?): Int {
+        val activeCategory = resolveActiveCategory(targetTab, inputs.settings, inputs.categorySnapshot.categories)
+        val activeKeys = activeCategory?.let { inputs.categorySnapshot.membershipsByCategory[it.id].orEmpty() }
+        val cards = HomeCatalogBuilder.buildRow(
+            CatalogBuildRequest(
+                tab = targetTab,
+                allApps = inputs.apps,
+                metadataByKey = inputs.metadata,
+                showAllGamesOnHome = inputs.settings.showAllGamesOnHome,
+                activeCategoryItemKeys = activeKeys,
+                librarySortMode = inputs.settings.librarySortMode,
+            ),
         )
-        return current.copy(
-            focusState = next,
-            selectionByTab = current.selectionByTab + (next.tab to next.selectedIndex),
+        val found = lastSelectedKey?.let { key -> cards.indexOfFirst { it.cardKey == key } } ?: -1
+        return if (found >= 0) found else 0
+    }
+
+    private fun resolveActiveCategory(
+        tab: VelaTab,
+        settings: LauncherSettings,
+        categories: List<Category>,
+    ): Category? {
+        val targetId = when (tab) {
+            VelaTab.GAMES -> settings.gamesCategoryId
+            VelaTab.LIBRARY -> settings.libraryCategoryId
+            VelaTab.APPS, VelaTab.MEDIA -> null
+        }
+        return targetId?.let { id -> categories.firstOrNull { it.id == id } }
+    }
+
+    private fun buildOptionsSheet(
+        ui: HomeInteractionState,
+        selectedCard: HomeRowCard.AppCard?,
+        tab: VelaTab,
+        settings: LauncherSettings,
+    ): OptionsSheetState? {
+        if (!ui.isOptionsOpen || selectedCard == null) return null
+        val options = buildOptions(selectedCard, tab, settings.showAllGamesOnHome)
+        return OptionsSheetState(
+            card = selectedCard,
+            options = options,
+            selectedOptionIndex = ui.selectedOptionIndex.coerceIn(0, (options.size - 1).coerceAtLeast(0)),
+            showAllGamesOnHome = settings.showAllGamesOnHome,
+            librarySortMode = settings.librarySortMode,
         )
     }
 
-    fun openOptionsIfApp(
-        current: HomeInteractionState,
-        state: HomeUiState,
-    ): HomeInteractionState {
-        val selected = state.cards.getOrNull(state.focusState.selectedIndex)
-        return if (selected is HomeRowCard.AppCard) {
-            current.copy(isOptionsOpen = true, selectedOptionIndex = 0, isMoveMode = false)
+    private fun buildCategoryPicker(
+        inputs: HomeStateInputs,
+        tab: VelaTab,
+        activeCategory: Category?,
+        visibleApps: List<LaunchItem>,
+    ): CategoryPickerState? {
+        if (!inputs.ui.isCategoryPickerOpen) return null
+        val pool = if (tab == VelaTab.GAMES) {
+            visibleApps.filter { item ->
+                val meta = inputs.metadata[item.key] ?: AppMetadata(item.key)
+                HomeCatalogBuilder.isEffectiveGame(item, meta)
+            }
         } else {
-            current
+            visibleApps
         }
+        val poolKeys = pool.mapTo(HashSet()) { it.key }
+        val counts = inputs.categorySnapshot.categories.associate { cat ->
+            val members = inputs.categorySnapshot.membershipsByCategory[cat.id].orEmpty()
+            cat.id to members.count { it in poolKeys }
+        }
+        return CategoryPickerState(
+            categories = inputs.categorySnapshot.categories,
+            countsByCategoryId = counts,
+            totalCount = pool.size,
+            activeCategoryId = activeCategory?.id,
+        )
+    }
+
+    private fun buildCategoryAssign(inputs: HomeStateInputs): CategoryAssignState? {
+        val targetKey = inputs.ui.assignTargetItemKey
+        val targetApp = targetKey?.let { key -> inputs.apps.firstOrNull { it.key == key } }
+        return targetApp?.let { app ->
+            val assigned = inputs.categorySnapshot.membershipsByCategory
+                .filterValues { app.key in it }
+                .keys
+            CategoryAssignState(
+                targetApp = app,
+                categories = inputs.categorySnapshot.categories,
+                assignedCategoryIds = assigned,
+            )
+        }
+    }
+
+    private fun buildSearchState(
+        ui: HomeInteractionState,
+        visibleApps: List<LaunchItem>,
+    ): SearchUiState? {
+        if (!ui.isSearchOpen) return null
+        val results = AppSearchFilter.filter(visibleApps, ui.searchQuery)
+        val clamped = if (results.isEmpty()) 0 else ui.searchSelectedIndex.coerceIn(0, results.lastIndex)
+        return SearchUiState(
+            query = ui.searchQuery,
+            results = results,
+            selectedIndex = clamped,
+        )
     }
 
     private fun buildOptions(
@@ -114,6 +210,10 @@ internal object HomeStateAssembler {
         add(ItemOptionAction.TOGGLE_PIN)
         if ((tab == VelaTab.GAMES || tab == VelaTab.APPS) && HomeCatalogBuilder.canMoveCard(card, showAllGamesOnHome)) {
             add(ItemOptionAction.START_MOVE)
+        }
+        add(ItemOptionAction.ADD_TO_CATEGORY)
+        if (tab == VelaTab.LIBRARY) {
+            add(ItemOptionAction.TOGGLE_LIBRARY_SORT)
         }
         add(ItemOptionAction.TOGGLE_GAME_OVERRIDE)
         if (tab == VelaTab.GAMES) {

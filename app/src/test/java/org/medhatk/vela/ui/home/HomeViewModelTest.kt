@@ -30,10 +30,13 @@ import org.medhatk.vela.data.SystemStatusSnapshot
 import org.medhatk.vela.domain.AppMetadata
 import org.medhatk.vela.domain.AppMetadataRepository
 import org.medhatk.vela.domain.AppRepository
+import org.medhatk.vela.domain.Category
+import org.medhatk.vela.domain.CategoryRepository
 import org.medhatk.vela.domain.HomeRowCard
 import org.medhatk.vela.domain.LaunchItem
 import org.medhatk.vela.domain.LauncherSettings
 import org.medhatk.vela.domain.LauncherSettingsRepository
+import org.medhatk.vela.domain.LibrarySortMode
 import org.medhatk.vela.domain.TabOverride
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -119,6 +122,114 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun categories_filterIndependentlyPerTabAndFallBackOnDelete() = runTest {
+        val repo = FakeAppRepository()
+        val categories = FakeCategoryRepository()
+        val settings = FakeSettingsRepository()
+        val viewModel = createViewModel(repo, settings = settings, categories = categories)
+        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect()
+        }
+
+        val rpg = sampleItem("org.game.rpg", "Chrono", isGame = true)
+        val racer = sampleItem("org.game.racer", "Drift", isGame = true)
+        val calc = sampleItem("org.app.calc", "Calc", isGame = false)
+        repo.emitApps(listOf(rpg, racer, calc))
+        advanceUntilIdle()
+
+        viewModel.onAction(VelaAction.Options)
+        advanceUntilIdle()
+        viewModel.executeOption(ItemOptionAction.ADD_TO_CATEGORY)
+        advanceUntilIdle()
+        assertNotNull(viewModel.uiState.value.categoryAssign)
+
+        viewModel.onCategoryIntent(CategoryIntent.CreateAndAssign("RPG"))
+        advanceUntilIdle()
+        val rpgCatId = categories.currentCategories().first().id
+        viewModel.onAction(VelaAction.Back)
+        advanceUntilIdle()
+
+        // Filter Games tab by RPG -> shows Chrono + Library card, activeCategoryName == "RPG"
+        viewModel.onCategoryIntent(CategoryIntent.Select(rpgCatId))
+        advanceUntilIdle()
+        assertEquals("RPG", viewModel.uiState.value.activeCategoryName)
+        assertEquals(listOf(rpg.key, HomeRowCard.LIBRARY_CARD_KEY), viewModel.uiState.value.cards.map { it.cardKey })
+
+        // Library tab stays unfiltered ("All") independently of Games tab
+        viewModel.selectTab(VelaTab.LIBRARY)
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.value.activeCategoryName)
+        assertEquals(3, viewModel.uiState.value.cards.size)
+
+        // Toggle Library sort mode -> switches to RECENTLY_ADDED
+        viewModel.onCategoryIntent(CategoryIntent.ToggleLibrarySort)
+        advanceUntilIdle()
+        assertEquals(LibrarySortMode.RECENTLY_ADDED, viewModel.uiState.value.libraryHeader.sortMode)
+
+        // Deleting active Games category cleanly falls back to All
+        viewModel.selectTab(VelaTab.GAMES)
+        advanceUntilIdle()
+        viewModel.onCategoryIntent(CategoryIntent.Delete(rpgCatId))
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.value.activeCategoryName)
+        assertEquals(3, viewModel.uiState.value.cards.size)
+
+        collectJob.cancel()
+    }
+
+    @Test
+    fun search_filtersLiveAndLaunchesSelectedApp() = runTest {
+        val repo = FakeAppRepository()
+        val viewModel = createViewModel(repo)
+        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect()
+        }
+
+        val alpha = sampleItem("org.app.alpha", "Alpha Music", isGame = false)
+        val beta = sampleItem("org.app.beta", "Beta Racer", isGame = true)
+        repo.emitApps(listOf(alpha, beta))
+        advanceUntilIdle()
+
+        viewModel.onAction(VelaAction.Search)
+        advanceUntilIdle()
+        assertNotNull(viewModel.uiState.value.searchState)
+        assertEquals(2, viewModel.uiState.value.searchState?.results?.size)
+
+        viewModel.onSearchQueryChange("racer")
+        advanceUntilIdle()
+        assertEquals(listOf(beta.key), viewModel.uiState.value.searchState?.results?.map { it.key })
+
+        viewModel.onAction(VelaAction.Confirm)
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.value.searchState)
+        assertEquals(beta.key, repo.lastLaunchedKey)
+
+        collectJob.cancel()
+    }
+
+    @Test
+    fun resumePosition_restoresPersistedTabAndCardOnStartup() = runTest {
+        val alpha = sampleItem("org.app.alpha", "Alpha", isGame = false)
+        val zeta = sampleItem("org.app.zeta", "Zeta", isGame = false)
+        val settings = FakeSettingsRepository(
+            initial = LauncherSettings(lastTab = VelaTab.LIBRARY, lastSelectedKey = zeta.key),
+        )
+        val repo = FakeAppRepository()
+        val viewModel = createViewModel(repo, settings = settings)
+        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect()
+        }
+
+        repo.emitApps(listOf(alpha, zeta))
+        advanceUntilIdle()
+
+        assertEquals(VelaTab.LIBRARY, viewModel.uiState.value.focusState.tab)
+        assertEquals(1, viewModel.uiState.value.focusState.selectedIndex)
+
+        collectJob.cancel()
+    }
+
+    @Test
     fun launchFailure_setsAndClearsErrorWhileTrailingLibraryCardSwitchesTab() = runTest {
         val repo = FakeAppRepository(launchSucceeds = false)
         val viewModel = createViewModel(repo)
@@ -138,7 +249,6 @@ class HomeViewModelTest {
         advanceUntilIdle()
         assertNull(viewModel.uiState.value.failedLaunchLabel)
 
-        // Move right onto trailing LibraryShortcutCard and confirm -> jumps to LIBRARY tab
         viewModel.onAction(VelaAction.Move(VelaAction.Direction.RIGHT))
         advanceUntilIdle()
         viewModel.onAction(VelaAction.Confirm)
@@ -157,10 +267,12 @@ class HomeViewModelTest {
         repo: FakeAppRepository,
         meta: FakeMetadataRepository = FakeMetadataRepository(),
         settings: FakeSettingsRepository = FakeSettingsRepository(),
+        categories: FakeCategoryRepository = FakeCategoryRepository(),
     ): HomeViewModel = HomeViewModel(
         appRepository = repo,
         metadataRepository = meta,
         settingsRepository = settings,
+        categoryRepository = categories,
         systemStatusFlow = flowOf(SystemStatusSnapshot(clockText = "12:00", batteryPercent = 85)),
     )
 
@@ -183,6 +295,7 @@ class HomeViewModelTest {
     ) : AppRepository {
         private val _apps = MutableStateFlow<List<LaunchItem>>(emptyList())
         private val _isLoading = MutableStateFlow(true)
+        var lastLaunchedKey: String? = null
 
         override val apps: StateFlow<List<LaunchItem>> = _apps
         override val isLoading: StateFlow<Boolean> = _isLoading
@@ -193,7 +306,10 @@ class HomeViewModelTest {
         }
 
         override fun refresh() = Unit
-        override fun launch(item: LaunchItem): Boolean = launchSucceeds
+        override fun launch(item: LaunchItem): Boolean {
+            lastLaunchedKey = item.key
+            return launchSucceeds
+        }
     }
 
     private class FakeMetadataRepository : AppMetadataRepository {
@@ -235,8 +351,10 @@ class HomeViewModelTest {
         }
     }
 
-    private class FakeSettingsRepository : LauncherSettingsRepository {
-        private val state = MutableStateFlow(LauncherSettings())
+    private class FakeSettingsRepository(
+        initial: LauncherSettings = LauncherSettings(),
+    ) : LauncherSettingsRepository {
+        private val state = MutableStateFlow(initial)
         override val settings: Flow<LauncherSettings> = state
 
         override suspend fun setThemeId(themeId: VelaThemeId) {
@@ -253,6 +371,68 @@ class HomeViewModelTest {
 
         override suspend fun setShowAllGamesOnHome(showAll: Boolean) {
             state.update { it.copy(showAllGamesOnHome = showAll) }
+        }
+
+        override suspend fun setLibrarySortMode(mode: LibrarySortMode) {
+            state.update { it.copy(librarySortMode = mode) }
+        }
+
+        override suspend fun setLastPosition(tab: VelaTab, selectedKey: String?) {
+            state.update { it.copy(lastTab = tab, lastSelectedKey = selectedKey) }
+        }
+
+        override suspend fun setTabCategory(tab: VelaTab, categoryId: String?) {
+            state.update {
+                when (tab) {
+                    VelaTab.GAMES -> it.copy(gamesCategoryId = categoryId)
+                    VelaTab.LIBRARY -> it.copy(libraryCategoryId = categoryId)
+                    VelaTab.APPS, VelaTab.MEDIA -> it
+                }
+            }
+        }
+    }
+
+    private class FakeCategoryRepository : CategoryRepository {
+        private val _categories = MutableStateFlow<List<Category>>(emptyList())
+        private val _memberships = MutableStateFlow<Map<String, Set<String>>>(emptyMap())
+        private var counter = 0
+
+        override val categories: Flow<List<Category>> = _categories
+        override val membershipsByCategory: Flow<Map<String, Set<String>>> = _memberships
+
+        fun currentCategories(): List<Category> = _categories.value
+
+        override suspend fun createCategory(name: String): Category? {
+            val trimmed = name.trim()
+            if (trimmed.isEmpty()) return null
+            val cat = Category(id = "cat_${++counter}", name = trimmed, sortOrder = counter)
+            _categories.update { it + cat }
+            return cat
+        }
+
+        override suspend fun renameCategory(categoryId: String, newName: String) {
+            val trimmed = newName.trim()
+            if (trimmed.isEmpty()) return
+            _categories.update { list -> list.map { if (it.id == categoryId) it.copy(name = trimmed) else it } }
+        }
+
+        override suspend fun deleteCategory(categoryId: String) {
+            _categories.update { list -> list.filterNot { it.id == categoryId } }
+            _memberships.update { it - categoryId }
+        }
+
+        override suspend fun setCategoryBackground(categoryId: String, backgroundUri: String?) {
+            _categories.update { list ->
+                list.map { if (it.id == categoryId) it.copy(backgroundUri = backgroundUri) else it }
+            }
+        }
+
+        override suspend fun toggleMembership(categoryId: String, itemKey: String) {
+            _memberships.update { map ->
+                val cur = map[categoryId].orEmpty()
+                val next = if (itemKey in cur) cur - itemKey else cur + itemKey
+                map + (categoryId to next)
+            }
         }
     }
 }

@@ -24,14 +24,24 @@ sealed interface HomeRowCard {
     }
 }
 
+data class CatalogBuildRequest(
+    val tab: VelaTab,
+    val allApps: List<LaunchItem>,
+    val metadataByKey: Map<String, AppMetadata>,
+    val showAllGamesOnHome: Boolean,
+    val activeCategoryItemKeys: Set<String>? = null,
+    val librarySortMode: LibrarySortMode = LibrarySortMode.NAME,
+)
+
 /**
- * Pure domain builder implementing PSP5-REMAKE Games/Apps partitioning,
- * pinned + recent-8 ordering, trailing Library shortcut, and custom Move reordering.
+ * Pure domain builder implementing Games/Apps partitioning, category filtering,
+ * Library sorting (Name / Recently added), pinned + recent-8 ordering, and Move reordering.
  *
  * Boundary cases covered:
- * - empty app list produces empty row (no stray Library card)
+ * - empty app list produces empty row
  * - manual TabOverride takes precedence over ApplicationInfo.CATEGORY_GAME
- * - showAllGamesOnHome == false caps unpinned games to RECENT_GAMES_LIMIT (8)
+ * - active category on Games tab shows all matching games without the 8-item cap
+ * - Library tab supports independent category filtering and Name / Recently Added sorting
  * - Move reordering stays within movable bounds and never swaps past LibraryShortcutCard
  */
 object HomeCatalogBuilder {
@@ -44,19 +54,14 @@ object HomeCatalogBuilder {
         TabOverride.AUTO -> item.isSystemGame
     }
 
-    fun buildRow(
-        tab: VelaTab,
-        allApps: List<LaunchItem>,
-        metadataByKey: Map<String, AppMetadata>,
-        showAllGamesOnHome: Boolean,
-    ): List<HomeRowCard> {
-        val visible = allApps.filterNot { metadataByKey[it.key]?.isHidden == true }
+    fun buildRow(request: CatalogBuildRequest): List<HomeRowCard> {
+        val visible = request.allApps.filterNot { request.metadataByKey[it.key]?.isHidden == true }
         if (visible.isEmpty()) return emptyList()
 
-        return when (tab) {
-            VelaTab.GAMES -> buildGamesRow(visible, metadataByKey, showAllGamesOnHome)
-            VelaTab.APPS -> buildAppsRow(visible, metadataByKey)
-            VelaTab.LIBRARY -> visible.map { toAppCard(it, metadataByKey) }
+        return when (request.tab) {
+            VelaTab.GAMES -> buildGamesRow(visible, request)
+            VelaTab.APPS -> buildAppsRow(visible, request.metadataByKey)
+            VelaTab.LIBRARY -> buildLibraryGrid(visible, request)
             VelaTab.MEDIA -> emptyList()
         }
     }
@@ -93,18 +98,24 @@ object HomeCatalogBuilder {
 
     private fun buildGamesRow(
         visible: List<LaunchItem>,
-        metadataByKey: Map<String, AppMetadata>,
-        showAllGamesOnHome: Boolean,
+        request: CatalogBuildRequest,
     ): List<HomeRowCard> {
+        val categoryKeys = request.activeCategoryItemKeys
         val gameCards = visible
-            .map { toAppCard(it, metadataByKey) }
+            .map { toAppCard(it, request.metadataByKey) }
             .filter { it.isGameEffective }
+            .filter { categoryKeys == null || it.item.key in categoryKeys }
 
         if (gameCards.isEmpty()) {
-            return listOf(HomeRowCard.LibraryShortcutCard(totalCount = visible.size))
+            return if (categoryKeys == null) {
+                listOf(HomeRowCard.LibraryShortcutCard(totalCount = visible.size))
+            } else {
+                emptyList()
+            }
         }
 
-        val ordered = orderCards(gameCards, unpinnedLimit = if (showAllGamesOnHome) null else RECENT_GAMES_LIMIT)
+        val limit = if (request.showAllGamesOnHome || categoryKeys != null) null else RECENT_GAMES_LIMIT
+        val ordered = orderCards(gameCards, unpinnedLimit = limit)
         return ordered + HomeRowCard.LibraryShortcutCard(totalCount = visible.size)
     }
 
@@ -116,6 +127,24 @@ object HomeCatalogBuilder {
             .map { toAppCard(it, metadataByKey) }
             .filterNot { it.isGameEffective }
         return orderCards(appCards, unpinnedLimit = null)
+    }
+
+    private fun buildLibraryGrid(
+        visible: List<LaunchItem>,
+        request: CatalogBuildRequest,
+    ): List<HomeRowCard> {
+        val categoryKeys = request.activeCategoryItemKeys
+        val filtered = visible
+            .map { toAppCard(it, request.metadataByKey) }
+            .filter { categoryKeys == null || it.item.key in categoryKeys }
+
+        return when (request.librarySortMode) {
+            LibrarySortMode.NAME -> filtered.sortedBy { it.item.label.lowercase() }
+            LibrarySortMode.RECENTLY_ADDED -> filtered.sortedWith(
+                compareByDescending<HomeRowCard.AppCard> { it.item.firstInstallTimeMillis }
+                    .thenBy { it.item.label.lowercase() },
+            )
+        }
     }
 
     private fun orderCards(

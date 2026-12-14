@@ -2,6 +2,7 @@ package org.medhatk.vela
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -16,9 +17,11 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.ViewModelProvider
@@ -28,16 +31,37 @@ import org.medhatk.vela.core.input.RepeatDirectionController
 import org.medhatk.vela.core.input.VelaAction
 import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.core.theme.VelaThemeRegistry
+import org.medhatk.vela.domain.AppMetadata
+import org.medhatk.vela.domain.HomeRowCard
+import org.medhatk.vela.ui.home.CategoryIntent
 import org.medhatk.vela.ui.home.HomeCallbacks
 import org.medhatk.vela.ui.home.HomeExternalEvent
 import org.medhatk.vela.ui.home.HomeScreen
 import org.medhatk.vela.ui.home.HomeViewModel
+import org.medhatk.vela.ui.library.CategoryPickerCallbacks
+import org.medhatk.vela.ui.search.SearchCallbacks
 
 class MainActivity : ComponentActivity() {
 
     private lateinit var homeViewModel: HomeViewModel
     private val stickRepeater = RepeatDirectionController()
     private var lastMotionTimeMs: Long = 0L
+    private var pendingBgCategoryId: String? = null
+
+    private val categoryBgPicker = registerForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        val categoryId = pendingBgCategoryId
+        pendingBgCategoryId = null
+        if (categoryId != null && uri != null) {
+            try {
+                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (ex: SecurityException) {
+                Log.w(TAG, "Persistable URI permission unavailable for $uri", ex)
+            }
+            homeViewModel.onCategoryIntent(CategoryIntent.SetBackground(categoryId, uri.toString()))
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,6 +74,7 @@ class MainActivity : ComponentActivity() {
                 appRepository = velaApp.appRepository,
                 metadataRepository = velaApp.metadataRepository,
                 settingsRepository = velaApp.settingsRepository,
+                categoryRepository = velaApp.categoryRepository,
                 systemStatusFlow = velaApp.systemStatusRepository.observeStatus(),
             ),
         )[HomeViewModel::class.java]
@@ -71,26 +96,7 @@ class MainActivity : ComponentActivity() {
                 homeViewModel.onAction(VelaAction.Back)
             }
 
-            val callbacks = remember(velaApp, homeViewModel) {
-                HomeCallbacks(
-                    loadIcon = { item ->
-                        velaApp.iconProvider.loadIcon(item)
-                            ?.toBitmap(width = ICON_SIZE_PX, height = ICON_SIZE_PX)
-                            ?.asImageBitmap()
-                    },
-                    loadAccent = velaApp.accentExtractor::extractAccent,
-                    onSelectTab = homeViewModel::selectTab,
-                    onSelectIndex = homeViewModel::selectIndex,
-                    onActivateCard = homeViewModel::activateCard,
-                    onOpenOptions = { homeViewModel.onAction(VelaAction.Options) },
-                    onSelectOption = homeViewModel::executeOption,
-                    onDismissOptions = { homeViewModel.onAction(VelaAction.Back) },
-                    onExitMoveMode = { homeViewModel.onAction(VelaAction.Back) },
-                    onSelectTheme = homeViewModel::selectTheme,
-                    onToggleThemeStrip = { homeViewModel.onAction(VelaAction.QuickSettings) },
-                    onDismissError = homeViewModel::clearLaunchError,
-                )
-            }
+            val callbacks = remember(velaApp, homeViewModel) { buildHomeCallbacks(velaApp) }
 
             VelaTheme(
                 themeId = uiState.settings.themeId,
@@ -110,10 +116,16 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        val swapped = homeViewModel.uiState.value.focusState.confirmSwapped
+        val state = homeViewModel.uiState.value
+        val textOverlayOpen = state.searchState != null ||
+            state.categoryPicker != null ||
+            state.categoryAssign != null
+        if (textOverlayOpen && keyCode !in TEXT_OVERLAY_NAV_KEYS) {
+            return super.onKeyDown(keyCode, event)
+        }
         val mapped = KeyEventMapper.mapKeyCode(
             keyCode = keyCode,
-            confirmSwapped = swapped,
+            confirmSwapped = state.focusState.confirmSwapped,
             isRepeat = event.repeatCount > 0,
         )
         return if (mapped != null) {
@@ -142,24 +154,96 @@ class MainActivity : ComponentActivity() {
         return true
     }
 
+    private fun buildHomeCallbacks(velaApp: VelaApplication): HomeCallbacks {
+        val loadIcon: (org.medhatk.vela.domain.LaunchItem) -> ImageBitmap? = { item ->
+            velaApp.iconProvider.loadIcon(item)
+                ?.toBitmap(width = ICON_SIZE_PX, height = ICON_SIZE_PX)
+                ?.asImageBitmap()
+        }
+        return HomeCallbacks(
+            loadIcon = loadIcon,
+            loadAccent = velaApp.accentExtractor::extractAccent,
+            loadBackgroundBitmap = ::decodeBackgroundBitmap,
+            onSelectTab = homeViewModel::selectTab,
+            onSelectIndex = homeViewModel::selectIndex,
+            onActivateCard = homeViewModel::activateCard,
+            onOpenOptions = { homeViewModel.onAction(VelaAction.Options) },
+            onSelectOption = homeViewModel::executeOption,
+            onDismissOptions = { homeViewModel.onAction(VelaAction.Back) },
+            onExitMoveMode = { homeViewModel.onAction(VelaAction.Back) },
+            onSelectTheme = homeViewModel::selectTheme,
+            onToggleThemeStrip = { homeViewModel.onAction(VelaAction.QuickSettings) },
+            onDismissError = homeViewModel::clearLaunchError,
+            onOpenCategories = { homeViewModel.onAction(VelaAction.Categories) },
+            onToggleLibrarySort = { homeViewModel.onCategoryIntent(CategoryIntent.ToggleLibrarySort) },
+            onOpenSearch = { homeViewModel.onAction(VelaAction.Search) },
+            categoryPicker = CategoryPickerCallbacks(
+                onSelectCategory = { homeViewModel.onCategoryIntent(CategoryIntent.Select(it)) },
+                onCreateCategory = { homeViewModel.onCategoryIntent(CategoryIntent.Create(it)) },
+                onRenameCategory = { id, name -> homeViewModel.onCategoryIntent(CategoryIntent.Rename(id, name)) },
+                onDeleteCategory = { homeViewModel.onCategoryIntent(CategoryIntent.Delete(it)) },
+                onPickBackground = { homeViewModel.onCategoryIntent(CategoryIntent.RequestPickBackground(it)) },
+                onDismiss = { homeViewModel.onAction(VelaAction.Back) },
+            ),
+            onToggleAssignCategory = { homeViewModel.onCategoryIntent(CategoryIntent.ToggleAssign(it)) },
+            onCreateAndAssignCategory = { homeViewModel.onCategoryIntent(CategoryIntent.CreateAndAssign(it)) },
+            onDismissCategoryAssign = { homeViewModel.onAction(VelaAction.Back) },
+            search = SearchCallbacks(
+                loadIcon = loadIcon,
+                onQueryChange = homeViewModel::onSearchQueryChange,
+                onLaunch = { item ->
+                    homeViewModel.activateCard(
+                        HomeRowCard.AppCard(item, AppMetadata(item.key), item.isSystemGame),
+                    )
+                },
+                onClose = { homeViewModel.onAction(VelaAction.Back) },
+            ),
+        )
+    }
+
     private fun handleExternalEvent(event: HomeExternalEvent) {
-        val intent = when (event) {
-            is HomeExternalEvent.OpenAppInfo -> Intent(
-                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.fromParts("package", event.packageName, null),
+        when (event) {
+            is HomeExternalEvent.PickCategoryBackground -> {
+                pendingBgCategoryId = event.categoryId
+                try {
+                    categoryBgPicker.launch(arrayOf("image/*"))
+                } catch (ex: ActivityNotFoundException) {
+                    Log.w(TAG, "No document picker available for category background", ex)
+                }
+            }
+
+            is HomeExternalEvent.OpenAppInfo -> launchActivitySafely(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", event.packageName, null),
+                ),
             )
 
-            is HomeExternalEvent.RequestUninstall -> Intent(
-                Intent.ACTION_DELETE,
-                Uri.fromParts("package", event.packageName, null),
+            is HomeExternalEvent.RequestUninstall -> launchActivitySafely(
+                Intent(Intent.ACTION_DELETE, Uri.fromParts("package", event.packageName, null)),
             )
         }
+    }
+
+    private fun launchActivitySafely(intent: Intent) {
         try {
             startActivity(intent)
         } catch (ex: ActivityNotFoundException) {
-            Log.w(TAG, "No activity available for $event", ex)
+            Log.w(TAG, "No activity available for $intent", ex)
         }
     }
+
+    private fun decodeBackgroundBitmap(uriString: String): ImageBitmap? = runCatching {
+        val uri = Uri.parse(uriString)
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        val maxDim = maxOf(bounds.outWidth, bounds.outHeight)
+        val sample = (maxDim / MAX_BG_DIMENSION_PX).coerceAtLeast(1)
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, opts)?.asImageBitmap()
+        }
+    }.getOrNull()
 
     private fun applySystemBars(isDarkTheme: Boolean) {
         val style = if (isDarkTheme) {
@@ -173,5 +257,18 @@ class MainActivity : ComponentActivity() {
     private companion object {
         const val TAG = "MainActivity"
         const val ICON_SIZE_PX = 144
+        const val MAX_BG_DIMENSION_PX = 1280
+
+        val TEXT_OVERLAY_NAV_KEYS = setOf(
+            KeyEvent.KEYCODE_DPAD_UP,
+            KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_DPAD_CENTER,
+            KeyEvent.KEYCODE_ENTER,
+            KeyEvent.KEYCODE_NUMPAD_ENTER,
+            KeyEvent.KEYCODE_ESCAPE,
+            KeyEvent.KEYCODE_BACK,
+            KeyEvent.KEYCODE_BUTTON_A,
+            KeyEvent.KEYCODE_BUTTON_B,
+        )
     }
 }

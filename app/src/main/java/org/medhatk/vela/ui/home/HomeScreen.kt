@@ -3,6 +3,7 @@ package org.medhatk.vela.ui.home
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -33,7 +34,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -48,6 +51,10 @@ import org.medhatk.vela.core.ui.VelaActionGlyph
 import org.medhatk.vela.core.ui.VelaActionHint
 import org.medhatk.vela.core.ui.VelaKeyCap
 import org.medhatk.vela.domain.HomeRowCard
+import org.medhatk.vela.ui.library.CategoryAssignSheet
+import org.medhatk.vela.ui.library.CategoryPickerSheet
+import org.medhatk.vela.ui.library.LibraryScreen
+import org.medhatk.vela.ui.search.SearchScreen
 
 @Composable
 fun HomeScreen(
@@ -55,8 +62,7 @@ fun HomeScreen(
     callbacks: HomeCallbacks,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    val failedLabel = uiState.failedLaunchLabel
-    val launchFailedText = failedLabel?.let { stringResource(R.string.home_launch_failed, it) }
+    val launchFailedText = uiState.failedLaunchLabel?.let { stringResource(R.string.home_launch_failed, it) }
 
     LaunchedEffect(launchFailedText) {
         if (launchFailedText != null) {
@@ -77,6 +83,10 @@ fun HomeScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         VelaBackdrop()
+        CategoryBackgroundLayer(
+            uri = uiState.activeCategoryBackgroundUri,
+            loadBitmap = callbacks.loadBackgroundBitmap,
+        )
         SelectedAccentWash(accent = accentTint)
 
         Scaffold(
@@ -103,11 +113,71 @@ fun HomeScreen(
             }
         }
 
-        uiState.optionsSheet?.let { sheetState ->
-            ItemOptionsSheet(
-                state = sheetState,
-                onSelectOption = callbacks.onSelectOption,
-                onDismiss = callbacks.onDismissOptions,
+        HomeOverlays(uiState = uiState, callbacks = callbacks)
+    }
+}
+
+@Composable
+private fun CategoryBackgroundLayer(
+    uri: String?,
+    loadBitmap: (String) -> ImageBitmap?,
+) {
+    if (uri == null) return
+    val bitmap by produceState<ImageBitmap?>(initialValue = null, key1 = uri) {
+        value = withContext(Dispatchers.IO) { loadBitmap(uri) }
+    }
+    bitmap?.let { img ->
+        Box(modifier = Modifier.fillMaxSize()) {
+            Image(
+                bitmap = img,
+                contentDescription = stringResource(R.string.home_category_bg_cd),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(VelaTheme.spec.backdrop.top.copy(alpha = 0.52f)),
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeOverlays(
+    uiState: HomeUiState,
+    callbacks: HomeCallbacks,
+) {
+    uiState.optionsSheet?.let { sheetState ->
+        ItemOptionsSheet(
+            state = sheetState,
+            onSelectOption = callbacks.onSelectOption,
+            onDismiss = callbacks.onDismissOptions,
+        )
+    }
+    uiState.categoryPicker?.let { pickerState ->
+        CategoryPickerSheet(
+            state = pickerState,
+            callbacks = callbacks.categoryPicker,
+        )
+    }
+    uiState.categoryAssign?.let { assignState ->
+        CategoryAssignSheet(
+            state = assignState,
+            onToggleCategory = callbacks.onToggleAssignCategory,
+            onCreateAndAssign = callbacks.onCreateAndAssignCategory,
+            onDismiss = callbacks.onDismissCategoryAssign,
+        )
+    }
+    uiState.searchState?.let { searchState ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing),
+        ) {
+            SearchScreen(
+                state = searchState,
+                callbacks = callbacks.search,
             )
         }
     }
@@ -129,9 +199,7 @@ private fun SelectedAccentWash(accent: Color?) {
             modifier = Modifier
                 .fillMaxSize()
                 .background(
-                    Brush.radialGradient(
-                        colors = listOf(animated, Color.Transparent),
-                    ),
+                    Brush.radialGradient(colors = listOf(animated, Color.Transparent)),
                 ),
         )
     }
@@ -148,6 +216,7 @@ private fun SwipeableTopBar(
 
     HomeTopBar(
         activeTab = currentTab,
+        activeCategoryName = uiState.activeCategoryName,
         status = uiState.systemStatus,
         batteryMode = uiState.settings.batteryDisplayMode,
         onSelectTab = callbacks.onSelectTab,
@@ -190,6 +259,13 @@ private fun HomeTabContent(
 
         uiState.focusState.tab == VelaTab.MEDIA -> MediaHubPreview()
 
+        uiState.focusState.tab == VelaTab.LIBRARY -> LibraryScreen(
+            cards = uiState.cards,
+            selectedIndex = uiState.focusState.selectedIndex,
+            header = uiState.libraryHeader,
+            callbacks = callbacks,
+        )
+
         uiState.cards.isEmpty() -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
                 text = stringResource(R.string.home_empty),
@@ -197,12 +273,6 @@ private fun HomeTabContent(
                 style = VelaTheme.typography.body,
             )
         }
-
-        uiState.focusState.tab == VelaTab.LIBRARY -> LibraryGridPreview(
-            cards = uiState.cards,
-            selectedIndex = uiState.focusState.selectedIndex,
-            callbacks = callbacks,
-        )
 
         else -> HeroCardRow(
             cards = uiState.cards,
@@ -248,6 +318,7 @@ private fun HomeFooterLeft(
     selectedCard: HomeRowCard?,
     callbacks: HomeCallbacks,
 ) {
+    val tab = uiState.focusState.tab
     Row(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -265,6 +336,18 @@ private fun HomeFooterLeft(
                 modifier = Modifier.clickable(onClick = callbacks.onOpenOptions),
             )
         }
+        if (tab == VelaTab.GAMES || tab == VelaTab.LIBRARY) {
+            VelaActionHint(
+                glyph = VelaActionGlyph.CATEGORIES,
+                label = stringResource(R.string.home_hint_categories),
+                modifier = Modifier.clickable(onClick = callbacks.onOpenCategories),
+            )
+        }
+        VelaActionHint(
+            glyph = VelaActionGlyph.SEARCH,
+            label = stringResource(R.string.home_hint_search),
+            modifier = Modifier.clickable(onClick = callbacks.onOpenSearch),
+        )
         VelaActionHint(
             glyph = VelaActionGlyph.SETTINGS,
             label = stringResource(R.string.home_hint_themes),

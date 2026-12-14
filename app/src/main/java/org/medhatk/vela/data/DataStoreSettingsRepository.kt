@@ -10,11 +10,13 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import org.medhatk.vela.core.input.VelaTab
 import org.medhatk.vela.core.theme.VelaThemeId
 import org.medhatk.vela.core.theme.VelaThemeRegistry
 import org.medhatk.vela.domain.BatteryDisplayMode
 import org.medhatk.vela.domain.LauncherSettings
 import org.medhatk.vela.domain.LauncherSettingsRepository
+import org.medhatk.vela.domain.LibrarySortMode
 
 private val Context.velaSettingsStore: DataStore<Preferences> by preferencesDataStore(name = "vela_settings")
 
@@ -26,6 +28,8 @@ class DataStoreSettingsRepository(
 
     override val settings: Flow<LauncherSettings> = store.data.map { prefs ->
         val themeCode = prefs[KEY_THEME_CODE] ?: VelaThemeId.VELA_DEEP.code
+        val savedTabName = prefs[KEY_LAST_TAB]
+        val resolvedTab = VelaTab.entries.firstOrNull { it.name == savedTabName } ?: VelaTab.GAMES
         LauncherSettings(
             themeId = VelaThemeRegistry.byCode(themeCode).id,
             reduceMotion = prefs[KEY_REDUCE_MOTION] ?: false,
@@ -34,6 +38,13 @@ class DataStoreSettingsRepository(
             batteryDisplayMode = BatteryDisplayMode.fromRaw(
                 prefs[KEY_BATTERY_MODE] ?: BatteryDisplayMode.PERCENT.rawValue,
             ),
+            librarySortMode = LibrarySortMode.fromRaw(
+                prefs[KEY_LIBRARY_SORT] ?: LibrarySortMode.NAME.rawValue,
+            ),
+            lastTab = resolvedTab,
+            lastSelectedKey = prefs[KEY_LAST_SELECTED_KEY],
+            gamesCategoryId = prefs[KEY_GAMES_CATEGORY_ID],
+            libraryCategoryId = prefs[KEY_LIBRARY_CATEGORY_ID],
         )
     }
 
@@ -53,11 +64,42 @@ class DataStoreSettingsRepository(
         store.edit { it[KEY_SHOW_ALL_GAMES] = showAll }
     }
 
+    override suspend fun setLibrarySortMode(mode: LibrarySortMode) {
+        store.edit { it[KEY_LIBRARY_SORT] = mode.rawValue }
+    }
+
+    override suspend fun setLastPosition(tab: VelaTab, selectedKey: String?) {
+        store.edit { prefs ->
+            prefs[KEY_LAST_TAB] = tab.name
+            if (selectedKey != null) {
+                prefs[KEY_LAST_SELECTED_KEY] = selectedKey
+            } else {
+                prefs.remove(KEY_LAST_SELECTED_KEY)
+            }
+        }
+    }
+
+    override suspend fun setTabCategory(tab: VelaTab, categoryId: String?) {
+        val key = when (tab) {
+            VelaTab.GAMES -> KEY_GAMES_CATEGORY_ID
+            VelaTab.LIBRARY -> KEY_LIBRARY_CATEGORY_ID
+            else -> return
+        }
+        store.edit { prefs ->
+            if (categoryId != null) prefs[key] = categoryId else prefs.remove(key)
+        }
+    }
+
     private companion object {
         val KEY_THEME_CODE = stringPreferencesKey("theme_code")
         val KEY_REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
         val KEY_CONFIRM_SWAPPED = booleanPreferencesKey("confirm_swapped")
         val KEY_SHOW_ALL_GAMES = booleanPreferencesKey("show_all_games")
         val KEY_BATTERY_MODE = intPreferencesKey("battery_display_mode")
+        val KEY_LIBRARY_SORT = intPreferencesKey("library_sort_mode")
+        val KEY_LAST_TAB = stringPreferencesKey("last_tab")
+        val KEY_LAST_SELECTED_KEY = stringPreferencesKey("last_selected_key")
+        val KEY_GAMES_CATEGORY_ID = stringPreferencesKey("games_category_id")
+        val KEY_LIBRARY_CATEGORY_ID = stringPreferencesKey("library_category_id")
     }
 }

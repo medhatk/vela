@@ -1,6 +1,7 @@
 package org.medhatk.vela.domain
 
 import kotlinx.coroutines.flow.Flow
+import org.medhatk.vela.core.input.VelaTab
 import org.medhatk.vela.core.theme.VelaThemeId
 
 enum class BatteryDisplayMode(val rawValue: Int) {
@@ -19,6 +20,11 @@ data class LauncherSettings(
     val confirmSwapped: Boolean = false,
     val showAllGamesOnHome: Boolean = false,
     val batteryDisplayMode: BatteryDisplayMode = BatteryDisplayMode.PERCENT,
+    val librarySortMode: LibrarySortMode = LibrarySortMode.NAME,
+    val lastTab: VelaTab = VelaTab.GAMES,
+    val lastSelectedKey: String? = null,
+    val gamesCategoryId: String? = null,
+    val libraryCategoryId: String? = null,
 )
 
 interface LauncherSettingsRepository {
@@ -28,4 +34,7 @@ interface LauncherSettingsRepository {
     suspend fun setReduceMotion(enabled: Boolean)
     suspend fun setConfirmSwapped(swapped: Boolean)
     suspend fun setShowAllGamesOnHome(showAll: Boolean)
+    suspend fun setLibrarySortMode(mode: LibrarySortMode)
+    suspend fun setLastPosition(tab: VelaTab, selectedKey: String?)
+    suspend fun setTabCategory(tab: VelaTab, categoryId: String?)
 }

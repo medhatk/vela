@@ -43,9 +43,11 @@ import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.data.SystemStatusSnapshot
 import org.medhatk.vela.domain.BatteryDisplayMode
 
+@Suppress("LongParameterList")
 @Composable
 internal fun HomeTopBar(
     activeTab: VelaTab,
+    activeCategoryName: String?,
     status: SystemStatusSnapshot,
     batteryMode: BatteryDisplayMode,
     onSelectTab: (VelaTab) -> Unit,
@@ -62,9 +64,16 @@ internal fun HomeTopBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             VelaTab.entries.forEach { tab ->
+                val isSelected = tab == activeTab
+                val categorySuffix = if (isSelected && (tab == VelaTab.GAMES || tab == VelaTab.LIBRARY)) {
+                    activeCategoryName
+                } else {
+                    null
+                }
                 TopBarTabPill(
                     tab = tab,
-                    selected = tab == activeTab,
+                    categorySuffix = categorySuffix,
+                    selected = isSelected,
                     onClick = { onSelectTab(tab) },
                 )
             }
@@ -77,6 +86,7 @@ internal fun HomeTopBar(
 @Composable
 private fun TopBarTabPill(
     tab: VelaTab,
+    categorySuffix: String?,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
@@ -111,8 +121,10 @@ private fun TopBarTabPill(
             drawTopBarTabIcon(tab, fg)
         }
         AnimatedVisibility(visible = selected) {
+            val baseLabel = tabLabel(tab)
+            val displayText = if (categorySuffix != null) "$baseLabel · $categorySuffix" else baseLabel
             Text(
-                text = tabLabel(tab),
+                text = displayText,
                 color = fg,
                 style = VelaTheme.typography.label,
                 maxLines = 1,
