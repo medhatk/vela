@@ -28,6 +28,7 @@ class EmulatorCoreRegistryTest {
         assertEquals(EmulatedSystemId.N64, EmulatorCoreRegistry.detectSystemForFileName("Super Mario 64.z64"))
         assertEquals(EmulatedSystemId.N64, EmulatorCoreRegistry.detectSystemForFileName("Ocarina.N64"))
         assertEquals(EmulatedSystemId.N64, EmulatorCoreRegistry.detectSystemForFileName("Banjo.v64"))
+        assertEquals(EmulatedSystemId.GBA, EmulatorCoreRegistry.detectSystemForFileName("Metroid Fusion.gba"))
         assertNull(EmulatorCoreRegistry.detectSystemForFileName("readme.txt"))
     }
 
@@ -84,6 +85,7 @@ class EmulatorCoreRegistryTest {
                 VelaTab.GAMES,
                 VelaTab.System(EmulatedSystemId.PS1),
                 VelaTab.System(EmulatedSystemId.N64),
+                VelaTab.System(EmulatedSystemId.GBA),
                 VelaTab.APPS,
                 VelaTab.LIBRARY,
                 VelaTab.MEDIA,
@@ -91,11 +93,13 @@ class EmulatorCoreRegistryTest {
             tabs,
         )
         assertEquals(VelaTab.System(EmulatedSystemId.N64), VelaTab.fromStorageKey("SYSTEM:n64"))
+        assertEquals(VelaTab.System(EmulatedSystemId.GBA), VelaTab.fromStorageKey("SYSTEM:gba"))
 
         val androidGame = LaunchItem("com.android.game", "Main", "Android Racer", 0L, false, true, 1L)
         val ps1Game = EmulatedGame("ps1_1", EmulatedSystemId.PS1, "Tekken 3", "u1", "t3.chd", null, 2L).toLaunchItem()
         val n64Game = EmulatedGame("n64_1", EmulatedSystemId.N64, "Mario 64", "u2", "m64.z64", null, 3L).toLaunchItem()
-        val all = listOf(androidGame, ps1Game, n64Game)
+        val gbaGame = EmulatedGame("gba_1", EmulatedSystemId.GBA, "Minish Cap", "u3", "mc.gba", null, 4L).toLaunchItem()
+        val all = listOf(androidGame, ps1Game, n64Game, gbaGame)
 
         val gamesCards = HomeCatalogBuilder.buildRow(CatalogBuildRequest(VelaTab.GAMES, all, emptyMap(), true))
             .filterIsInstance<HomeRowCard.AppCard>().map { it.item.label }
@@ -105,9 +109,13 @@ class EmulatorCoreRegistryTest {
         val n64Cards = HomeCatalogBuilder.buildRow(
             CatalogBuildRequest(VelaTab.System(EmulatedSystemId.N64), all, emptyMap(), true),
         ).filterIsInstance<HomeRowCard.AppCard>().map { it.item.label }
+        val gbaCards = HomeCatalogBuilder.buildRow(
+            CatalogBuildRequest(VelaTab.System(EmulatedSystemId.GBA), all, emptyMap(), true),
+        ).filterIsInstance<HomeRowCard.AppCard>().map { it.item.label }
 
-        assertEquals(setOf("Android Racer", "Tekken 3", "Mario 64"), gamesCards.toSet())
+        assertEquals(setOf("Android Racer", "Tekken 3", "Mario 64", "Minish Cap"), gamesCards.toSet())
         assertEquals(listOf("Tekken 3"), ps1Cards)
         assertEquals(listOf("Mario 64"), n64Cards)
+        assertEquals(listOf("Minish Cap"), gbaCards)
     }
 }

@@ -7,6 +7,7 @@ package org.medhatk.vela.emulation
 enum class EmulatedSystemId(val code: String) {
     PS1("ps1"),
     N64("n64"),
+    GBA("gba"),
     ;
 
     companion object {
@@ -17,6 +18,7 @@ enum class EmulatedSystemId(val code: String) {
 enum class ControllerLayoutType {
     DUAL_SHOULDER_4FACE,
     N64_ANALOG_C_CLUSTER,
+    GBA_SHOULDER_2FACE,
 }
 
 data class EmulatorCoreSpec(
@@ -89,7 +91,27 @@ object EmulatorCoreRegistry {
         ),
     )
 
-    val allCores: List<EmulatorCoreSpec> = listOf(PS1_CORE, N64_CORE)
+    val GBA_CORE = EmulatorCoreSpec(
+        systemId = EmulatedSystemId.GBA,
+        shortBadge = "GBA",
+        displayName = "GBA (32-bit Handheld)",
+        coreLibraryName = "libmgba_libretro_android.so",
+        coreDisplayName = "mGBA",
+        coreLicense = "MPL-2.0",
+        coreAuthors = "endrift, Libretro",
+        supportedExtensions = setOf("gba"),
+        recommendedBiosFiles = listOf("gba_bios.bin"),
+        supportsHleBios = true,
+        controllerLayout = ControllerLayoutType.GBA_SHOULDER_2FACE,
+        defaultVariables = mapOf(
+            "mgba_use_bios" to "ON",
+            "mgba_skip_bios" to "OFF",
+            "mgba_solar_sensor_level" to "0",
+            "mgba_idle_optimization" to "Remove Known",
+        ),
+    )
+
+    val allCores: List<EmulatorCoreSpec> = listOf(PS1_CORE, N64_CORE, GBA_CORE)
 
     private val bySystemMap: Map<EmulatedSystemId, EmulatorCoreSpec> = allCores.associateBy { it.systemId }
     private val regionTagRegex = Regex("""\s*(\([^)]*\)|\[[^\]]*\])""")

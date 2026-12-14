@@ -68,6 +68,7 @@ internal fun TouchGamepadOverlay(
             when (layout) {
                 ControllerLayoutType.DUAL_SHOULDER_4FACE -> Ps1TouchControls(input = input)
                 ControllerLayoutType.N64_ANALOG_C_CLUSTER -> N64TouchControls(input = input)
+                ControllerLayoutType.GBA_SHOULDER_2FACE -> GbaTouchControls(input = input)
             }
         }
     }

@@ -49,4 +49,17 @@ for ABI in arm64-v8a armeabi-v7a; do
      "${JNI_OUT}/${ABI}/libmupen64plus_next_gles3_libretro_android.so"
 done
 
-echo "Built PCSX-ReARMed and Mupen64Plus-Next GLES3 cores into ${JNI_OUT}"
+if [ ! -d "${WORK_DIR}/mgba" ]; then
+  git clone --depth=1 https://github.com/mgba-emu/mgba.git "${WORK_DIR}/mgba"
+fi
+
+pushd "${WORK_DIR}/mgba/src/platform/libretro/jni" >/dev/null
+"${NDK_BUILD}" -j"$(nproc)" APP_ABI="arm64-v8a armeabi-v7a"
+popd >/dev/null
+
+for ABI in arm64-v8a armeabi-v7a; do
+  cp "${WORK_DIR}/mgba/src/platform/libretro/libs/${ABI}/libretro.so" \
+     "${JNI_OUT}/${ABI}/libmgba_libretro_android.so"
+done
+
+echo "Built PCSX-ReARMed, Mupen64Plus-Next GLES3, and mGBA cores into ${JNI_OUT}"

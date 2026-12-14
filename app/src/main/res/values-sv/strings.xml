@@ -124,7 +124,7 @@
     <string name="settings_off">Av</string>
     <string name="settings_about_license">GPL-3.0-or-later · Fri och öppen källkod</string>
     <string name="settings_about_privacy">Inga spårare, inga annonser och ingen internetbehörighet. Allt stannar på enheten.</string>
-    <string name="settings_about_credits">Skapad av medhatk. Emulering: LibretroDroid (Swordfish90, GPL-3.0), PCSX-ReARMed (notaz, PCSX Team, Libretro, GPL-2.0-or-later) &amp; Mupen64Plus-Next (Mupen64Plus Team, GLideN64, Libretro, GPL-2.0-or-later). Typsnitt: Plus Jakarta Sans (SIL OFL 1.1). Media: AndroidX Media3 (Apache 2.0).</string>
+    <string name="settings_about_credits">Skapad av medhatk. Emulering: LibretroDroid (Swordfish90, GPL-3.0), PCSX-ReARMed (notaz, PCSX Team, Libretro, GPL-2.0-or-later), Mupen64Plus-Next (Mupen64Plus Team, GLideN64, Libretro, GPL-2.0-or-later) &amp; mGBA (endrift, Libretro, MPL-2.0). Typsnitt: Plus Jakarta Sans (SIL OFL 1.1). Media: AndroidX Media3 (Apache 2.0).</string>
     <string name="accessibility_service_label">Vela Lås &amp; Skärmdump</string>
     <string name="accessibility_service_desc">Valfri tjänst som bara används när du trycker på Lås skärm eller Skärmdump i Vela.</string>
     <string name="notification_listener_label">Vela Spelas nu</string>

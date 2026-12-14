@@ -124,7 +124,7 @@
     <string name="settings_off">Désactivé</string>
     <string name="settings_about_license">GPL-3.0-or-later · Logiciel libre et open source</string>
     <string name="settings_about_privacy">Aucun traceur, aucune pub, aucune permission internet. Tout reste local.</string>
-    <string name="settings_about_credits">Créé par medhatk. Émulation : LibretroDroid (Swordfish90, GPL-3.0), PCSX-ReARMed (notaz, PCSX Team, Libretro, GPL-2.0-or-later) &amp; Mupen64Plus-Next (Mupen64Plus Team, GLideN64, Libretro, GPL-2.0-or-later). Police : Plus Jakarta Sans (SIL OFL 1.1). Média : AndroidX Media3 (Apache 2.0).</string>
+    <string name="settings_about_credits">Créé par medhatk. Émulation : LibretroDroid (Swordfish90, GPL-3.0), PCSX-ReARMed (notaz, PCSX Team, Libretro, GPL-2.0-or-later), Mupen64Plus-Next (Mupen64Plus Team, GLideN64, Libretro, GPL-2.0-or-later) &amp; mGBA (endrift, Libretro, MPL-2.0). Police : Plus Jakarta Sans (SIL OFL 1.1). Média : AndroidX Media3 (Apache 2.0).</string>
     <string name="accessibility_service_label">Vela Verrouillage &amp; Capture</string>
     <string name="accessibility_service_desc">Service optionnel utilisé uniquement pour Verrouiller ou Capture d\'écran dans Vela.</string>
     <string name="notification_listener_label">Vela Lecture en cours</string>
