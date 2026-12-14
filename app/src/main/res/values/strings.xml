@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Vela</string>
+    <string name="home_apps_count">%1$d apps</string>
+    <string name="home_loading">Loading apps…</string>
+    <string name="home_empty">No launchable apps found.</string>
+    <string name="home_badge_game">GAME</string>
+    <string name="home_badge_work">WORK</string>
+    <string name="home_launch_failed">Could not open %1$s</string>
+    <string name="home_app_icon_cd">%1$s icon</string>
+</resources>
