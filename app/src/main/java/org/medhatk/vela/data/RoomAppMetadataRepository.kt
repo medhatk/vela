@@ -46,6 +46,11 @@ class RoomAppMetadataRepository(
         dao.upsert(existing.copy(lastLaunchedAtMillis = timestampMillis))
     }
 
+    override suspend fun setCustomArtwork(itemKey: String, artworkUri: String?) {
+        val existing = dao.findByKey(itemKey) ?: AppMetadataEntity(itemKey = itemKey)
+        dao.upsert(existing.copy(customArtworkUri = artworkUri))
+    }
+
     private fun AppMetadataEntity.toDomain(): AppMetadata = AppMetadata(
         itemKey = itemKey,
         isPinned = isPinned,
@@ -53,6 +58,7 @@ class RoomAppMetadataRepository(
         tabOverride = TabOverride.fromRaw(tabOverride),
         lastLaunchedAtMillis = lastLaunchedAtMillis,
         isHidden = isHidden,
+        customArtworkUri = customArtworkUri,
     )
 
     private companion object {

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,6 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.medhatk.vela.R
 import org.medhatk.vela.core.theme.VelaTheme
+import org.medhatk.vela.core.ui.velaPressScale
 import org.medhatk.vela.domain.MediaSection
 
 @Composable
@@ -144,18 +146,27 @@ internal fun SectionChip(
     onClick: () -> Unit,
 ) {
     val theme = VelaTheme.spec
-    val shape = RoundedCornerShape(16.dp)
-    Text(
-        text = label,
-        color = if (selected) theme.ink.pillInk else theme.ink.textSecondary,
-        style = VelaTheme.typography.label,
+    val shape = RoundedCornerShape(20.dp)
+    val interaction = androidx.compose.runtime.remember {
+        androidx.compose.foundation.interaction.MutableInteractionSource()
+    }
+    Box(
         modifier = Modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 44.dp)
+            .velaPressScale(interaction)
             .clip(shape)
             .background(if (selected) theme.ink.pillFill else theme.surface.panel)
             .border(1.dp, if (selected) theme.ink.selectionEdge else theme.surface.border, shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
-    )
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = if (selected) theme.ink.pillInk else theme.ink.textSecondary,
+            style = VelaTheme.typography.label,
+        )
+    }
 }
 
 @Composable

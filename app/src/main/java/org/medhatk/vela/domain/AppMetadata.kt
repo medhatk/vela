@@ -20,6 +20,7 @@ data class AppMetadata(
     val tabOverride: TabOverride = TabOverride.AUTO,
     val lastLaunchedAtMillis: Long = 0L,
     val isHidden: Boolean = false,
+    val customArtworkUri: String? = null,
 )
 
 interface AppMetadataRepository {
@@ -29,4 +30,5 @@ interface AppMetadataRepository {
     suspend fun updatePinOrders(orderedKeys: List<String>)
     suspend fun setTabOverride(itemKey: String, override: TabOverride)
     suspend fun recordLaunch(itemKey: String, timestampMillis: Long)
+    suspend fun setCustomArtwork(itemKey: String, artworkUri: String?)
 }

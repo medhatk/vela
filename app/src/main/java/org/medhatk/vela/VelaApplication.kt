@@ -87,7 +87,11 @@ class VelaApplication : Application() {
         systemControlRepository = SystemControlRepository(this)
         settingsRepository = DataStoreSettingsRepository(this)
         database = Room.databaseBuilder(this, VelaDatabase::class.java, "vela.db")
-            .addMigrations(VelaDatabase.MIGRATION_1_2, VelaDatabase.MIGRATION_2_3)
+            .addMigrations(
+                VelaDatabase.MIGRATION_1_2,
+                VelaDatabase.MIGRATION_2_3,
+                VelaDatabase.MIGRATION_3_4,
+            )
             .build()
         metadataRepository = RoomAppMetadataRepository(database.appMetadataDao())
         categoryRepository = RoomCategoryRepository(database.categoryDao())

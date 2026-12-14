@@ -222,6 +222,10 @@ internal object HomeStateAssembler {
         if ((tab == VelaTab.GAMES || tab == VelaTab.APPS) && HomeCatalogBuilder.canMoveCard(card, showAllGamesOnHome)) {
             add(ItemOptionAction.START_MOVE)
         }
+        add(ItemOptionAction.CHANGE_CARD_IMAGE)
+        if (card.metadata.customArtworkUri != null) {
+            add(ItemOptionAction.RESET_CARD_IMAGE)
+        }
         add(ItemOptionAction.ADD_TO_CATEGORY)
         if (tab == VelaTab.LIBRARY) {
             add(ItemOptionAction.TOGGLE_LIBRARY_SORT)

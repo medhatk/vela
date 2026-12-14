@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import org.medhatk.vela.R
 import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.domain.Category
+import org.medhatk.vela.ui.media.TransportButton
 
 @Composable
 internal fun CategoryPickerSheet(
@@ -55,19 +56,27 @@ internal fun CategoryPickerSheet(
         Column(
             modifier = Modifier
                 .padding(20.dp)
-                .widthIn(min = 280.dp, max = 420.dp)
+                .widthIn(min = 320.dp, max = 480.dp)
+                .fillMaxWidth()
                 .clip(shape)
                 .background(theme.surface.panelDeep.copy(alpha = 0.97f))
                 .border(1.dp, theme.surface.borderHighlight, shape)
                 .clickable(enabled = false) {}
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = stringResource(R.string.categories_title),
-                color = theme.ink.textPrimary,
-                style = VelaTheme.typography.titleLarge,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.categories_title),
+                    color = theme.ink.textPrimary,
+                    style = VelaTheme.typography.titleLarge,
+                )
+                TransportButton(label = stringResource(R.string.media_close), onClick = callbacks.onDismiss)
+            }
             CategoryPickerList(state = state, callbacks = callbacks)
             Spacer(modifier = Modifier.height(2.dp))
             InlineNameEditor(

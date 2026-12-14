@@ -31,6 +31,8 @@
     <string name="option_pin">Vastmaken</string>
     <string name="option_unpin">Losmaken</string>
     <string name="option_move">Verplaatsen</string>
+    <string name="option_change_card_image">Kaartafbeelding wijzigen</string>
+    <string name="option_reset_card_image">Kaartafbeelding herstellen</string>
     <string name="option_add_to_category">Aan categorie toevoegen</string>
     <string name="option_sort_by_name">Sorteren op naam</string>
     <string name="option_sort_by_recent">Sorteren op recent</string>

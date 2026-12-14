@@ -31,6 +31,8 @@
     <string name="option_pin">Fijar al inicio</string>
     <string name="option_unpin">Desfijar</string>
     <string name="option_move">Mover</string>
+    <string name="option_change_card_image">Cambiar imagen de tarjeta</string>
+    <string name="option_reset_card_image">Restablecer imagen</string>
     <string name="option_add_to_category">Añadir a categoría</string>
     <string name="option_sort_by_name">Ordenar por nombre</string>
     <string name="option_sort_by_recent">Ordenar por recientes</string>

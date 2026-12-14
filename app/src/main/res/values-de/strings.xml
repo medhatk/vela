@@ -31,6 +31,8 @@
     <string name="option_pin">Anheften</string>
     <string name="option_unpin">Lösen</string>
     <string name="option_move">Verschieben</string>
+    <string name="option_change_card_image">Kartenbild ändern</string>
+    <string name="option_reset_card_image">Kartenbild zurücksetzen</string>
     <string name="option_add_to_category">Zu Kategorie hinzufügen</string>
     <string name="option_sort_by_name">Nach Name sortieren</string>
     <string name="option_sort_by_recent">Nach zuletzt hinzugefügt</string>

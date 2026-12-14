@@ -199,6 +199,7 @@ private fun StandbyClockCluster(
                 fontSize = 64.sp,
                 lineHeight = 70.sp,
                 fontWeight = FontWeight.SemiBold,
+                fontFeatureSettings = "tnum",
             ),
         )
         Spacer(modifier = Modifier.height(6.dp))

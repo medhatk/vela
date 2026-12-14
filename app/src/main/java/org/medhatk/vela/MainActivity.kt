@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity() {
     private val stickRepeater = RepeatDirectionController()
     private var lastMotionTimeMs: Long = 0L
     private var pendingBgCategoryId: String? = null
+    private var pendingArtworkItemKey: String? = null
     private var pendingLauncherWallpaper = false
     private val controlSnapshotState = mutableStateOf(SystemControlSnapshot())
     private val startupVisibleState = mutableStateOf(true)
@@ -81,8 +82,10 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
         val categoryId = pendingBgCategoryId
+        val artworkItemKey = pendingArtworkItemKey
         val forLauncherWallpaper = pendingLauncherWallpaper
         pendingBgCategoryId = null
+        pendingArtworkItemKey = null
         pendingLauncherWallpaper = false
         if (uri != null) {
             runCatching {
@@ -92,6 +95,8 @@ class MainActivity : ComponentActivity() {
                 categoryId != null -> homeViewModel.onCategoryIntent(
                     CategoryIntent.SetBackground(categoryId, uri.toString()),
                 )
+
+                artworkItemKey != null -> homeViewModel.setCustomArtwork(artworkItemKey, uri.toString())
 
                 forLauncherWallpaper -> mediaHubViewModel.onIntent(
                     org.medhatk.vela.ui.media.MediaHubIntent.SetLauncherWallpaper(uri.toString()),
@@ -272,12 +277,21 @@ class MainActivity : ComponentActivity() {
         when (event) {
             is HomeExternalEvent.PickCategoryBackground -> {
                 pendingBgCategoryId = event.categoryId
+                pendingArtworkItemKey = null
+                pendingLauncherWallpaper = false
+                runCatching { imageDocumentPicker.launch(arrayOf("image/*")) }
+            }
+
+            is HomeExternalEvent.PickAppArtwork -> {
+                pendingBgCategoryId = null
+                pendingArtworkItemKey = event.itemKey
                 pendingLauncherWallpaper = false
                 runCatching { imageDocumentPicker.launch(arrayOf("image/*")) }
             }
 
             HomeExternalEvent.PickLauncherWallpaper -> {
                 pendingBgCategoryId = null
+                pendingArtworkItemKey = null
                 pendingLauncherWallpaper = true
                 runCatching { imageDocumentPicker.launch(arrayOf("image/*")) }
             }

@@ -38,6 +38,7 @@ sealed interface HomeExternalEvent {
     data class OpenAppInfo(val packageName: String) : HomeExternalEvent
     data class RequestUninstall(val packageName: String) : HomeExternalEvent
     data class PickCategoryBackground(val categoryId: String) : HomeExternalEvent
+    data class PickAppArtwork(val itemKey: String) : HomeExternalEvent
     data object PickLauncherWallpaper : HomeExternalEvent
     data class ApplyLanguage(val languageTag: String) : HomeExternalEvent
     data object OpenAccessibilitySettings : HomeExternalEvent
@@ -237,6 +238,10 @@ class HomeViewModel(
         interaction.update { it.copy(isOptionsOpen = false) }
         when (option) {
             ItemOptionAction.START_MOVE -> interaction.update { it.copy(isMoveMode = true) }
+            ItemOptionAction.CHANGE_CARD_IMAGE -> _externalEvents.tryEmit(
+                HomeExternalEvent.PickAppArtwork(card.item.key),
+            )
+
             ItemOptionAction.ADD_TO_CATEGORY -> interaction.update { it.copy(assignTargetItemKey = card.item.key) }
             ItemOptionAction.TOGGLE_LIBRARY_SORT -> onCategoryIntent(CategoryIntent.ToggleLibrarySort)
             ItemOptionAction.APP_INFO -> _externalEvents.tryEmit(HomeExternalEvent.OpenAppInfo(card.item.packageName))
@@ -247,6 +252,12 @@ class HomeViewModel(
             else -> viewModelScope.launch {
                 applyPersistedOption(option, sheet, metadataRepository, settingsRepository)
             }
+        }
+    }
+
+    fun setCustomArtwork(itemKey: String, artworkUri: String?) {
+        viewModelScope.launch {
+            metadataRepository.setCustomArtwork(itemKey, artworkUri)
         }
     }
 
@@ -378,6 +389,7 @@ private suspend fun applyPersistedOption(
     val card = sheet.card
     when (option) {
         ItemOptionAction.TOGGLE_PIN -> metadataRepository.setPinned(card.item.key, !card.metadata.isPinned)
+        ItemOptionAction.RESET_CARD_IMAGE -> metadataRepository.setCustomArtwork(card.item.key, null)
         ItemOptionAction.TOGGLE_GAME_OVERRIDE -> {
             val target = if (card.isGameEffective) TabOverride.APPS else TabOverride.GAMES
             metadataRepository.setTabOverride(card.item.key, target)

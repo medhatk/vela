@@ -22,6 +22,7 @@ data class AppMetadataEntity(
     val tabOverride: Int = 0,
     val lastLaunchedAtMillis: Long = 0L,
     val isHidden: Boolean = false,
+    val customArtworkUri: String? = null,
 )
 
 @Entity(tableName = "categories")
@@ -128,7 +129,7 @@ interface VideoProgressDao {
         CategoryMembershipEntity::class,
         VideoProgressEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class VelaDatabase : RoomDatabase() {
@@ -180,6 +181,12 @@ abstract class VelaDatabase : RoomDatabase() {
                     )
                     """.trimIndent(),
                 )
+            }
+        }
+
+        val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `app_metadata` ADD COLUMN `customArtworkUri` TEXT")
             }
         }
     }

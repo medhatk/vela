@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +45,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.medhatk.vela.R
 import org.medhatk.vela.core.theme.VelaTheme
+import org.medhatk.vela.core.ui.velaPressScale
 import org.medhatk.vela.domain.AudioAlbum
 import org.medhatk.vela.domain.AudioTrack
 import org.medhatk.vela.domain.MediaHelpers
@@ -388,18 +391,27 @@ internal fun TransportButton(
     onClick: () -> Unit,
 ) {
     val theme = VelaTheme.spec
-    val shape = RoundedCornerShape(8.dp)
-    Text(
-        text = label,
-        color = if (active) theme.ink.pillInk else theme.ink.textPrimary,
-        style = VelaTheme.typography.label,
+    val shape = RoundedCornerShape(14.dp)
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Box(
         modifier = Modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 44.dp)
+            .velaPressScale(interaction)
             .clip(shape)
             .background(if (active) theme.ink.pillFill else theme.surface.panel)
             .border(1.dp, if (active) theme.ink.selectionEdge else theme.surface.border, shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 11.dp, vertical = 6.dp),
-    )
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = if (active) theme.ink.pillInk else theme.ink.textPrimary,
+            style = VelaTheme.typography.label,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 @Composable

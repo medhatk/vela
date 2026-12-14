@@ -31,6 +31,8 @@
     <string name="option_pin">Épingler</string>
     <string name="option_unpin">Désépingler</string>
     <string name="option_move">Déplacer</string>
+    <string name="option_change_card_image">Changer l’image de la carte</string>
+    <string name="option_reset_card_image">Réinitialiser l’image</string>
     <string name="option_add_to_category">Ajouter à une catégorie</string>
     <string name="option_sort_by_name">Trier par nom</string>
     <string name="option_sort_by_recent">Trier par ajout récent</string>

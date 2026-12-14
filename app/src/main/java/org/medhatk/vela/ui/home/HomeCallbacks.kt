@@ -29,6 +29,7 @@ data class HomeExtraOverlaysState(
 
 data class HomeCallbacks(
     val loadIcon: (LaunchItem) -> ImageBitmap?,
+    val loadCardArtwork: (String) -> ImageBitmap? = { null },
     val loadAccent: (LaunchItem) -> Color?,
     val loadBackgroundBitmap: (String) -> ImageBitmap?,
     val onSelectTab: (VelaTab) -> Unit,
@@ -45,6 +46,9 @@ data class HomeCallbacks(
     val onToggleLibrarySort: () -> Unit,
     val onOpenSearch: () -> Unit,
     val onOpenControlCenter: () -> Unit,
+    val onOpenSettings: () -> Unit = {},
+    val onMoveLeft: () -> Unit = {},
+    val onMoveRight: () -> Unit = {},
     val categoryPicker: CategoryPickerCallbacks,
     val onToggleAssignCategory: (String) -> Unit,
     val onCreateAndAssignCategory: (String) -> Unit,

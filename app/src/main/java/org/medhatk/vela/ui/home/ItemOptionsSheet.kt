@@ -3,19 +3,24 @@ package org.medhatk.vela.ui.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,14 +30,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.medhatk.vela.R
 import org.medhatk.vela.core.theme.VelaTheme
-import org.medhatk.vela.core.ui.VelaActionGlyph
-import org.medhatk.vela.core.ui.VelaActionHint
+import org.medhatk.vela.core.ui.velaPressScale
 import org.medhatk.vela.domain.HomeRowCard
 import org.medhatk.vela.domain.LibrarySortMode
+import org.medhatk.vela.ui.media.TransportButton
 
 enum class ItemOptionAction {
     TOGGLE_PIN,
     START_MOVE,
+    CHANGE_CARD_IMAGE,
+    RESET_CARD_IMAGE,
     ADD_TO_CATEGORY,
     TOGGLE_LIBRARY_SORT,
     TOGGLE_GAME_OVERRIDE,
@@ -56,33 +63,43 @@ internal fun ItemOptionsSheet(
     onDismiss: () -> Unit,
 ) {
     val theme = VelaTheme.spec
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(20.dp)
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.50f))
+            .background(Color.Black.copy(alpha = 0.56f))
             .clickable(onClick = onDismiss),
-        contentAlignment = Alignment.BottomStart,
+        contentAlignment = Alignment.Center,
     ) {
         Column(
             modifier = Modifier
-                .padding(start = 18.dp, bottom = 58.dp, end = 18.dp)
-                .widthIn(min = 240.dp, max = 320.dp)
+                .padding(24.dp)
+                .widthIn(min = 300.dp, max = 420.dp)
+                .fillMaxWidth()
                 .clip(shape)
-                .background(theme.surface.panelDeep.copy(alpha = 0.96f))
+                .background(theme.surface.panelDeep.copy(alpha = 0.97f))
                 .border(1.dp, theme.surface.borderHighlight, shape)
                 .clickable(enabled = false) {}
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = state.card.item.label,
-                color = theme.ink.textSecondary,
-                style = VelaTheme.typography.label,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = state.card.item.label,
+                    color = theme.ink.textPrimary,
+                    style = VelaTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(end = 12.dp),
+                )
+                TransportButton(label = stringResource(R.string.media_close), onClick = onDismiss)
+            }
             Spacer(modifier = Modifier.height(2.dp))
             state.options.forEachIndexed { index, option ->
                 val focused = index == state.selectedOptionIndex
@@ -91,17 +108,6 @@ internal fun ItemOptionsSheet(
                     focused = focused,
                     isDestructive = option == ItemOptionAction.UNINSTALL,
                     onClick = { onSelectOption(option) },
-                )
-            }
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                VelaActionHint(
-                    glyph = VelaActionGlyph.CONFIRM,
-                    label = stringResource(R.string.options_select),
-                )
-                VelaActionHint(
-                    glyph = VelaActionGlyph.BACK,
-                    label = stringResource(R.string.options_back),
                 )
             }
         }
@@ -116,29 +122,37 @@ private fun OptionRow(
     onClick: () -> Unit,
 ) {
     val theme = VelaTheme.spec
-    val rowShape = RoundedCornerShape(9.dp)
-    val bg = if (focused) theme.ink.selectionFill else Color.Transparent
+    val rowShape = RoundedCornerShape(12.dp)
+    val interaction = remember { MutableInteractionSource() }
+    val bg = if (focused) theme.ink.selectionFill else theme.surface.panel.copy(alpha = 0.65f)
     val fg = when {
         isDestructive -> theme.ink.danger
         focused -> theme.ink.selectionInk
         else -> theme.ink.textPrimary
     }
 
-    Text(
-        text = label,
-        color = fg,
-        style = VelaTheme.typography.titleMedium,
+    Box(
         modifier = Modifier
             .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
+            .velaPressScale(interaction)
             .clip(rowShape)
             .background(bg)
-            .then(
-                if (focused) Modifier.border(1.dp, theme.ink.selectionEdge, rowShape)
-                else Modifier,
+            .border(
+                width = 1.dp,
+                color = if (focused) theme.ink.selectionEdge else theme.surface.border,
+                shape = rowShape,
             )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
-    )
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(
+            text = label,
+            color = fg,
+            style = VelaTheme.typography.titleMedium,
+        )
+    }
 }
 
 @Composable
@@ -174,6 +188,8 @@ private fun dynamicOptionLabelRes(
 
 private val STATIC_OPTION_LABELS: Map<ItemOptionAction, Int> = mapOf(
     ItemOptionAction.START_MOVE to R.string.option_move,
+    ItemOptionAction.CHANGE_CARD_IMAGE to R.string.option_change_card_image,
+    ItemOptionAction.RESET_CARD_IMAGE to R.string.option_reset_card_image,
     ItemOptionAction.ADD_TO_CATEGORY to R.string.option_add_to_category,
     ItemOptionAction.APP_INFO to R.string.option_app_info,
     ItemOptionAction.UNINSTALL to R.string.option_uninstall,

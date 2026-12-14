@@ -347,6 +347,44 @@ class HomeViewModelTest {
         eventJob.cancel()
     }
 
+    @Test
+    fun customCardArtwork_pickSaveAndResetFlowWorks() = runTest {
+        val repo = FakeAppRepository()
+        val meta = FakeMetadataRepository()
+        val game = sampleItem("com.game.nova", "Nova", isGame = true)
+        repo.emitApps(listOf(game))
+        val vm = createViewModel(repo, meta = meta)
+        val collectJob = launch { vm.uiState.collect {} }
+        val events = mutableListOf<HomeExternalEvent>()
+        val eventJob = launch { vm.externalEvents.collect { events.add(it) } }
+        advanceUntilIdle()
+
+        vm.onAction(VelaAction.Options)
+        advanceUntilIdle()
+        val initialOptions = vm.uiState.value.optionsSheet?.options.orEmpty()
+        assertTrue(ItemOptionAction.CHANGE_CARD_IMAGE in initialOptions)
+        assertFalse(ItemOptionAction.RESET_CARD_IMAGE in initialOptions)
+
+        vm.executeOption(ItemOptionAction.CHANGE_CARD_IMAGE)
+        advanceUntilIdle()
+        assertEquals(HomeExternalEvent.PickAppArtwork(game.key), events.lastOrNull())
+
+        vm.setCustomArtwork(game.key, "content://media/external/images/42")
+        advanceUntilIdle()
+        assertEquals("content://media/external/images/42", meta.current()[game.key]?.customArtworkUri)
+
+        vm.onAction(VelaAction.Options)
+        advanceUntilIdle()
+        assertTrue(ItemOptionAction.RESET_CARD_IMAGE in vm.uiState.value.optionsSheet?.options.orEmpty())
+
+        vm.executeOption(ItemOptionAction.RESET_CARD_IMAGE)
+        advanceUntilIdle()
+        assertEquals(null, meta.current()[game.key]?.customArtworkUri)
+
+        collectJob.cancel()
+        eventJob.cancel()
+    }
+
     private fun createViewModel(
         repo: FakeAppRepository,
         meta: FakeMetadataRepository = FakeMetadataRepository(),
@@ -431,6 +469,13 @@ class HomeViewModelTest {
             state.update { map ->
                 val cur = map[itemKey] ?: AppMetadata(itemKey)
                 map + (itemKey to cur.copy(lastLaunchedAtMillis = timestampMillis))
+            }
+        }
+
+        override suspend fun setCustomArtwork(itemKey: String, artworkUri: String?) {
+            state.update { map ->
+                val cur = map[itemKey] ?: AppMetadata(itemKey)
+                map + (itemKey to cur.copy(customArtworkUri = artworkUri))
             }
         }
     }

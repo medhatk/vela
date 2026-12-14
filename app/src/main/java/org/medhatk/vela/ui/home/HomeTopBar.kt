@@ -12,19 +12,26 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,9 +54,14 @@ import org.medhatk.vela.R
 import org.medhatk.vela.core.input.VelaTab
 import org.medhatk.vela.core.theme.VelaMotionTokens
 import org.medhatk.vela.core.theme.VelaTheme
+import org.medhatk.vela.core.ui.VelaActionGlyph
+import org.medhatk.vela.core.ui.VelaIconPillButton
+import org.medhatk.vela.core.ui.velaPressScale
 import org.medhatk.vela.data.SystemStatusSnapshot
 import org.medhatk.vela.domain.BatteryDisplayMode
 import org.medhatk.vela.domain.NowPlayingState
+
+private val WIDE_TOPBAR_BREAKPOINT = 640.dp
 
 @Suppress("LongParameterList")
 @Composable
@@ -62,74 +74,97 @@ internal fun HomeTopBar(
     onSelectTab: (VelaTab) -> Unit,
     onClickNowPlaying: () -> Unit,
     onOpenControlCenter: () -> Unit,
+    onOpenSearch: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+    ) {
+        val isWide = maxWidth >= WIDE_TOPBAR_BREAKPOINT
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            TopBarTabsStrip(
+                activeTab = activeTab,
+                activeCategoryName = activeCategoryName,
+                isWide = isWide,
+                onSelectTab = onSelectTab,
+                modifier = Modifier.weight(1f),
+            )
+            if (activeTab != VelaTab.MEDIA && nowPlaying.currentTrack != null) {
+                NowPlayingTopPill(nowPlaying.currentTrack.title, nowPlaying.isPlaying, isWide, onClickNowPlaying)
+            }
+            VelaIconPillButton(VelaActionGlyph.SEARCH, stringResource(R.string.home_hint_search), onOpenSearch)
+            if (isWide) {
+                VelaIconPillButton(VelaActionGlyph.SETTINGS, stringResource(R.string.settings_title), onOpenSettings)
+            }
+            ControlCenterTopButton(onClick = onOpenControlCenter)
+            SystemStatusCluster(status = status, batteryMode = batteryMode, onClick = onOpenControlCenter)
+        }
+    }
+}
+
+@Composable
+private fun TopBarTabsStrip(
+    activeTab: VelaTab,
+    activeCategoryName: String?,
+    isWide: Boolean,
+    onSelectTab: (VelaTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier = modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            VelaTab.entries.forEach { tab ->
-                val isSelected = tab == activeTab
-                val categorySuffix = if (isSelected && (tab == VelaTab.GAMES || tab == VelaTab.LIBRARY)) {
-                    activeCategoryName
-                } else {
-                    null
-                }
-                TopBarTabPill(
-                    tab = tab,
-                    categorySuffix = categorySuffix,
-                    selected = isSelected,
-                    onClick = { onSelectTab(tab) },
-                )
+        VelaTab.entries.forEach { tab ->
+            val isSelected = tab == activeTab
+            val suffix = if (isSelected && (tab == VelaTab.GAMES || tab == VelaTab.LIBRARY)) {
+                activeCategoryName
+            } else {
+                null
             }
+            TopBarTabPill(tab, suffix, isSelected, alwaysShowLabel = isWide, onClick = { onSelectTab(tab) })
         }
-        Spacer(modifier = Modifier.weight(1f))
-        if (activeTab != VelaTab.MEDIA && nowPlaying.currentTrack != null) {
-            NowPlayingTopPill(
-                title = nowPlaying.currentTrack.title,
-                isPlaying = nowPlaying.isPlaying,
-                onClick = onClickNowPlaying,
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-        }
-        ControlCenterTopButton(onClick = onOpenControlCenter)
-        Spacer(modifier = Modifier.width(8.dp))
-        SystemStatusCluster(status = status, batteryMode = batteryMode)
     }
 }
 
 @Composable
 private fun ControlCenterTopButton(onClick: () -> Unit) {
     val theme = VelaTheme.spec
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(16.dp)
     val strokeColor = theme.ink.textPrimary
     val cd = stringResource(R.string.control_center_cd)
-    Canvas(
+    val interaction = remember { MutableInteractionSource() }
+    Box(
         modifier = Modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 46.dp)
+            .velaPressScale(interaction)
             .semantics {
                 contentDescription = cd
                 role = Role.Button
             }
             .clip(shape)
-            .background(theme.surface.panel)
+            .background(theme.surface.panel.copy(alpha = 0.90f))
             .border(1.dp, theme.surface.border, shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 7.dp)
-            .size(width = 16.dp, height = 14.dp),
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 13.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        val w = size.width
-        val h = size.height
-        val stroke = 1.6.dp.toPx()
-        drawLine(strokeColor, Offset(0f, h * 0.25f), Offset(w, h * 0.25f), strokeWidth = stroke)
-        drawCircle(strokeColor, radius = 2.2.dp.toPx(), center = Offset(w * 0.32f, h * 0.25f))
-        drawLine(strokeColor, Offset(0f, h * 0.75f), Offset(w, h * 0.75f), strokeWidth = stroke)
-        drawCircle(strokeColor, radius = 2.2.dp.toPx(), center = Offset(w * 0.70f, h * 0.75f))
+        Canvas(modifier = Modifier.size(width = 20.dp, height = 16.dp)) {
+            val w = size.width
+            val h = size.height
+            val stroke = 1.8.dp.toPx()
+            drawLine(strokeColor, Offset(0f, h * 0.25f), Offset(w, h * 0.25f), strokeWidth = stroke)
+            drawCircle(strokeColor, radius = 2.6.dp.toPx(), center = Offset(w * 0.32f, h * 0.25f))
+            drawLine(strokeColor, Offset(0f, h * 0.75f), Offset(w, h * 0.75f), strokeWidth = stroke)
+            drawCircle(strokeColor, radius = 2.6.dp.toPx(), center = Offset(w * 0.70f, h * 0.75f))
+        }
     }
 }
 
@@ -137,31 +172,35 @@ private fun ControlCenterTopButton(onClick: () -> Unit) {
 private fun NowPlayingTopPill(
     title: String,
     isPlaying: Boolean,
+    isWide: Boolean,
     onClick: () -> Unit,
 ) {
     val theme = VelaTheme.spec
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(18.dp)
+    val interaction = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
-            .widthIn(max = 160.dp)
+            .defaultMinSize(minHeight = 44.dp)
+            .widthIn(max = if (isWide) 220.dp else 150.dp)
+            .velaPressScale(interaction)
             .clip(shape)
-            .background(theme.surface.panel)
+            .background(theme.surface.panel.copy(alpha = 0.90f))
             .border(1.dp, theme.surface.borderHighlight, shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 5.dp),
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        androidx.compose.foundation.layout.Box(
+        Box(
             modifier = Modifier
-                .size(6.dp)
+                .size(8.dp)
                 .clip(CircleShape)
                 .background(if (isPlaying) theme.ink.ok else theme.ink.textSecondary),
         )
         Text(
             text = title,
             color = theme.ink.textPrimary,
-            style = VelaTheme.typography.badge,
+            style = VelaTheme.typography.label,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -173,26 +212,30 @@ private fun TopBarTabPill(
     tab: VelaTab,
     categorySuffix: String?,
     selected: Boolean,
+    alwaysShowLabel: Boolean,
     onClick: () -> Unit,
 ) {
     val theme = VelaTheme.spec
     val duration = VelaMotionTokens.durationMillis(VelaMotionTokens.TAB_SWITCH_DURATION_MS, VelaTheme.reduceMotion)
     val bg by animateColorAsState(
-        targetValue = if (selected) theme.ink.pillFill else Color.Transparent,
-        animationSpec = tween(durationMillis = duration),
+        targetValue = if (selected) theme.ink.pillFill else theme.surface.panel.copy(alpha = 0.55f),
+        animationSpec = tween(durationMillis = duration, easing = VelaMotionTokens.EaseOut),
         label = "tabBg",
     )
     val fg by animateColorAsState(
-        targetValue = if (selected) theme.ink.pillInk else theme.ink.textSecondary,
-        animationSpec = tween(durationMillis = duration),
+        targetValue = if (selected) theme.ink.pillInk else theme.ink.textPrimary,
+        animationSpec = tween(durationMillis = duration, easing = VelaMotionTokens.EaseOut),
         label = "tabFg",
     )
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(22.dp)
     val baseLabel = tabLabel(tab)
     val displayText = if (categorySuffix != null) "$baseLabel · $categorySuffix" else baseLabel
+    val interaction = remember { MutableInteractionSource() }
 
     Row(
         modifier = Modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 46.dp)
+            .velaPressScale(interaction)
             .semantics(mergeDescendants = true) {
                 contentDescription = displayText
                 this.selected = selected
@@ -200,19 +243,20 @@ private fun TopBarTabPill(
             }
             .clip(shape)
             .background(bg)
-            .then(
-                if (selected) Modifier.border(1.dp, theme.ink.selectionEdge.copy(alpha = 0.7f), shape)
-                else Modifier,
+            .border(
+                width = 1.dp,
+                color = if (selected) theme.ink.selectionEdge.copy(alpha = 0.85f) else theme.surface.border,
+                shape = shape,
             )
-            .clickable(onClick = onClick)
-            .padding(horizontal = if (selected) 12.dp else 9.dp, vertical = 7.dp),
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = if (selected || alwaysShowLabel) 16.dp else 13.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Canvas(modifier = Modifier.size(16.dp)) {
+        Canvas(modifier = Modifier.size(18.dp)) {
             drawTopBarTabIcon(tab, fg)
         }
-        AnimatedVisibility(visible = selected) {
+        AnimatedVisibility(visible = selected || alwaysShowLabel) {
             Text(
                 text = displayText,
                 color = fg,
@@ -228,9 +272,18 @@ private fun TopBarTabPill(
 private fun SystemStatusCluster(
     status: SystemStatusSnapshot,
     batteryMode: BatteryDisplayMode,
+    onClick: () -> Unit,
 ) {
     val theme = VelaTheme.spec
+    val shape = RoundedCornerShape(16.dp)
+    val interaction = remember { MutableInteractionSource() }
     Row(
+        modifier = Modifier
+            .defaultMinSize(minHeight = 46.dp)
+            .velaPressScale(interaction)
+            .clip(shape)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -238,7 +291,7 @@ private fun SystemStatusCluster(
             Text(
                 text = "${status.batteryPercent}%",
                 color = theme.ink.textSecondary,
-                style = VelaTheme.typography.label,
+                style = VelaTheme.typography.label.copy(fontFeatureSettings = "tnum"),
             )
         }
         BatteryIndicator(percent = status.batteryPercent, charging = status.isCharging)
@@ -247,7 +300,7 @@ private fun SystemStatusCluster(
             Text(
                 text = status.clockText,
                 color = theme.ink.textPrimary,
-                style = VelaTheme.typography.titleMedium,
+                style = VelaTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
             )
         }
     }

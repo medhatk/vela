@@ -5,8 +5,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -49,8 +50,7 @@ import org.medhatk.vela.core.input.VelaTab
 import org.medhatk.vela.core.theme.VelaMotionTokens
 import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.core.ui.VelaActionGlyph
-import org.medhatk.vela.core.ui.VelaActionHint
-import org.medhatk.vela.core.ui.VelaKeyCap
+import org.medhatk.vela.core.ui.VelaTouchPill
 import org.medhatk.vela.data.SystemControlSnapshot
 import org.medhatk.vela.domain.HomeRowCard
 import org.medhatk.vela.ui.library.LibraryScreen
@@ -236,6 +236,8 @@ private fun SwipeableTopBar(
         onSelectTab = callbacks.onSelectTab,
         onClickNowPlaying = callbacks.onClickNowPlaying,
         onOpenControlCenter = callbacks.onOpenControlCenter,
+        onOpenSearch = callbacks.onOpenSearch,
+        onOpenSettings = callbacks.onOpenSettings,
         modifier = Modifier.pointerInput(currentTab) {
             detectDragGestures(
                 onDragStart = {
@@ -334,90 +336,65 @@ private fun HomeFooter(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(theme.surface.footerBackground)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            HomeFooterLeft(uiState = uiState, selectedCard = selectedCard, callbacks = callbacks)
-            HomeFooterRight(uiState = uiState, selectedCard = selectedCard, callbacks = callbacks)
+            HomeFooterActions(uiState = uiState, selectedCard = selectedCard, callbacks = callbacks)
         }
     }
 }
 
 @Composable
-private fun HomeFooterLeft(
+private fun HomeFooterActions(
     uiState: HomeUiState,
     selectedCard: HomeRowCard?,
     callbacks: HomeCallbacks,
 ) {
     val tab = uiState.focusState.tab
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (uiState.isMoveMode) {
-            VelaActionHint(
+    if (uiState.isMoveMode) {
+        VelaTouchPill(label = "◀", onClick = callbacks.onMoveLeft)
+        VelaTouchPill(label = "▶", onClick = callbacks.onMoveRight)
+        VelaTouchPill(
+            label = stringResource(R.string.home_hint_done),
+            glyph = VelaActionGlyph.CONFIRM,
+            primary = true,
+            onClick = callbacks.onExitMoveMode,
+        )
+    } else {
+        if (selectedCard != null && tab != VelaTab.MEDIA) {
+            VelaTouchPill(
+                label = stringResource(R.string.home_hint_launch),
                 glyph = VelaActionGlyph.CONFIRM,
-                label = stringResource(R.string.home_hint_done),
-                modifier = Modifier.clickable(onClick = callbacks.onExitMoveMode),
+                primary = true,
+                onClick = { callbacks.onActivateCard(selectedCard) },
             )
-        } else if (selectedCard is HomeRowCard.AppCard) {
-            VelaActionHint(
-                glyph = VelaActionGlyph.OPTIONS,
+        }
+        if (selectedCard is HomeRowCard.AppCard && tab != VelaTab.MEDIA) {
+            VelaTouchPill(
                 label = stringResource(R.string.home_hint_options),
-                modifier = Modifier.clickable(onClick = callbacks.onOpenOptions),
+                glyph = VelaActionGlyph.OPTIONS,
+                onClick = callbacks.onOpenOptions,
             )
         }
         if (tab == VelaTab.GAMES || tab == VelaTab.LIBRARY) {
-            VelaActionHint(
-                glyph = VelaActionGlyph.CATEGORIES,
+            VelaTouchPill(
                 label = stringResource(R.string.home_hint_categories),
-                modifier = Modifier.clickable(onClick = callbacks.onOpenCategories),
+                glyph = VelaActionGlyph.CATEGORIES,
+                onClick = callbacks.onOpenCategories,
             )
         }
-        VelaActionHint(
-            glyph = VelaActionGlyph.SEARCH,
-            label = stringResource(R.string.home_hint_search),
-            modifier = Modifier.clickable(onClick = callbacks.onOpenSearch),
-        )
-        VelaActionHint(
-            glyph = VelaActionGlyph.SETTINGS,
+        VelaTouchPill(
             label = stringResource(R.string.home_hint_themes),
-            modifier = Modifier.clickable(onClick = callbacks.onToggleThemeStrip),
+            glyph = VelaActionGlyph.VELA_MARK,
+            onClick = callbacks.onToggleThemeStrip,
         )
-    }
-}
-
-@Composable
-private fun HomeFooterRight(
-    uiState: HomeUiState,
-    selectedCard: HomeRowCard?,
-    callbacks: HomeCallbacks,
-) {
-    val theme = VelaTheme.spec
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (selectedCard != null && !uiState.isMoveMode) {
-            VelaActionHint(
-                glyph = VelaActionGlyph.CONFIRM,
-                label = stringResource(R.string.home_hint_launch),
-                modifier = Modifier.clickable { callbacks.onActivateCard(selectedCard) },
-            )
-        }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            VelaKeyCap(label = "L")
-            VelaKeyCap(label = "R")
-            Text(
-                text = stringResource(R.string.home_hint_tabs),
-                color = theme.ink.textSecondary,
-                style = VelaTheme.typography.label,
-            )
-        }
+        VelaTouchPill(
+            label = stringResource(R.string.settings_title),
+            glyph = VelaActionGlyph.SETTINGS,
+            onClick = callbacks.onOpenSettings,
+        )
     }
 }
 

@@ -2,6 +2,8 @@ package org.medhatk.vela.ui.home
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -11,6 +13,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,7 +24,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
@@ -34,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,6 +44,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -58,6 +63,8 @@ import org.medhatk.vela.core.theme.VelaMotionTokens
 import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.core.ui.VelaActionGlyph
 import org.medhatk.vela.core.ui.VelaGlyphBadge
+import org.medhatk.vela.core.ui.VelaTouchPill
+import org.medhatk.vela.core.ui.velaPressScale
 import org.medhatk.vela.domain.HomeRowCard
 import org.medhatk.vela.domain.LaunchItem
 
@@ -68,28 +75,37 @@ private data class HeroViewportMetrics(
     val smallH: Dp,
     val topPadding: Dp,
     val detailsGap: Dp,
+    val horizontalPad: Dp,
+    val cardGap: Dp,
 )
 
-private fun computeHeroMetrics(maxWidth: Dp, maxHeight: Dp): HeroViewportMetrics {
-    val isLandscape = maxWidth > maxHeight
-    val heroW = if (isLandscape) {
-        (maxWidth * 0.30f).coerceIn(176.dp, 280.dp)
-    } else {
-        (maxWidth * 0.64f).coerceIn(210.dp, 280.dp)
+private fun computeHeroMetrics(maxWidth: Dp, maxHeight: Dp): HeroViewportMetrics = when {
+    maxWidth >= 840.dp -> {
+        val heroW = (maxWidth * 0.30f).coerceIn(240.dp, 340.dp)
+        val smallW = (maxWidth * 0.19f).coerceIn(156.dp, 216.dp)
+        HeroViewportMetrics(
+            heroW = heroW,
+            heroH = heroW / CARD_ASPECT,
+            smallW = smallW,
+            smallH = smallW / CARD_ASPECT,
+            topPadding = (maxHeight * 0.08f).coerceIn(20.dp, 56.dp),
+            detailsGap = 24.dp,
+            horizontalPad = 28.dp,
+            cardGap = 16.dp,
+        )
     }
-    val smallW = if (isLandscape) {
-        (maxWidth * 0.19f).coerceIn(112.dp, 178.dp)
-    } else {
-        (maxWidth * 0.42f).coerceIn(136.dp, 180.dp)
+
+    maxWidth > maxHeight -> {
+        val heroW = (maxWidth * 0.30f).coerceIn(184.dp, 280.dp)
+        val smallW = (maxWidth * 0.19f).coerceIn(120.dp, 184.dp)
+        HeroViewportMetrics(heroW, heroW / CARD_ASPECT, smallW, smallW / CARD_ASPECT, 14.dp, 18.dp, 20.dp, 12.dp)
     }
-    return HeroViewportMetrics(
-        heroW = heroW,
-        heroH = heroW / CARD_ASPECT,
-        smallW = smallW,
-        smallH = smallW / CARD_ASPECT,
-        topPadding = if (isLandscape) 12.dp else 28.dp,
-        detailsGap = if (isLandscape) 18.dp else 24.dp,
-    )
+
+    else -> {
+        val heroW = (maxWidth * 0.68f).coerceIn(220.dp, 300.dp)
+        val smallW = (maxWidth * 0.44f).coerceIn(144.dp, 192.dp)
+        HeroViewportMetrics(heroW, heroW / CARD_ASPECT, smallW, smallW / CARD_ASPECT, 28.dp, 22.dp, 20.dp, 12.dp)
+    }
 }
 
 @Composable
@@ -111,7 +127,6 @@ internal fun HeroCardRow(
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val metrics = computeHeroMetrics(maxWidth, maxHeight)
-        val dur = VelaMotionTokens.durationMillis(VelaMotionTokens.TAB_SWITCH_DURATION_MS, reduceMotion)
 
         Column(
             modifier = Modifier
@@ -123,9 +138,9 @@ internal fun HeroCardRow(
                 state = listState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(metrics.heroH + 20.dp),
-                contentPadding = PaddingValues(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    .height(metrics.heroH + 24.dp),
+                contentPadding = PaddingValues(horizontal = metrics.horizontalPad),
+                horizontalArrangement = Arrangement.spacedBy(metrics.cardGap),
                 verticalAlignment = Alignment.Top,
             ) {
                 itemsIndexed(items = cards, key = { _, card -> card.cardKey }) { index, card ->
@@ -134,7 +149,7 @@ internal fun HeroCardRow(
                         selected = index == selectedIndex,
                         isMoveMode = isMoveMode,
                         metrics = metrics,
-                        dur = dur,
+                        reduceMotion = reduceMotion,
                         callbacks = callbacks,
                         index = index,
                     )
@@ -143,7 +158,12 @@ internal fun HeroCardRow(
 
             Spacer(modifier = Modifier.height(metrics.detailsGap))
             cards.getOrNull(selectedIndex)?.let { selected ->
-                SelectedCardDetails(card = selected, isMoveMode = isMoveMode)
+                SelectedCardDetails(
+                    card = selected,
+                    isMoveMode = isMoveMode,
+                    horizontalPad = metrics.horizontalPad,
+                    callbacks = callbacks,
+                )
             }
         }
     }
@@ -153,7 +173,7 @@ private data class HeroCardLayout(
     val width: Dp,
     val height: Dp,
     val focused: Boolean,
-    val lifted: Dp,
+    val liftDp: Float,
 )
 
 @Suppress("LongParameterList")
@@ -163,18 +183,21 @@ private fun AnimatedHeroTileItem(
     selected: Boolean,
     isMoveMode: Boolean,
     metrics: HeroViewportMetrics,
-    dur: Int,
+    reduceMotion: Boolean,
     callbacks: HomeCallbacks,
     index: Int,
 ) {
-    val cardW by animateDpAsState(if (selected) metrics.heroW else metrics.smallW, tween(dur), label = "cardW")
-    val cardH by animateDpAsState(if (selected) metrics.heroH else metrics.smallH, tween(dur), label = "cardH")
-    val liftY by animateDpAsState(if (selected && isMoveMode) (-8).dp else 0.dp, tween(dur), label = "liftY")
+    val dpSpec = if (reduceMotion) snap() else VelaMotionTokens.dpSpring()
+    val liftSpec = if (reduceMotion) snap() else VelaMotionTokens.fluidSpring<Float>(stiffness = 520f)
+    val cardW by animateDpAsState(if (selected) metrics.heroW else metrics.smallW, dpSpec, label = "cardW")
+    val cardH by animateDpAsState(if (selected) metrics.heroH else metrics.smallH, dpSpec, label = "cardH")
+    val liftDp by animateFloatAsState(if (selected && isMoveMode) -10f else 0f, liftSpec, label = "liftY")
 
     HeroCardTile(
         card = card,
-        layout = HeroCardLayout(cardW, cardH, selected, liftY),
+        layout = HeroCardLayout(cardW, cardH, selected, liftDp),
         loadIcon = callbacks.loadIcon,
+        loadCardArtwork = callbacks.loadCardArtwork,
         onTap = { if (selected) callbacks.onActivateCard(card) else callbacks.onSelectIndex(index) },
         onLongPress = {
             callbacks.onSelectIndex(index)
@@ -184,16 +207,19 @@ private fun AnimatedHeroTileItem(
 }
 
 @OptIn(ExperimentalFoundationApi::class)
+@Suppress("LongParameterList")
 @Composable
 private fun HeroCardTile(
     card: HomeRowCard,
     layout: HeroCardLayout,
     loadIcon: (LaunchItem) -> ImageBitmap?,
+    loadCardArtwork: (String) -> ImageBitmap?,
     onTap: () -> Unit,
     onLongPress: () -> Unit,
 ) {
     val theme = VelaTheme.spec
-    val shape = RoundedCornerShape(if (layout.focused) 14.dp else 10.dp)
+    val shape = RoundedCornerShape(if (layout.focused) 16.dp else 12.dp)
+    val interaction = remember { MutableInteractionSource() }
     val ringBorder = if (layout.focused) {
         Modifier.border(2.dp, theme.ink.selectionEdge, shape)
     } else {
@@ -207,21 +233,27 @@ private fun HeroCardTile(
 
     Box(
         modifier = Modifier
+            .velaPressScale(interaction)
+            .graphicsLayer { translationY = layout.liftDp * density }
             .semantics(mergeDescendants = true) {
                 contentDescription = cardCd
                 selected = layout.focused
                 role = Role.Button
             }
-            .offset(y = layout.lifted)
             .size(width = layout.width, height = layout.height)
             .shadow(elevation = if (layout.focused) 12.dp else 4.dp, shape = shape, clip = false)
             .clip(shape)
             .background(Brush.linearGradient(listOf(theme.surface.cardPlaceholder, theme.surface.panelDeep)))
             .then(ringBorder)
-            .combinedClickable(onClick = onTap, onLongClick = onLongPress),
+            .combinedClickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = onTap,
+                onLongClick = onLongPress,
+            ),
     ) {
         when (card) {
-            is HomeRowCard.AppCard -> AppCardArtwork(card, layout.focused, loadIcon)
+            is HomeRowCard.AppCard -> AppCardArtwork(card, layout.focused, loadIcon, loadCardArtwork)
             is HomeRowCard.LibraryShortcutCard -> LibraryCardArtwork(card.totalCount, layout.focused)
         }
     }
@@ -232,39 +264,36 @@ private fun AppCardArtwork(
     card: HomeRowCard.AppCard,
     focused: Boolean,
     loadIcon: (LaunchItem) -> ImageBitmap?,
+    loadCardArtwork: (String) -> ImageBitmap?,
 ) {
     val theme = VelaTheme.spec
+    val customUri = card.metadata.customArtworkUri
+    val customBitmap by produceState<ImageBitmap?>(initialValue = null, key1 = customUri) {
+        value = customUri?.let { uri -> withContext(Dispatchers.IO) { loadCardArtwork(uri) } }
+    }
     val iconBitmap by produceState<ImageBitmap?>(initialValue = null, key1 = card.item.key) {
         value = withContext(Dispatchers.IO) { loadIcon(card.item) }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.radialGradient(
-                        listOf(theme.ink.accent.copy(alpha = if (focused) 0.24f else 0.10f), Color.Transparent),
+        if (customBitmap != null) {
+            Image(
+                bitmap = customBitmap!!,
+                contentDescription = stringResource(R.string.home_app_icon_cd, card.item.label),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, Color.Black.copy(alpha = if (focused) 0.18f else 0.34f)),
+                        ),
                     ),
-                ),
-        )
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            val iconSize = if (focused) 64.dp else 42.dp
-            if (iconBitmap != null) {
-                Image(
-                    bitmap = iconBitmap!!,
-                    contentDescription = stringResource(R.string.home_app_icon_cd, card.item.label),
-                    modifier = Modifier
-                        .size(iconSize)
-                        .clip(RoundedCornerShape(if (focused) 14.dp else 10.dp)),
-                )
-            } else {
-                Text(
-                    text = card.item.label.firstOrNull()?.uppercaseChar()?.toString().orEmpty(),
-                    color = theme.ink.textPrimary,
-                    style = VelaTheme.typography.headline,
-                )
-            }
+            )
+        } else {
+            DefaultAppCardIcon(label = card.item.label, focused = focused, iconBitmap = iconBitmap)
         }
         if (card.metadata.isPinned) {
             Box(
@@ -278,6 +307,38 @@ private fun AppCardArtwork(
             ) {
                 Text(text = "•", color = theme.ink.accent, style = VelaTheme.typography.titleMedium)
             }
+        }
+    }
+}
+
+@Composable
+private fun DefaultAppCardIcon(label: String, focused: Boolean, iconBitmap: ImageBitmap?) {
+    val theme = VelaTheme.spec
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.radialGradient(
+                    listOf(theme.ink.accent.copy(alpha = if (focused) 0.24f else 0.10f), Color.Transparent),
+                ),
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        val iconSize = if (focused) 64.dp else 42.dp
+        if (iconBitmap != null) {
+            Image(
+                bitmap = iconBitmap,
+                contentDescription = stringResource(R.string.home_app_icon_cd, label),
+                modifier = Modifier
+                    .size(iconSize)
+                    .clip(RoundedCornerShape(if (focused) 14.dp else 10.dp)),
+            )
+        } else {
+            Text(
+                text = label.firstOrNull()?.uppercaseChar()?.toString().orEmpty(),
+                color = theme.ink.textPrimary,
+                style = VelaTheme.typography.headline,
+            )
         }
     }
 }
@@ -312,29 +373,83 @@ private fun LibraryCardArtwork(totalCount: Int, focused: Boolean) {
 }
 
 @Composable
-private fun SelectedCardDetails(card: HomeRowCard, isMoveMode: Boolean) {
+private fun SelectedCardDetails(
+    card: HomeRowCard,
+    isMoveMode: Boolean,
+    horizontalPad: Dp,
+    callbacks: HomeCallbacks,
+) {
     val theme = VelaTheme.spec
     val dur = VelaMotionTokens.durationMillis(VelaMotionTokens.LABEL_REVEAL_DURATION_MS, VelaTheme.reduceMotion)
 
-    AnimatedContent(
-        targetState = card,
-        transitionSpec = { fadeIn(tween(dur)) togetherWith fadeOut(tween(dur)) },
-        label = "selectedTitle",
-        modifier = Modifier.padding(horizontal = 20.dp),
-    ) { current ->
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val title = when (current) {
-                is HomeRowCard.AppCard -> current.item.label
+    Column(
+        modifier = Modifier.padding(horizontal = horizontalPad),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        AnimatedContent(
+            targetState = card,
+            transitionSpec = {
+                fadeIn(tween(dur, easing = VelaMotionTokens.EaseOut)) togetherWith
+                    fadeOut(tween(dur, easing = VelaMotionTokens.EaseOut))
+            },
+            label = "selectedTitle",
+        ) { current ->
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val title = when (current) {
+                    is HomeRowCard.AppCard -> current.item.label
+                    is HomeRowCard.LibraryShortcutCard -> stringResource(R.string.tab_library)
+                }
+                Text(
+                    text = title,
+                    color = theme.ink.textPrimary,
+                    style = VelaTheme.typography.headline,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                SelectedCardBadges(card = current, isMoveMode = isMoveMode)
+            }
+        }
+        SelectedCardQuickActions(card = card, isMoveMode = isMoveMode, callbacks = callbacks)
+    }
+}
+
+@Composable
+private fun SelectedCardQuickActions(
+    card: HomeRowCard,
+    isMoveMode: Boolean,
+    callbacks: HomeCallbacks,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (isMoveMode) {
+            VelaTouchPill(label = "◀", onClick = callbacks.onMoveLeft)
+            VelaTouchPill(label = "▶", onClick = callbacks.onMoveRight)
+            VelaTouchPill(
+                label = stringResource(R.string.home_hint_done),
+                glyph = VelaActionGlyph.CONFIRM,
+                primary = true,
+                onClick = callbacks.onExitMoveMode,
+            )
+        } else {
+            val primaryLabel = when (card) {
+                is HomeRowCard.AppCard -> stringResource(R.string.home_hint_launch)
                 is HomeRowCard.LibraryShortcutCard -> stringResource(R.string.tab_library)
             }
-            Text(
-                text = title,
-                color = theme.ink.textPrimary,
-                style = VelaTheme.typography.headline,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+            VelaTouchPill(
+                label = primaryLabel,
+                glyph = VelaActionGlyph.CONFIRM,
+                primary = true,
+                onClick = { callbacks.onActivateCard(card) },
             )
-            SelectedCardBadges(card = current, isMoveMode = isMoveMode)
+            if (card is HomeRowCard.AppCard) {
+                VelaTouchPill(
+                    label = stringResource(R.string.home_hint_options),
+                    glyph = VelaActionGlyph.OPTIONS,
+                    onClick = callbacks.onOpenOptions,
+                )
+            }
         }
     }
 }

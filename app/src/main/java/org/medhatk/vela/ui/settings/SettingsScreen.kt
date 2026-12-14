@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,41 +44,52 @@ internal fun SettingsScreen(
     val theme = VelaTheme.spec
     var selectedPage by remember { mutableStateOf(SettingsPage.SYSTEM) }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(theme.backdrop.top.copy(alpha = 0.96f))
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+        contentAlignment = Alignment.TopCenter,
     ) {
-        SettingsHeaderRow(onDismiss = onDismiss)
-        Row(
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .fillMaxSize()
+                .widthIn(max = 840.dp)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            SettingsPage.entries.forEach { page ->
-                SectionChip(label = pageLabel(page), selected = page == selectedPage, onClick = { selectedPage = page })
+            SettingsHeaderRow(onDismiss = onDismiss)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                SettingsPage.entries.forEach { page ->
+                    SectionChip(
+                        label = pageLabel(page),
+                        selected = page == selectedPage,
+                        onClick = { selectedPage = page },
+                    )
+                }
             }
-        }
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(theme.surface.panelDeep.copy(alpha = 0.72f))
-                .border(1.dp, theme.surface.border, RoundedCornerShape(14.dp))
-                .verticalScroll(rememberScrollState())
-                .padding(14.dp),
-        ) {
-            when (selectedPage) {
-                SettingsPage.SYSTEM -> SystemSettingsPage(settings, extrasStatus, onIntent)
-                SettingsPage.LAUNCHER -> LauncherSettingsPage(settings, onIntent)
-                SettingsPage.THEME -> ThemeSettingsPage(settings, onIntent)
-                SettingsPage.LANGUAGE -> LanguageSettingsPage(settings, onIntent)
-                SettingsPage.ABOUT -> AboutSettingsPage()
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(theme.surface.panelDeep.copy(alpha = 0.72f))
+                    .border(1.dp, theme.surface.border, RoundedCornerShape(16.dp))
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+            ) {
+                when (selectedPage) {
+                    SettingsPage.SYSTEM -> SystemSettingsPage(settings, extrasStatus, onIntent)
+                    SettingsPage.LAUNCHER -> LauncherSettingsPage(settings, onIntent)
+                    SettingsPage.THEME -> ThemeSettingsPage(settings, onIntent)
+                    SettingsPage.LANGUAGE -> LanguageSettingsPage(settings, onIntent)
+                    SettingsPage.ABOUT -> AboutSettingsPage()
+                }
             }
         }
     }

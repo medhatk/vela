@@ -33,6 +33,8 @@
     <string name="option_pin">Закрепить</string>
     <string name="option_unpin">Открепить</string>
     <string name="option_move">Переместить</string>
+    <string name="option_change_card_image">Изменить изображение карточки</string>
+    <string name="option_reset_card_image">Сбросить изображение</string>
     <string name="option_add_to_category">В категорию</string>
     <string name="option_sort_by_name">По имени</string>
     <string name="option_sort_by_recent">По дате добавления</string>

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -42,6 +43,7 @@ import org.medhatk.vela.R
 import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.core.ui.VelaActionGlyph
 import org.medhatk.vela.core.ui.VelaGlyphBadge
+import org.medhatk.vela.core.ui.VelaIconPillButton
 import org.medhatk.vela.domain.LaunchItem
 
 data class SearchUiState(
@@ -77,43 +79,60 @@ internal fun SearchScreen(
         }
     }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(theme.backdrop.top.copy(alpha = 0.88f))
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .background(theme.backdrop.top.copy(alpha = 0.90f)),
+        contentAlignment = Alignment.TopCenter,
     ) {
-        SearchBarRow(
-            query = state.query,
-            resultCount = state.results.size,
-            focusRequester = focusRequester,
-            onQueryChange = callbacks.onQueryChange,
-            onClose = callbacks.onClose,
-        )
-        if (state.results.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(
-                    text = stringResource(R.string.search_no_results),
-                    color = theme.ink.textSecondary,
-                    style = VelaTheme.typography.titleMedium,
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 760.dp)
+                .padding(horizontal = 20.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            SearchBarRow(
+                query = state.query,
+                resultCount = state.results.size,
+                focusRequester = focusRequester,
+                onQueryChange = callbacks.onQueryChange,
+                onClose = callbacks.onClose,
+            )
+            SearchResultsList(state = state, listState = listState, callbacks = callbacks)
+        }
+    }
+}
+
+@Composable
+private fun SearchResultsList(
+    state: SearchUiState,
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    callbacks: SearchCallbacks,
+) {
+    val theme = VelaTheme.spec
+    if (state.results.isEmpty()) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(
+                text = stringResource(R.string.search_no_results),
+                color = theme.ink.textSecondary,
+                style = VelaTheme.typography.titleMedium,
+            )
+        }
+    } else {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            itemsIndexed(items = state.results, key = { _, item -> item.key }) { index, item ->
+                SearchResultRow(
+                    item = item,
+                    focused = index == state.selectedIndex,
+                    loadIcon = callbacks.loadIcon,
+                    onClick = { callbacks.onLaunch(item) },
                 )
-            }
-        } else {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                itemsIndexed(items = state.results, key = { _, item -> item.key }) { index, item ->
-                    SearchResultRow(
-                        item = item,
-                        focused = index == state.selectedIndex,
-                        loadIcon = callbacks.loadIcon,
-                        onClick = { callbacks.onLaunch(item) },
-                    )
-                }
             }
         }
     }
@@ -130,12 +149,12 @@ private fun SearchBarRow(
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        VelaGlyphBadge(
+        VelaIconPillButton(
             glyph = VelaActionGlyph.BACK,
-            size = 28.dp,
-            modifier = Modifier.clickable(onClick = onClose),
+            contentDesc = stringResource(R.string.media_close),
+            onClick = onClose,
         )
         SearchInputBox(
             query = query,

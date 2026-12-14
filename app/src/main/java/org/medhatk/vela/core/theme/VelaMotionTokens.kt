@@ -1,11 +1,27 @@
 package org.medhatk.vela.core.theme
 
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.unit.Dp
 import kotlin.math.exp
 
 /**
- * Motion constants and easing functions calibrated from docs/porting-notes.md Section 4.
+ * Motion constants and easing functions calibrated from docs/porting-notes.md Section 4
+ * and fluid touch/controller physics (interruptible critically-damped springs + strong ease-out).
  */
 object VelaMotionTokens {
+    val EaseOut = CubicBezierEasing(0.23f, 1f, 0.32f, 1f)
+    val EaseInOut = CubicBezierEasing(0.77f, 0f, 0.175f, 1f)
+    val EaseDrawer = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
+
+    fun <T> fluidSpring(stiffness: Float = 440f): SpringSpec<T> =
+        spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = stiffness)
+
+    fun dpSpring(stiffness: Float = 440f): SpringSpec<Dp> =
+        spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = stiffness)
+
     const val INTRO_DURATION_MS = 455
     const val TAB_SWITCH_DURATION_MS = 250
     const val LABEL_REVEAL_DURATION_MS = 200
