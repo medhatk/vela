@@ -1,0 +1,456 @@
+package org.medhatk.vela.core.theme
+
+import androidx.compose.ui.graphics.Color
+
+/**
+ * Registry of all 18 original trademark-free Vela themes derived from docs/porting-notes.md.
+ */
+object VelaThemeRegistry {
+
+    private val defaultDarkSurface = VelaSurfacePalette(
+        panel = Color(0xFF141B26),
+        panelAlt = Color(0xFF10151E),
+        panelDeep = Color(0xFF0A0D13),
+        border = Color(0xFF2C384A),
+        borderHighlight = Color(0xFF475B78),
+        cardPlaceholder = Color(0xFF282930),
+        footerBackground = Color(0xE20B0F16),
+    )
+
+    private val defaultOk = Color(0xFF4CE08A)
+    private val defaultWarn = Color(0xFFE0A84B)
+    private val defaultDanger = Color(0xFFFF5F55)
+
+    val all: List<VelaThemeSpec> = listOf(
+        velaDeep(),
+        spotTheme(
+            id = VelaThemeId.OBSIDIAN,
+            name = "Obsidian",
+            backdrop = VelaBackdropPalette(
+                top = Color(0xFF0E0E11),
+                bottom = Color(0xFF030305),
+                settingsTop = Color(0xFF1E1E22),
+                settingsBottom = Color(0xFF09090B),
+                glow = Color(0x3E969CAC),
+                haze = Color(0x205A6070),
+            ),
+            accent = Color(0xFFCED2DC),
+            card = Color(0xFF1E1E23),
+            artTintPercent = 10,
+        ),
+        carbonMatte(),
+        paperStone(),
+        slateEmerald(),
+        spotTheme(
+            id = VelaThemeId.CRIMSON_NEBULA,
+            name = "Crimson Nebula",
+            backdrop = VelaBackdropPalette(
+                top = Color(0xFF4A0A14),
+                bottom = Color(0xFF100307),
+                settingsTop = Color(0xFF601620),
+                settingsBottom = Color(0xFF1A070B),
+                glow = Color(0x48FF8080),
+                haze = Color(0x2AD23C48),
+            ),
+            accent = Color(0xFFEE4C58),
+            card = Color(0xFF3E161C),
+        ),
+        spotTheme(
+            id = VelaThemeId.BLOSSOM_PULSE,
+            name = "Blossom Pulse",
+            backdrop = VelaBackdropPalette(
+                top = Color(0xFF5A1842),
+                bottom = Color(0xFF140611),
+                settingsTop = Color(0xFF702854),
+                settingsBottom = Color(0xFF1E0A19),
+                glow = Color(0x4EFFACD6),
+                haze = Color(0x2AE86EAC),
+            ),
+            accent = Color(0xFFF688BE),
+            card = Color(0xFF461E38),
+        ),
+        spotTheme(
+            id = VelaThemeId.ASTRAL_BLUE,
+            name = "Astral Blue",
+            backdrop = VelaBackdropPalette(
+                top = Color(0xFF14346A),
+                bottom = Color(0xFF050D20),
+                settingsTop = Color(0xFF26467E),
+                settingsBottom = Color(0xFF09132A),
+                glow = Color(0x52ACD4FF),
+                haze = Color(0x2C5C98E8),
+            ),
+            accent = Color(0xFF74B0F8),
+            card = Color(0xFF203456),
+        ),
+        spotTheme(
+            id = VelaThemeId.ULTRAVIOLET,
+            name = "Ultraviolet",
+            backdrop = VelaBackdropPalette(
+                top = Color(0xFF341A62),
+                bottom = Color(0xFF0C061A),
+                settingsTop = Color(0xFF442872),
+                settingsBottom = Color(0xFF110923),
+                glow = Color(0x4ECCACFF),
+                haze = Color(0x2A8E64DE),
+            ),
+            accent = Color(0xFFB088F4),
+            card = Color(0xFF322450),
+        ),
+        spotTheme(
+            id = VelaThemeId.EMBER_FORGE,
+            name = "Ember Forge",
+            backdrop = VelaBackdropPalette(
+                top = Color(0xFF581C0C),
+                bottom = Color(0xFF140603),
+                settingsTop = Color(0xFF6A2A16),
+                settingsBottom = Color(0xFF1C0A06),
+                glow = Color(0x52FF9C60),
+                haze = Color(0x2CE85C2A),
+            ),
+            accent = Color(0xFFFC7440),
+            card = Color(0xFF462016),
+        ),
+        spotTheme(
+            id = VelaThemeId.COBALT_DEPTH,
+            name = "Cobalt Depth",
+            backdrop = VelaBackdropPalette(
+                top = Color(0xFF0E227A),
+                bottom = Color(0xFF030824),
+                settingsTop = Color(0xFF1E328E),
+                settingsBottom = Color(0xFF070D2E),
+                glow = Color(0x528EACFF),
+                haze = Color(0x2C3E68F2),
+            ),
+            accent = Color(0xFF5688FF),
+            card = Color(0xFF1C2860),
+        ),
+        spotTheme(
+            id = VelaThemeId.QUICKSILVER,
+            name = "Quicksilver",
+            backdrop = VelaBackdropPalette(
+                top = Color(0xFF4E525C),
+                bottom = Color(0xFF15171B),
+                settingsTop = Color(0xFF62666E),
+                settingsBottom = Color(0xFF1D1F23),
+                glow = Color(0x52ECF2FC),
+                haze = Color(0x2AACB6C6),
+            ),
+            accent = Color(0xFFD6DCE6),
+            card = Color(0xFF40444C),
+            artTintPercent = 10,
+        ),
+        spotTheme(
+            id = VelaThemeId.PRISM_INDIGO,
+            name = "Prism Indigo",
+            backdrop = VelaBackdropPalette(
+                top = Color(0xFF241E5E),
+                bottom = Color(0xFF08071A),
+                settingsTop = Color(0xFF322C6E),
+                settingsBottom = Color(0xFF0C0B22),
+                glow = Color(0x4E9C90FF),
+                haze = Color(0x2A705CE8),
+                sheen = Color(0x2C5AD2E4),
+            ),
+            accent = Color(0xFF8A7EFC),
+            card = Color(0xFF282650),
+        ),
+        spotTheme(
+            id = VelaThemeId.PRISM_TEAL,
+            name = "Prism Teal",
+            backdrop = VelaBackdropPalette(
+                top = Color(0xFF08464C),
+                bottom = Color(0xFF021113),
+                settingsTop = Color(0xFF16565C),
+                settingsBottom = Color(0xFF051719),
+                glow = Color(0x4E92F4E8),
+                haze = Color(0x2A2AB6AC),
+                sheen = Color(0x287E7EFF),
+            ),
+            accent = Color(0xFF42D6CC),
+            card = Color(0xFF143C3E),
+        ),
+        spotTheme(
+            id = VelaThemeId.PRISM_PEARL,
+            name = "Prism Pearl",
+            backdrop = VelaBackdropPalette(
+                top = Color(0xFF48444E),
+                bottom = Color(0xFF131117),
+                settingsTop = Color(0xFF5E5A64),
+                settingsBottom = Color(0xFF1B191F),
+                glow = Color(0x56FFF2F8),
+                haze = Color(0x2ACCC0E0),
+                sheen = Color(0x2CACDEFF),
+            ),
+            accent = Color(0xFFEEE4F2),
+            card = Color(0xFF403C46),
+            artTintPercent = 10,
+        ),
+        animatedTheme(
+            id = VelaThemeId.MONOLITH_DRIFT,
+            name = "Monolith Drift",
+            style = VelaBackdropStyle.MONOLITH_ORBS,
+            backdrop = VelaBackdropPalette(
+                top = Color(0xFF060A1C),
+                bottom = Color(0xFF000004),
+                settingsTop = Color(0xFF0E142E),
+                settingsBottom = Color(0xFF020208),
+                glow = Color(0x3A3C6EFF),
+                haze = Color(0x282850D2),
+            ),
+            accent = Color(0xFF6092FF),
+            card = Color(0xFF121830),
+        ),
+        animatedTheme(
+            id = VelaThemeId.SILK_RIBBON,
+            name = "Silk Ribbon",
+            style = VelaBackdropStyle.SILK_RIBBONS,
+            backdrop = VelaBackdropPalette(
+                top = Color(0xFF1A2A56),
+                bottom = Color(0xFF050918),
+                settingsTop = Color(0xFF243664),
+                settingsBottom = Color(0xFF080D20),
+                glow = Color(0x32BED2FF),
+                haze = Color(0x227896DC),
+            ),
+            accent = Color(0xFF9CC2FF),
+            card = Color(0xFF1E2842),
+        ),
+        animatedTheme(
+            id = VelaThemeId.STARLIGHT_DRIFT,
+            name = "Starlight Drift",
+            style = VelaBackdropStyle.STARLIGHT_PARTICLES,
+            backdrop = VelaBackdropPalette(
+                top = Color(0xFF063286),
+                bottom = Color(0xFF020D30),
+                settingsTop = Color(0xFF123E90),
+                settingsBottom = Color(0xFF04123A),
+                glow = Color(0x467CB8FF),
+                haze = Color(0x2A3C8CFF),
+            ),
+            accent = Color(0xFF4C9CFF),
+            card = Color(0xFF142E60),
+        ),
+    )
+
+    private val byIdMap: Map<VelaThemeId, VelaThemeSpec> = all.associateBy { it.id }
+    private val byCodeMap: Map<String, VelaThemeSpec> = all.associateBy { it.id.code }
+
+    fun byId(id: VelaThemeId): VelaThemeSpec = byIdMap.getValue(id)
+
+    fun byCode(code: String): VelaThemeSpec = byCodeMap[code.trim()] ?: byId(VelaThemeId.VELA_DEEP)
+
+    private fun velaDeep(): VelaThemeSpec = VelaThemeSpec(
+        id = VelaThemeId.VELA_DEEP,
+        displayName = "Vela Deep",
+        backdropStyle = VelaBackdropStyle.CALM_WAVES,
+        backdrop = VelaBackdropPalette(
+            top = Color(0xFF090D13),
+            bottom = Color(0xFF0C0C10),
+            settingsTop = Color(0xFF302E32),
+            settingsBottom = Color(0xFF16171D),
+            glow = Color(0x5FD7C8BE),
+            haze = Color(0x2D8291A0),
+        ),
+        surface = defaultDarkSurface,
+        ink = VelaInkPalette(
+            textPrimary = Color(0xFFF2F2F6),
+            textSecondary = Color(0xFFA5A8B2),
+            textMuted = Color(0xFF7B8294),
+            textInverse = Color(0xFF121216),
+            selectionFill = Color(0xFF255496),
+            selectionInk = Color(0xFFFFFFFF),
+            selectionEdge = Color(0xFFEEEEF2),
+            accent = Color(0xFF56C2FF),
+            pillFill = Color(0xFF255496),
+            pillInk = Color(0xFFFFFFFF),
+            ok = defaultOk,
+            warn = defaultWarn,
+            danger = defaultDanger,
+        ),
+        artTintPercent = 20,
+    )
+
+    private fun carbonMatte(): VelaThemeSpec = VelaThemeSpec(
+        id = VelaThemeId.CARBON_MATTE,
+        displayName = "Carbon Matte",
+        backdropStyle = VelaBackdropStyle.MATTE_FLAT,
+        backdrop = VelaBackdropPalette(
+            top = Color(0xFF18181A),
+            bottom = Color(0xFF121214),
+            settingsTop = Color(0xFF1B1B1E),
+            settingsBottom = Color(0xFF131316),
+            glow = Color.Transparent,
+            haze = Color.Transparent,
+        ),
+        surface = VelaSurfacePalette(
+            panel = Color(0xFF212124),
+            panelAlt = Color(0xFF1B1B1E),
+            panelDeep = Color(0xFF151517),
+            border = Color(0xFF333338),
+            borderHighlight = Color(0xFF48484F),
+            cardPlaceholder = Color(0xFF212124),
+            footerBackground = Color(0xF2212124),
+        ),
+        ink = VelaInkPalette(
+            textPrimary = Color(0xFFEAEAEF),
+            textSecondary = Color(0xFF9A9AA3),
+            textMuted = Color(0xFF686870),
+            textInverse = Color(0xFFEAEAEF),
+            selectionFill = Color(0xFF29292E),
+            selectionInk = Color(0xFFF2F2F6),
+            selectionEdge = Color(0xFFD4D4DC),
+            accent = Color(0xFFD4D4DC),
+            pillFill = Color(0xFFD4D4DC),
+            pillInk = Color(0xFF141416),
+            ok = Color(0xFF3AA86B),
+            warn = Color(0xFFD99B38),
+            danger = Color(0xFFDF5454),
+        ),
+        isDark = true,
+        noGlow = true,
+        artTintPercent = 0,
+    )
+
+    private fun paperStone(): VelaThemeSpec = VelaThemeSpec(
+        id = VelaThemeId.PAPER_STONE,
+        displayName = "Paper Stone",
+        backdropStyle = VelaBackdropStyle.MATTE_FLAT,
+        backdrop = VelaBackdropPalette(
+            top = Color(0xFFC7C6C0),
+            bottom = Color(0xFFBDBCB6),
+            settingsTop = Color(0xFFC7C6C0),
+            settingsBottom = Color(0xFFBDBCB6),
+            glow = Color(0x28DEDDD7),
+            haze = Color(0x1CA9A8A2),
+        ),
+        surface = VelaSurfacePalette(
+            panel = Color(0xFFD2D1CB),
+            panelAlt = Color(0xFFBDBCB6),
+            panelDeep = Color(0xFFA9A8A2),
+            border = Color(0xFFA4A39D),
+            borderHighlight = Color(0xFFE7E5DF),
+            cardPlaceholder = Color(0xFFBDBCB6),
+            footerBackground = Color(0xF2D2D1CB),
+        ),
+        ink = VelaInkPalette(
+            textPrimary = Color(0xFF292929),
+            textSecondary = Color(0xFF55544F),
+            textMuted = Color(0xFF74736D),
+            textInverse = Color(0xFFF1F0EA),
+            selectionFill = Color(0xFFDEDDD7),
+            selectionInk = Color(0xFF292929),
+            selectionEdge = Color(0xFF292929),
+            accent = Color(0xFF383838),
+            pillFill = Color(0xFF292929),
+            pillInk = Color(0xFFF1F0EA),
+            ok = Color(0xFF4F8060),
+            warn = Color(0xFFA77A35),
+            danger = Color(0xFFB54A45),
+        ),
+        isDark = false,
+        noGlow = true,
+        artTintPercent = 0,
+    )
+
+    private fun slateEmerald(): VelaThemeSpec = VelaThemeSpec(
+        id = VelaThemeId.SLATE_EMERALD,
+        displayName = "Slate Emerald",
+        backdropStyle = VelaBackdropStyle.SPOTLIGHT,
+        backdrop = VelaBackdropPalette(
+            top = Color(0xFF212121),
+            bottom = Color(0xFF1B1B1D),
+            settingsTop = Color(0xFF212121),
+            settingsBottom = Color(0xFF242427),
+            glow = Color(0x2436373B),
+            haze = Color(0x1418A696),
+        ),
+        surface = VelaSurfacePalette(
+            panel = Color(0xFF2B2B2E),
+            panelAlt = Color(0xFF242427),
+            panelDeep = Color(0xFF1B1B1D),
+            border = Color(0xFF43444A),
+            borderHighlight = Color(0xFF5B5C63),
+            cardPlaceholder = Color(0xFF2B2B2E),
+            footerBackground = Color(0xF22B2B2E),
+        ),
+        ink = VelaInkPalette(
+            textPrimary = Color(0xFFECECE8),
+            textSecondary = Color(0xFFA4A5A1),
+            textMuted = Color(0xFF767774),
+            textInverse = Color(0xFFECECE8),
+            selectionFill = Color(0xFF34383B),
+            selectionInk = Color(0xFFF4F4F0),
+            selectionEdge = Color(0xFF18A696),
+            accent = Color(0xFF18A696),
+            pillFill = Color(0xFF159485),
+            pillInk = Color(0xFFF4F4F0),
+            ok = Color(0xFF52B87A),
+            warn = Color(0xFFE0A84B),
+            danger = Color(0xFFE0625C),
+        ),
+        isDark = true,
+        noGlow = false,
+        artTintPercent = 0,
+    )
+
+    private fun spotTheme(
+        id: VelaThemeId,
+        name: String,
+        backdrop: VelaBackdropPalette,
+        accent: Color,
+        card: Color,
+        artTintPercent: Int = 8,
+    ): VelaThemeSpec = VelaThemeSpec(
+        id = id,
+        displayName = name,
+        backdropStyle = VelaBackdropStyle.SPOTLIGHT,
+        backdrop = backdrop,
+        surface = defaultDarkSurface.copy(
+            panel = card.copy(alpha = 0.88f),
+            cardPlaceholder = card,
+            border = accent.copy(alpha = 0.42f),
+            borderHighlight = accent.copy(alpha = 0.72f),
+        ),
+        ink = darkAccentInk(accent),
+        artTintPercent = artTintPercent,
+    )
+
+    private fun animatedTheme(
+        id: VelaThemeId,
+        name: String,
+        style: VelaBackdropStyle,
+        backdrop: VelaBackdropPalette,
+        accent: Color,
+        card: Color,
+    ): VelaThemeSpec = VelaThemeSpec(
+        id = id,
+        displayName = name,
+        backdropStyle = style,
+        backdrop = backdrop,
+        surface = defaultDarkSurface.copy(
+            panel = card.copy(alpha = 0.88f),
+            cardPlaceholder = card,
+            border = accent.copy(alpha = 0.42f),
+            borderHighlight = accent.copy(alpha = 0.72f),
+        ),
+        ink = darkAccentInk(accent),
+        artTintPercent = 0,
+    )
+
+    private fun darkAccentInk(accent: Color): VelaInkPalette = VelaInkPalette(
+        textPrimary = Color(0xFFF2F2F6),
+        textSecondary = Color(0xFFA5A8B2),
+        textMuted = Color(0xFF7B8294),
+        textInverse = Color(0xFF121216),
+        selectionFill = accent.copy(alpha = 0.28f),
+        selectionInk = Color(0xFFFFFFFF),
+        selectionEdge = accent,
+        accent = accent,
+        pillFill = accent,
+        pillInk = Color(0xFF121216),
+        ok = defaultOk,
+        warn = defaultWarn,
+        danger = defaultDanger,
+    )
+}
