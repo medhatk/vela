@@ -1,0 +1,26 @@
+# Vela
+
+**Vela** is a free, open-source Android launcher built in Kotlin and Jetpack Compose, recreating the fluid console-style navigation, visual polish, and media-centric feel of [PSP5 REMAKE](https://github.com/medhatk/PSP5-REMAKE) in a clean Android-native rewrite.
+
+## Principles
+
+- **Free & open source:** Licensed under **GPL-3.0-or-later** with FOSS-only dependencies (F-Droid compatible).
+- **Private by design:** Zero trackers, zero ads, zero analytics, and no internet permission.
+- **Native Android:** Uses `LauncherApps` (not `QUERY_ALL_PACKAGES`), supports work profiles, edge-to-edge rendering, touch + gamepad/keyboard navigation, and `minSdk 26` (Android 8.0+).
+
+## Current Status
+
+- **Phase 0 (Recon & Porting Notes):** Complete — see [`docs/porting-notes.md`](docs/porting-notes.md).
+- **Phase 1 (Project Skeleton & Launcher Basics):** Complete — Gradle 9.3.1 / AGP 9.1.1 skeleton, `HOME` launcher manifest, `LauncherApps`-backed `AppRepository`, initial app list screen, Detekt, Android Lint, unit tests, and GitHub Actions CI.
+
+## Building
+
+Requires JDK 17+ (tested on JDK 25 via Android Studio JBR) and Android SDK Platform 37 (`build-tools;36.0.0`).
+
+```sh
+./gradlew detekt testDebugUnitTest lintDebug assembleDebug
+```
+
+## License & Credits
+
+GNU General Public License v3.0 or later — see [`LICENSE`](LICENSE) and [`NOTICE.md`](NOTICE.md).

@@ -1,0 +1,31 @@
+style:
+  MaxLineLength:
+    maxLineLength: 120
+  MagicNumber:
+    active: false
+  UnusedPrivateClass:
+    active: true
+  UnusedPrivateFunction:
+    active: true
+  UnusedPrivateProperty:
+    active: true
+  WildcardImport:
+    active: true
+
+complexity:
+  LongMethod:
+    allowedLines: 60
+  LongParameterList:
+    allowedFunctionParameters: 5
+    allowedConstructorParameters: 7
+    ignoreDefaultParameters: true
+    ignoreDataClasses: true
+  CyclomaticComplexMethod:
+    allowedComplexity: 10
+  NestedBlockDepth:
+    allowedDepth: 5
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated:
+      - 'Composable'
