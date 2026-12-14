@@ -256,7 +256,7 @@ internal fun AboutSettingsPage() {
             style = VelaTheme.typography.label,
         )
         Text(
-            text = "https://github.com/medhatk/PSP5-REMAKE",
+            text = "https://github.com/medhatk/vela",
             color = theme.ink.accent,
             style = VelaTheme.typography.label,
         )

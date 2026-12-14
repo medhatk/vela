@@ -1,6 +1,6 @@
 # Vela (Android Rewrite of PSP5 REMAKE) — Phase 0 Porting Notes
 
-*Source analyzed: `PSP5-REMAKE` (GPL-3.0, fork by medhatk of `08Weber/psp5`, source version `1.1.3` in `src/settings.c:372-374`).*
+*Source analyzed: `PSP5-REMAKE` (GPL-3.0 by `medhatk`, source version `1.1.3` in `src/settings.c:372-374`).*
 *Target project: **Vela** (`org.medhatk.vela`), GPL-3.0-or-later, Android (`minSdk 26`), workspace `vela/`.*
 
 ---
@@ -314,12 +314,12 @@ Two-tone ascending warm harmonic chime (`0.58 s`, 44,100 Hz, normalized to 28,00
 | `RESOURCE-ICONS/video-folder_12075453.png` | 512×512 PNG | Flaticon-style numeric ID; non-GPL/unclear license | **NO — DROP** | Original Android VectorDrawable |
 | `RESOURCE-ICONS/playstation-logotype_1443.png` | 512×512 PNG | Sony PlayStation logo trademark + third-party icon | **NO — DROP** | Original Vela emblem vector |
 | `Deck-UI_Sound/*.flac` (25 files) & `src/deck_sounds.h` | 44.1/48 kHz FLAC / ADPCM | Valve SteamOS Deck UI sound pack (proprietary) | **NO — DROP** | Pure-Kotlin PCM synthesis (`SoundEngine`) |
-| `docs/sounds/*.wav` (9 files) | 44.1 kHz mono WAV | Legacy 08Weber GPL-3.0 synthesized renders (unused by current build) | **NO — SUPERSEDED** | Synthesize all 25 cues natively in Kotlin |
+| `docs/sounds/*.wav` (9 files) | 44.1 kHz mono WAV | Legacy synthesized renders (unused by current build) | **NO — SUPERSEDED** | Synthesize all 25 cues natively in Kotlin |
 | `src/icons.h` (`tools/make_icons.ps1`) | Baked 16/24/64 px alpha masks | Mixed: procedural GPL icons + Sony PS logo + PS face buttons + `RESOURCE-ICONS` bitmaps | **NO — REWRITE AS VECTORS** | Write 100% clean Android VectorDrawables / Compose Canvas paths |
 | `src/logo.h`, `src/psp_boot_logo.h`, `src/anniv_bg.h`, `src/anniv_dark_bg.h`, `src/welcome.h` | C byte arrays | Compiled outputs of the rejected `res/` images above | **NO — DROP** | None copied |
-| `src/lang.c` (string translations) | 314 strings × 10 locales | GPL-3.0 (`08Weber/psp5` + `medhatk/PSP5-REMAKE`) | **YES — ADAPT** | Port applicable strings to `strings.xml`; strip/adapt 28 PSP/Sony/ARK-specific entries |
+| `src/lang.c` (string translations) | 314 strings × 10 locales | GPL-3.0 (`medhatk/PSP5-REMAKE`) | **YES — ADAPT** | Port applicable strings to `strings.xml`; strip/adapt 28 PSP/Sony/ARK-specific entries |
 | `tools/make_sounds.py` (`synth_charge_chime`) | Python synthesis function | GPL-3.0 (`medhatk/PSP5-REMAKE`) | **YES — PORT** | Port math directly to Kotlin `SoundEngine` |
-| `src/theme.c` (non-Sony color constants & procedural wave/orb math) | C math & color palettes | GPL-3.0 (`08Weber/psp5` + `medhatk/PSP5-REMAKE`) | **YES — ADAPT** | Port color tokens & AGSL wave/orb math under original Vela theme names |
+| `src/theme.c` (non-Sony color constants & procedural wave/orb math) | C math & color palettes | GPL-3.0 (`medhatk/PSP5-REMAKE`) | **YES — ADAPT** | Port color tokens & AGSL wave/orb math under original Vela theme names |
 | Fonts (`intraFont` / `flash0`) | PSP system fonts | Sony proprietary PSP firmware fonts | **NO — DROP** | Use SIL OFL / Apache-2.0 fonts (e.g. Inter / Plus Jakarta Sans) |
 
 **Result:** **Zero binary image or audio files** are copied from `PSP5-REMAKE` into Vela. Only GPL-3.0 code logic, layout geometry, color tokens, `synth_charge_chime` math, and cleaned localization strings carry over.

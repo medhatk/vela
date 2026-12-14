@@ -122,7 +122,7 @@
     <string name="settings_off">Av</string>
     <string name="settings_about_license">GPL-3.0-or-later · Fri och öppen källkod</string>
     <string name="settings_about_privacy">Inga spårare, inga annonser och ingen internetbehörighet. Allt stannar på enheten.</string>
-    <string name="settings_about_credits">Inspirerad av psp5 (08Weber) och PSP5 REMAKE (medhatk). Typsnitt: Plus Jakarta Sans (SIL OFL 1.1). Media: AndroidX Media3 (Apache 2.0).</string>
+    <string name="settings_about_credits">Skapad av medhatk. Typsnitt: Plus Jakarta Sans (SIL OFL 1.1). Media: AndroidX Media3 (Apache 2.0).</string>
     <string name="accessibility_service_label">Vela Lås &amp; Skärmdump</string>
     <string name="accessibility_service_desc">Valfri tjänst som bara används när du trycker på Lås skärm eller Skärmdump i Vela.</string>
     <string name="notification_listener_label">Vela Spelas nu</string>

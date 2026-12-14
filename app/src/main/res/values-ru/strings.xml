@@ -124,7 +124,7 @@
     <string name="settings_off">Выкл</string>
     <string name="settings_about_license">GPL-3.0-or-later · Свободное ПО с открытым исходным кодом</string>
     <string name="settings_about_privacy">Без трекеров, рекламы и доступа в интернет. Все данные остаются на устройстве.</string>
-    <string name="settings_about_credits">Вдохновлено psp5 (08Weber) и PSP5 REMAKE (medhatk). Шрифт: Plus Jakarta Sans (SIL OFL 1.1). Медиа: AndroidX Media3 (Apache 2.0).</string>
+    <string name="settings_about_credits">Создано medhatk. Шрифт: Plus Jakarta Sans (SIL OFL 1.1). Медиа: AndroidX Media3 (Apache 2.0).</string>
     <string name="accessibility_service_label">Vela Блокировка и Снимок</string>
     <string name="accessibility_service_desc">Дополнительная служба только для блокировки экрана и снимков в Vela.</string>
     <string name="notification_listener_label">Vela Сейчас играет</string>

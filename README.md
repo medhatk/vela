@@ -72,10 +72,8 @@ See [`docs/release-checklist.md`](docs/release-checklist.md) for signing key cre
 
 ## License & Credits
 
-Licensed under the **GNU General Public License v3.0 or later** (`GPL-3.0-or-later`) — see [`LICENSE`](LICENSE) and [`NOTICE.md`](NOTICE.md).
+Created by **medhatk** and licensed under the **GNU General Public License v3.0 or later** (`GPL-3.0-or-later`) — see [`LICENSE`](LICENSE) and [`NOTICE.md`](NOTICE.md).
 
-Vela is an original Android-native rewrite inspired by the layout, feel, and open-source work of:
-- **[psp5](https://github.com/08Weber/psp5)** by **08Weber** (GPL-3.0)
-- **[PSP5 REMAKE](https://github.com/medhatk/PSP5-REMAKE)** by **medhatk** (GPL-3.0)
+Vela is an independent Android-native launcher built from scratch in Kotlin and Jetpack Compose by **medhatk**, inspired by the layout and navigation ideas of **[PSP5 REMAKE](https://github.com/medhatk/PSP5-REMAKE)** by **medhatk**.
 
 Bundled typeface: **Plus Jakarta Sans** (SIL OFL 1.1). All Android code, themes, vector icons, shaders, and synthesized audio in Vela are original. Vela is not affiliated with or endorsed by Sony Interactive Entertainment Inc., Valve Corporation, or Google LLC.

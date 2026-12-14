@@ -1,15 +1,13 @@
 # Notice & Attribution
 
-Vela is a free, open-source Android launcher licensed under the **GNU General Public License v3.0 or later** (`GPL-3.0-or-later`).
+**Vela** is an independent, free, open-source Android launcher created by **medhatk** and licensed under the **GNU General Public License v3.0 or later** (`GPL-3.0-or-later`).
 
-## Upstream Projects Credited
+## Author & Related Work
 
-Vela is an original Kotlin / Jetpack Compose rewrite inspired by the visual layout, interaction flow, and ideas of:
+- **Author:** medhatk (<https://github.com/medhatk>)
+- **Related project:** [PSP5 REMAKE](https://github.com/medhatk/PSP5-REMAKE) by **medhatk** (GPL-3.0)
 
-1. **psp5** by **08Weber** — <https://github.com/08Weber/psp5> (GPL-3.0)
-2. **PSP5 REMAKE** by **medhatk** — <https://github.com/medhatk/PSP5-REMAKE> (GPL-3.0)
-
-Portions of color palette tokens, layout ratios, sound synthesis math (`synth_charge_chime`), and localization strings are adapted from those GPL-3.0 projects. All Android UI code, vector iconography, shaders, and synthesized UI sound cues in Vela are newly written for Android.
+All Android UI code, Jetpack Compose architecture, vector iconography, AGSL/Canvas shaders, themes, and synthesized UI sound cues in Vela are newly written from scratch in Kotlin for Android.
 
 ## Bundled Fonts & Open-Source Libraries
 

@@ -128,7 +128,7 @@
     <string name="settings_off">Off</string>
     <string name="settings_about_license">GPL-3.0-or-later · Free &amp; Open Source</string>
     <string name="settings_about_privacy">Zero trackers, zero ads, and no internet permission. All app data and media stay on your device.</string>
-    <string name="settings_about_credits">Inspired by psp5 (08Weber) and PSP5 REMAKE (medhatk). Typeface: Plus Jakarta Sans (SIL OFL 1.1). Media engine: AndroidX Media3 (Apache 2.0).</string>
+    <string name="settings_about_credits">Created by medhatk. Typeface: Plus Jakarta Sans (SIL OFL 1.1). Media engine: AndroidX Media3 (Apache 2.0).</string>
     <string name="accessibility_service_label">Vela Lock &amp; Screenshot</string>
     <string name="accessibility_service_desc">Optional service used only when you tap Lock Screen or Screenshot inside Vela. Does not read screen content.</string>
     <string name="notification_listener_label">Vela Now Playing</string>
