@@ -25,6 +25,7 @@ import org.medhatk.vela.core.input.VelaAction
 import org.medhatk.vela.core.input.VelaTab
 import org.medhatk.vela.core.theme.VelaThemeId
 import org.medhatk.vela.domain.AudioTrack
+import org.medhatk.vela.domain.BatteryDisplayMode
 import org.medhatk.vela.domain.ClockFormatMode
 import org.medhatk.vela.domain.LauncherSettings
 import org.medhatk.vela.domain.LauncherSettingsRepository
@@ -232,17 +233,8 @@ class MediaHubViewModelTest {
         private val state = MutableStateFlow(LauncherSettings())
         override val settings: Flow<LauncherSettings> = state
 
-        override suspend fun setThemeId(themeId: VelaThemeId) = Unit
-        override suspend fun setReduceMotion(enabled: Boolean) = Unit
-        override suspend fun setConfirmSwapped(swapped: Boolean) = Unit
-        override suspend fun setShowAllGamesOnHome(showAll: Boolean) = Unit
-        override suspend fun setClockFormatMode(mode: ClockFormatMode) = Unit
-        override suspend fun setStandbyLowPower(enabled: Boolean) = Unit
-        override suspend fun setLibrarySortMode(mode: LibrarySortMode) = Unit
-        override suspend fun setLastPosition(tab: VelaTab, selectedKey: String?) = Unit
-        override suspend fun setTabCategory(tab: VelaTab, categoryId: String?) = Unit
-        override suspend fun setLauncherWallpaperUri(uri: String?) {
-            state.update { it.copy(launcherWallpaperUri = uri) }
+        override suspend fun update(transform: (LauncherSettings) -> LauncherSettings) {
+            state.update(transform)
         }
     }
 }

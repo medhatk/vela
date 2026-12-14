@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStoreOwner
+import org.medhatk.vela.core.audio.VelaSoundId
 import org.medhatk.vela.core.input.VelaAction
 import org.medhatk.vela.core.input.VelaTab
 import org.medhatk.vela.data.SystemControlMath
@@ -31,6 +32,7 @@ import org.medhatk.vela.ui.media.MediaArtCallbacks
 import org.medhatk.vela.ui.media.MediaHubIntent
 import org.medhatk.vela.ui.media.MediaHubViewModel
 import org.medhatk.vela.ui.search.SearchCallbacks
+import org.medhatk.vela.ui.settings.SettingsIntent
 import org.medhatk.vela.ui.standby.StandbyCallbacks
 
 private const val TAG = "MainActivityBridge"
@@ -113,46 +115,80 @@ internal fun createHomeCallbacks(
         homeViewModel.selectTab(VelaTab.MEDIA)
         mediaHubViewModel.onIntent(MediaHubIntent.SelectSection(MediaSection.MUSIC))
     }
+    val sound = velaApp.soundEngine
     return HomeCallbacks(
         loadIcon = loadIcon,
         loadAccent = velaApp.accentExtractor::extractAccent,
         loadBackgroundBitmap = { uri -> decodeSampledBackdrop(context, uri) },
-        onSelectTab = homeViewModel::selectTab,
-        onSelectIndex = homeViewModel::selectIndex,
-        onActivateCard = homeViewModel::activateCard,
-        onOpenOptions = { homeViewModel.onAction(VelaAction.Options) },
-        onSelectOption = homeViewModel::executeOption,
-        onDismissOptions = { homeViewModel.onAction(VelaAction.Back) },
+        onSelectTab = { sound.play(VelaSoundId.SWIPE); homeViewModel.selectTab(it) },
+        onSelectIndex = { sound.play(VelaSoundId.TILE); homeViewModel.selectIndex(it) },
+        onActivateCard = { card ->
+            sound.play(if (card is HomeRowCard.AppCard) VelaSoundId.LAUNCH else VelaSoundId.SELECT)
+            homeViewModel.activateCard(card)
+        },
+        onOpenOptions = { sound.play(VelaSoundId.OPEN); homeViewModel.onAction(VelaAction.Options) },
+        onSelectOption = { sound.play(VelaSoundId.SELECT); homeViewModel.executeOption(it) },
+        onDismissOptions = { sound.play(VelaSoundId.CLOSE); homeViewModel.onAction(VelaAction.Back) },
         onExitMoveMode = { homeViewModel.onAction(VelaAction.Back) },
-        onSelectTheme = homeViewModel::selectTheme,
+        onSelectTheme = {
+            sound.play(VelaSoundId.TOGGLE)
+            homeViewModel.onSettingsIntent(SettingsIntent.SelectTheme(it))
+        },
         onToggleThemeStrip = { homeViewModel.onAction(VelaAction.QuickSettings) },
         onDismissError = homeViewModel::clearLaunchError,
-        onOpenCategories = { homeViewModel.onAction(VelaAction.Categories) },
-        onToggleLibrarySort = { homeViewModel.onCategoryIntent(CategoryIntent.ToggleLibrarySort) },
-        onOpenSearch = { homeViewModel.onAction(VelaAction.Search) },
-        onOpenControlCenter = controls.onOpenControlCenter,
+        onOpenCategories = { sound.play(VelaSoundId.OPEN); homeViewModel.onAction(VelaAction.Categories) },
+        onToggleLibrarySort = {
+            sound.play(VelaSoundId.TOGGLE)
+            homeViewModel.onCategoryIntent(CategoryIntent.ToggleLibrarySort)
+        },
+        onOpenSearch = { sound.play(VelaSoundId.OPEN); homeViewModel.onAction(VelaAction.Search) },
+        onOpenControlCenter = { sound.play(VelaSoundId.SIDE_IN); controls.onOpenControlCenter() },
         categoryPicker = buildCategoryPickerCallbacks(homeViewModel),
         onToggleAssignCategory = { homeViewModel.onCategoryIntent(CategoryIntent.ToggleAssign(it)) },
         onCreateAndAssignCategory = { homeViewModel.onCategoryIntent(CategoryIntent.CreateAndAssign(it)) },
         onDismissCategoryAssign = { homeViewModel.onAction(VelaAction.Back) },
         search = buildSearchCallbacks(loadIcon, homeViewModel),
-        mediaArt = MediaArtCallbacks(
-            loadTrackArt = velaApp.mediaArtworkLoader::loadTrackArt,
-            loadPictureThumb = velaApp.mediaArtworkLoader::loadPictureThumbnail,
-            loadFullPicture = velaApp.mediaArtworkLoader::loadFullPicture,
-            loadVideoThumb = velaApp.mediaArtworkLoader::loadVideoThumbnail,
-        ),
+        mediaArt = buildMediaArtCallbacks(velaApp),
         onMediaIntent = mediaHubViewModel::onIntent,
         onClickNowPlaying = openMusic,
         controlCenter = buildControlCenterCallbacks(homeViewModel, mediaHubViewModel, controls, openMusic),
-        standby = StandbyCallbacks(
-            onWake = { homeViewModel.onAction(VelaAction.Back) },
-            onToggleLowPower = { homeViewModel.onAction(VelaAction.ToggleStandbyLowPower) },
-            onTogglePlayPause = { mediaHubViewModel.onIntent(MediaHubIntent.TogglePlayPause) },
-            onSkipPrevious = { mediaHubViewModel.onIntent(MediaHubIntent.SkipPrevious) },
-            onSkipNext = { mediaHubViewModel.onIntent(MediaHubIntent.SkipNext) },
-        ),
+        standby = buildStandbyCallbacks(homeViewModel, mediaHubViewModel),
+        onSettingsIntent = { intent -> handleSettingsIntentWithAudio(velaApp, homeViewModel, intent) },
+        onDismissSettings = { sound.play(VelaSoundId.SIDE_OUT); homeViewModel.onAction(VelaAction.Back) },
+        onPlaySound = sound::play,
     )
+}
+
+private fun buildMediaArtCallbacks(velaApp: VelaApplication) = MediaArtCallbacks(
+    loadTrackArt = velaApp.mediaArtworkLoader::loadTrackArt,
+    loadPictureThumb = velaApp.mediaArtworkLoader::loadPictureThumbnail,
+    loadFullPicture = velaApp.mediaArtworkLoader::loadFullPicture,
+    loadVideoThumb = velaApp.mediaArtworkLoader::loadVideoThumbnail,
+)
+
+private fun buildStandbyCallbacks(
+    homeViewModel: HomeViewModel,
+    mediaHubViewModel: MediaHubViewModel,
+) = StandbyCallbacks(
+    onWake = { homeViewModel.onAction(VelaAction.Back) },
+    onToggleLowPower = { homeViewModel.onAction(VelaAction.ToggleStandbyLowPower) },
+    onTogglePlayPause = { mediaHubViewModel.onIntent(MediaHubIntent.TogglePlayPause) },
+    onSkipPrevious = { mediaHubViewModel.onIntent(MediaHubIntent.SkipPrevious) },
+    onSkipNext = { mediaHubViewModel.onIntent(MediaHubIntent.SkipNext) },
+)
+
+private fun handleSettingsIntentWithAudio(
+    velaApp: VelaApplication,
+    homeViewModel: HomeViewModel,
+    intent: SettingsIntent,
+) {
+    if (intent is SettingsIntent.SetSoundVolume) {
+        velaApp.soundEngine.setVolumeLevel(intent.level)
+        velaApp.soundEngine.play(VelaSoundId.VOLUME)
+    } else {
+        velaApp.soundEngine.play(VelaSoundId.TOGGLE)
+    }
+    homeViewModel.onSettingsIntent(intent)
 }
 
 private fun buildCategoryPickerCallbacks(homeViewModel: HomeViewModel) = CategoryPickerCallbacks(
@@ -198,6 +234,7 @@ private fun buildControlCenterCallbacks(
     onSkipPrevious = { mediaHubViewModel.onIntent(MediaHubIntent.SkipPrevious) },
     onSkipNext = { mediaHubViewModel.onIntent(MediaHubIntent.SkipNext) },
     onOpenStandby = { homeViewModel.onAction(VelaAction.Standby) },
+    onOpenLauncherSettings = { homeViewModel.onAction(VelaAction.Settings) },
 )
 
 internal fun launchSystemPanel(context: Context, velaApp: VelaApplication, target: SystemPanelTarget) {

@@ -18,6 +18,7 @@
 - **Phase 5 (Media Hub):** Complete — Android 13+/legacy media permissions flow with graceful denied/empty states, Media3 foreground `VelaMusicService` (Tracks, Albums, embedded/`cover.jpg` art, shuffle, hold-to-seek, notification & audio focus, Top Bar Now Playing pill), Pictures gallery with fullscreen viewer & internal launcher wallpaper, and Media3 Video player with 10s seek & Room v3 resume positions.
 - **Phase 6 (Control Center):** Complete — Swipe-down / top-bar Control Center with real `AudioManager` media volume slider, `WRITE_SETTINGS`/window brightness slider, `Settings.Panel` / Android system panel launchers (Wi-Fi, Bluetooth, Sound, Settings), live Music controls, and Themes shortcut (zero fake toggles).
 - **Phase 7 (Standby Screen):** Complete — Theme-styled & pure-black Low-Power OLED Standby screen opened from Control Center with 12/24h/system clock, date, battery, Media3 controls, `FLAG_KEEP_SCREEN_ON`, in-app brightness dim/restore, minute-aligned updates, AMOLED burn-in drift, and tap/key/gamepad wake.
+- **Phase 8 (Settings, Localization, Audio & Startup):** Complete — 5-page Settings (System, Launcher, Theme, Language, About), pure-Kotlin 25-cue PCM UI sound synthesizer & `AudioTrack` engine (zero bundled binary audio), unified cyan→cobalt dust-wave + Vela logo startup sequence, and complete 10-language localization (`en, sv, de, fr, es, it, nl, pt, ru, ja`).
 
 ## Building
 

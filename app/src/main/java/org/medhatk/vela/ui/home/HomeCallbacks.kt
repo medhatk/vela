@@ -2,6 +2,7 @@ package org.medhatk.vela.ui.home
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import org.medhatk.vela.core.audio.VelaSoundId
 import org.medhatk.vela.core.input.VelaTab
 import org.medhatk.vela.core.theme.VelaThemeId
 import org.medhatk.vela.domain.HomeRowCard
@@ -11,6 +12,7 @@ import org.medhatk.vela.ui.library.CategoryPickerCallbacks
 import org.medhatk.vela.ui.media.MediaArtCallbacks
 import org.medhatk.vela.ui.media.MediaHubIntent
 import org.medhatk.vela.ui.search.SearchCallbacks
+import org.medhatk.vela.ui.settings.SettingsIntent
 import org.medhatk.vela.ui.standby.StandbyCallbacks
 
 data class HomeCallbacks(
@@ -41,4 +43,7 @@ data class HomeCallbacks(
     val onClickNowPlaying: () -> Unit,
     val controlCenter: ControlCenterCallbacks,
     val standby: StandbyCallbacks,
+    val onSettingsIntent: (SettingsIntent) -> Unit,
+    val onDismissSettings: () -> Unit,
+    val onPlaySound: (VelaSoundId) -> Unit,
 )

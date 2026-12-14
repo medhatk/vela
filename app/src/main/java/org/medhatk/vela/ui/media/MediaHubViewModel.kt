@@ -129,7 +129,7 @@ class MediaHubViewModel(
 
             is MediaHubIntent.SelectAlbum -> internal.update { it.copy(selectedAlbumId = intent.albumId) }
             is MediaHubIntent.SetLauncherWallpaper -> viewModelScope.launch {
-                settingsRepository.setLauncherWallpaperUri(intent.uri)
+                settingsRepository.update { it.copy(launcherWallpaperUri = intent.uri) }
             }
 
             else -> dispatchMediaOverlayIntent(intent)

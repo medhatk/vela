@@ -31,6 +31,7 @@ internal data class HomeInteractionState(
     val searchSelectedIndex: Int = 0,
     val isControlCenterOpen: Boolean = false,
     val isStandbyOpen: Boolean = false,
+    val isSettingsOpen: Boolean = false,
     val homeResetCount: Long = 0L,
 )
 
@@ -58,10 +59,15 @@ internal object HomeStateAssembler {
         val tab = inputs.ui.focusState.tab
         val activeCategory = resolveActiveCategory(tab, inputs.settings, inputs.categorySnapshot.categories)
         val activeKeys = activeCategory?.let { inputs.categorySnapshot.membershipsByCategory[it.id].orEmpty() }
+        val effectiveApps = if (inputs.settings.hideDuplicateApps) {
+            inputs.apps.distinctBy { it.label.lowercase() }
+        } else {
+            inputs.apps
+        }
         val cards = HomeCatalogBuilder.buildRow(
             CatalogBuildRequest(
                 tab = tab,
-                allApps = inputs.apps,
+                allApps = effectiveApps,
                 metadataByKey = inputs.metadata,
                 showAllGamesOnHome = inputs.settings.showAllGamesOnHome,
                 activeCategoryItemKeys = activeKeys,
@@ -74,7 +80,7 @@ internal object HomeStateAssembler {
             confirmSwapped = inputs.settings.confirmSwapped,
         )
         val selectedCard = cards.getOrNull(clamped) as? HomeRowCard.AppCard
-        val visibleApps = inputs.apps.filterNot { inputs.metadata[it.key]?.isHidden == true }
+        val visibleApps = effectiveApps.filterNot { inputs.metadata[it.key]?.isHidden == true }
 
         return HomeUiState(
             cards = cards,
@@ -98,6 +104,7 @@ internal object HomeStateAssembler {
             searchState = buildSearchState(inputs.ui, visibleApps),
             isControlCenterOpen = inputs.ui.isControlCenterOpen,
             isStandbyOpen = inputs.ui.isStandbyOpen,
+            isSettingsOpen = inputs.ui.isSettingsOpen,
             homeResetCount = inputs.ui.homeResetCount,
         )
     }

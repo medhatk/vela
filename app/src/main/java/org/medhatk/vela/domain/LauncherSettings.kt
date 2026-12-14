@@ -33,6 +33,10 @@ data class LauncherSettings(
     val batteryDisplayMode: BatteryDisplayMode = BatteryDisplayMode.PERCENT,
     val clockFormatMode: ClockFormatMode = ClockFormatMode.SYSTEM,
     val standbyLowPower: Boolean = false,
+    val soundVolumeLevel: Int = 7,
+    val showStartupSequence: Boolean = true,
+    val hideDuplicateApps: Boolean = false,
+    val languageTag: String = "",
     val librarySortMode: LibrarySortMode = LibrarySortMode.NAME,
     val lastTab: VelaTab = VelaTab.GAMES,
     val lastSelectedKey: String? = null,
@@ -44,14 +48,5 @@ data class LauncherSettings(
 interface LauncherSettingsRepository {
     val settings: Flow<LauncherSettings>
 
-    suspend fun setThemeId(themeId: VelaThemeId)
-    suspend fun setReduceMotion(enabled: Boolean)
-    suspend fun setConfirmSwapped(swapped: Boolean)
-    suspend fun setShowAllGamesOnHome(showAll: Boolean)
-    suspend fun setClockFormatMode(mode: ClockFormatMode)
-    suspend fun setStandbyLowPower(enabled: Boolean)
-    suspend fun setLibrarySortMode(mode: LibrarySortMode)
-    suspend fun setLastPosition(tab: VelaTab, selectedKey: String?)
-    suspend fun setTabCategory(tab: VelaTab, categoryId: String?)
-    suspend fun setLauncherWallpaperUri(uri: String?)
+    suspend fun update(transform: (LauncherSettings) -> LauncherSettings)
 }

@@ -43,6 +43,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.medhatk.vela.R
+import org.medhatk.vela.core.audio.VelaSoundId
 import org.medhatk.vela.core.backdrop.VelaBackdrop
 import org.medhatk.vela.core.input.VelaTab
 import org.medhatk.vela.core.theme.VelaMotionTokens
@@ -52,26 +53,19 @@ import org.medhatk.vela.core.ui.VelaActionHint
 import org.medhatk.vela.core.ui.VelaKeyCap
 import org.medhatk.vela.data.SystemControlSnapshot
 import org.medhatk.vela.domain.HomeRowCard
-import org.medhatk.vela.ui.controlcenter.ControlCenterCapabilities
-import org.medhatk.vela.ui.controlcenter.ControlCenterSheet
-import org.medhatk.vela.ui.controlcenter.ControlCenterState
-import org.medhatk.vela.ui.library.CategoryAssignSheet
-import org.medhatk.vela.ui.library.CategoryPickerSheet
 import org.medhatk.vela.ui.library.LibraryScreen
-import org.medhatk.vela.ui.media.MediaHubIntent
 import org.medhatk.vela.ui.media.MediaHubScreen
 import org.medhatk.vela.ui.media.MediaHubUiState
-import org.medhatk.vela.ui.media.PictureViewerOverlay
-import org.medhatk.vela.ui.media.VideoPlayerOverlay
-import org.medhatk.vela.ui.search.SearchScreen
-import org.medhatk.vela.ui.standby.StandbyScreen
-import org.medhatk.vela.ui.standby.StandbyUiState
+import org.medhatk.vela.ui.startup.StartupOverlay
 
+@Suppress("LongParameterList")
 @Composable
 fun HomeScreen(
     uiState: HomeUiState,
     mediaState: MediaHubUiState,
     controlSnapshot: SystemControlSnapshot,
+    showStartupOverlay: Boolean,
+    onStartupFinished: () -> Unit,
     callbacks: HomeCallbacks,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -84,6 +78,40 @@ fun HomeScreen(
         }
     }
 
+    val accentTint = rememberSelectedAccentTint(uiState = uiState, loadAccent = callbacks.loadAccent)
+    val effectiveBackdropUri = uiState.activeCategoryBackgroundUri ?: uiState.settings.launcherWallpaperUri
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        VelaBackdrop()
+        CategoryBackgroundLayer(uri = effectiveBackdropUri, loadBitmap = callbacks.loadBackgroundBitmap)
+        SelectedAccentWash(accent = accentTint)
+        HomeScaffoldBody(
+            uiState = uiState,
+            mediaState = mediaState,
+            snackbarHostState = snackbarHostState,
+            callbacks = callbacks,
+        )
+        HomeOverlays(
+            uiState = uiState,
+            mediaState = mediaState,
+            controlSnapshot = controlSnapshot,
+            callbacks = callbacks,
+        )
+        if (showStartupOverlay && uiState.settings.showStartupSequence) {
+            StartupOverlay(
+                reduceMotion = uiState.settings.reduceMotion,
+                onPlayBootSound = { callbacks.onPlaySound(VelaSoundId.BOOT) },
+                onFinished = onStartupFinished,
+            )
+        }
+    }
+}
+
+@Composable
+private fun rememberSelectedAccentTint(
+    uiState: HomeUiState,
+    loadAccent: (org.medhatk.vela.domain.LaunchItem) -> Color?,
+): Color? {
     val selectedApp = (uiState.cards.getOrNull(uiState.focusState.selectedIndex) as? HomeRowCard.AppCard)?.item
     val accentTint by produceState<Color?>(initialValue = null, key1 = selectedApp?.key) {
         if (selectedApp == null) {
@@ -91,48 +119,40 @@ fun HomeScreen(
             return@produceState
         }
         delay(VelaMotionTokens.BACKDROP_DELAY_MS.toLong())
-        value = withContext(Dispatchers.IO) { callbacks.loadAccent(selectedApp) }
+        value = withContext(Dispatchers.IO) { loadAccent(selectedApp) }
     }
-    val effectiveBackdropUri = uiState.activeCategoryBackgroundUri ?: uiState.settings.launcherWallpaperUri
+    return accentTint
+}
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        VelaBackdrop()
-        CategoryBackgroundLayer(
-            uri = effectiveBackdropUri,
-            loadBitmap = callbacks.loadBackgroundBitmap,
-        )
-        SelectedAccentWash(accent = accentTint)
-
-        Scaffold(
-            containerColor = Color.Transparent,
-            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        ) { innerPadding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .windowInsetsPadding(WindowInsets.safeDrawing),
-            ) {
-                SwipeableTopBar(uiState = uiState, mediaState = mediaState, callbacks = callbacks)
-                AnimatedVisibility(visible = uiState.showThemeStrip) {
-                    ThemeSwatchStrip(
-                        selectedThemeId = uiState.settings.themeId,
-                        onSelectTheme = callbacks.onSelectTheme,
-                    )
-                }
-                Box(modifier = Modifier.weight(1f)) {
-                    HomeTabContent(uiState = uiState, mediaState = mediaState, callbacks = callbacks)
-                }
-                HomeFooter(uiState = uiState, callbacks = callbacks)
+@Composable
+private fun HomeScaffoldBody(
+    uiState: HomeUiState,
+    mediaState: MediaHubUiState,
+    snackbarHostState: SnackbarHostState,
+    callbacks: HomeCallbacks,
+) {
+    Scaffold(
+        containerColor = Color.Transparent,
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .windowInsetsPadding(WindowInsets.safeDrawing),
+        ) {
+            SwipeableTopBar(uiState = uiState, mediaState = mediaState, callbacks = callbacks)
+            AnimatedVisibility(visible = uiState.showThemeStrip) {
+                ThemeSwatchStrip(
+                    selectedThemeId = uiState.settings.themeId,
+                    onSelectTheme = callbacks.onSelectTheme,
+                )
             }
+            Box(modifier = Modifier.weight(1f)) {
+                HomeTabContent(uiState = uiState, mediaState = mediaState, callbacks = callbacks)
+            }
+            HomeFooter(uiState = uiState, callbacks = callbacks)
         }
-
-        HomeOverlays(
-            uiState = uiState,
-            mediaState = mediaState,
-            controlSnapshot = controlSnapshot,
-            callbacks = callbacks,
-        )
     }
 }
 
@@ -159,96 +179,6 @@ private fun CategoryBackgroundLayer(
                     .background(VelaTheme.spec.backdrop.top.copy(alpha = 0.52f)),
             )
         }
-    }
-}
-
-@Composable
-private fun HomeOverlays(
-    uiState: HomeUiState,
-    mediaState: MediaHubUiState,
-    controlSnapshot: SystemControlSnapshot,
-    callbacks: HomeCallbacks,
-) {
-    uiState.optionsSheet?.let { sheetState ->
-        ItemOptionsSheet(
-            state = sheetState,
-            onSelectOption = callbacks.onSelectOption,
-            onDismiss = callbacks.onDismissOptions,
-        )
-    }
-    uiState.categoryPicker?.let { pickerState ->
-        CategoryPickerSheet(
-            state = pickerState,
-            callbacks = callbacks.categoryPicker,
-        )
-    }
-    uiState.categoryAssign?.let { assignState ->
-        CategoryAssignSheet(
-            state = assignState,
-            onToggleCategory = callbacks.onToggleAssignCategory,
-            onCreateAndAssign = callbacks.onCreateAndAssignCategory,
-            onDismiss = callbacks.onDismissCategoryAssign,
-        )
-    }
-    uiState.searchState?.let { searchState ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing),
-        ) {
-            SearchScreen(
-                state = searchState,
-                callbacks = callbacks.search,
-            )
-        }
-    }
-    if (uiState.isControlCenterOpen) {
-        ControlCenterSheet(
-            state = ControlCenterState(
-                snapshot = controlSnapshot,
-                nowPlaying = mediaState.nowPlaying,
-                capabilities = ControlCenterCapabilities(showStandby = true),
-            ),
-            callbacks = callbacks.controlCenter,
-        )
-    }
-    MediaFullscreenOverlays(mediaState = mediaState, callbacks = callbacks)
-    if (uiState.isStandbyOpen) {
-        StandbyScreen(
-            state = StandbyUiState(
-                status = uiState.systemStatus,
-                nowPlaying = mediaState.nowPlaying,
-                clockFormatMode = uiState.settings.clockFormatMode,
-                lowPowerMode = uiState.settings.standbyLowPower,
-            ),
-            callbacks = callbacks.standby,
-        )
-    }
-}
-
-@Composable
-private fun MediaFullscreenOverlays(
-    mediaState: MediaHubUiState,
-    callbacks: HomeCallbacks,
-) {
-    mediaState.activePictureIndex?.let { index ->
-        PictureViewerOverlay(
-            pictures = mediaState.pictures,
-            activeIndex = index,
-            launcherWallpaperUri = mediaState.launcherWallpaperUri,
-            loadFullPicture = callbacks.mediaArt.loadFullPicture,
-            onIntent = callbacks.onMediaIntent,
-        )
-    }
-    mediaState.activeVideo?.let { video ->
-        VideoPlayerOverlay(
-            video = video,
-            resumePositionMs = mediaState.activeVideoResumeMs,
-            onSaveProgress = { uri, pos, dur ->
-                callbacks.onMediaIntent(MediaHubIntent.SaveVideoProgress(uri, pos, dur))
-            },
-            onClose = { callbacks.onMediaIntent(MediaHubIntent.CloseVideo) },
-        )
     }
 }
 

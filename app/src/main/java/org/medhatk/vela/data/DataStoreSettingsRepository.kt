@@ -2,6 +2,7 @@ package org.medhatk.vela.data
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -27,24 +28,37 @@ class DataStoreSettingsRepository(
 
     private val store = context.applicationContext.velaSettingsStore
 
-    override val settings: Flow<LauncherSettings> = store.data.map { prefs ->
-        val themeCode = prefs[KEY_THEME_CODE] ?: VelaThemeId.VELA_DEEP.code
+    override val settings: Flow<LauncherSettings> = store.data.map(::readSettings)
+
+    override suspend fun update(transform: (LauncherSettings) -> LauncherSettings) {
+        store.edit { prefs ->
+            val updated = transform(readSettings(prefs))
+            writeSettings(prefs, updated)
+        }
+    }
+
+    private fun readSettings(prefs: Preferences): LauncherSettings {
+        val themeCode = prefOr(prefs, KEY_THEME_CODE, VelaThemeId.VELA_DEEP.code)
         val savedTabName = prefs[KEY_LAST_TAB]
         val resolvedTab = VelaTab.entries.firstOrNull { it.name == savedTabName } ?: VelaTab.GAMES
-        LauncherSettings(
+        return LauncherSettings(
             themeId = VelaThemeRegistry.byCode(themeCode).id,
-            reduceMotion = prefs[KEY_REDUCE_MOTION] ?: false,
-            confirmSwapped = prefs[KEY_CONFIRM_SWAPPED] ?: false,
-            showAllGamesOnHome = prefs[KEY_SHOW_ALL_GAMES] ?: false,
+            reduceMotion = prefOr(prefs, KEY_REDUCE_MOTION, false),
+            confirmSwapped = prefOr(prefs, KEY_CONFIRM_SWAPPED, false),
+            showAllGamesOnHome = prefOr(prefs, KEY_SHOW_ALL_GAMES, false),
             batteryDisplayMode = BatteryDisplayMode.fromRaw(
-                prefs[KEY_BATTERY_MODE] ?: BatteryDisplayMode.PERCENT.rawValue,
+                prefOr(prefs, KEY_BATTERY_MODE, BatteryDisplayMode.PERCENT.rawValue),
             ),
             clockFormatMode = ClockFormatMode.fromRaw(
-                prefs[KEY_CLOCK_FORMAT] ?: ClockFormatMode.SYSTEM.rawValue,
+                prefOr(prefs, KEY_CLOCK_FORMAT, ClockFormatMode.SYSTEM.rawValue),
             ),
-            standbyLowPower = prefs[KEY_STANDBY_LOW_POWER] ?: false,
+            standbyLowPower = prefOr(prefs, KEY_STANDBY_LOW_POWER, false),
+            soundVolumeLevel = prefOr(prefs, KEY_SOUND_VOLUME, DEFAULT_SOUND_LEVEL).coerceIn(0, MAX_SOUND_LEVEL),
+            showStartupSequence = prefOr(prefs, KEY_SHOW_STARTUP, true),
+            hideDuplicateApps = prefOr(prefs, KEY_HIDE_DUPLICATES, false),
+            languageTag = prefOr(prefs, KEY_LANGUAGE_TAG, ""),
             librarySortMode = LibrarySortMode.fromRaw(
-                prefs[KEY_LIBRARY_SORT] ?: LibrarySortMode.NAME.rawValue,
+                prefOr(prefs, KEY_LIBRARY_SORT, LibrarySortMode.NAME.rawValue),
             ),
             lastTab = resolvedTab,
             lastSelectedKey = prefs[KEY_LAST_SELECTED_KEY],
@@ -54,63 +68,35 @@ class DataStoreSettingsRepository(
         )
     }
 
-    override suspend fun setThemeId(themeId: VelaThemeId) {
-        store.edit { it[KEY_THEME_CODE] = themeId.code }
+    private fun <T> prefOr(prefs: Preferences, key: Preferences.Key<T>, fallback: T): T = prefs[key] ?: fallback
+
+    private fun writeSettings(prefs: MutablePreferences, value: LauncherSettings) {
+        prefs[KEY_THEME_CODE] = value.themeId.code
+        prefs[KEY_REDUCE_MOTION] = value.reduceMotion
+        prefs[KEY_CONFIRM_SWAPPED] = value.confirmSwapped
+        prefs[KEY_SHOW_ALL_GAMES] = value.showAllGamesOnHome
+        prefs[KEY_BATTERY_MODE] = value.batteryDisplayMode.rawValue
+        prefs[KEY_CLOCK_FORMAT] = value.clockFormatMode.rawValue
+        prefs[KEY_STANDBY_LOW_POWER] = value.standbyLowPower
+        prefs[KEY_SOUND_VOLUME] = value.soundVolumeLevel.coerceIn(0, MAX_SOUND_LEVEL)
+        prefs[KEY_SHOW_STARTUP] = value.showStartupSequence
+        prefs[KEY_HIDE_DUPLICATES] = value.hideDuplicateApps
+        prefs[KEY_LIBRARY_SORT] = value.librarySortMode.rawValue
+        prefs[KEY_LAST_TAB] = value.lastTab.name
+        setOrRemove(prefs, KEY_LANGUAGE_TAG, value.languageTag.ifBlank { null })
+        setOrRemove(prefs, KEY_LAST_SELECTED_KEY, value.lastSelectedKey)
+        setOrRemove(prefs, KEY_GAMES_CATEGORY_ID, value.gamesCategoryId)
+        setOrRemove(prefs, KEY_LIBRARY_CATEGORY_ID, value.libraryCategoryId)
+        setOrRemove(prefs, KEY_LAUNCHER_WALLPAPER_URI, value.launcherWallpaperUri)
     }
 
-    override suspend fun setReduceMotion(enabled: Boolean) {
-        store.edit { it[KEY_REDUCE_MOTION] = enabled }
-    }
-
-    override suspend fun setConfirmSwapped(swapped: Boolean) {
-        store.edit { it[KEY_CONFIRM_SWAPPED] = swapped }
-    }
-
-    override suspend fun setShowAllGamesOnHome(showAll: Boolean) {
-        store.edit { it[KEY_SHOW_ALL_GAMES] = showAll }
-    }
-
-    override suspend fun setClockFormatMode(mode: ClockFormatMode) {
-        store.edit { it[KEY_CLOCK_FORMAT] = mode.rawValue }
-    }
-
-    override suspend fun setStandbyLowPower(enabled: Boolean) {
-        store.edit { it[KEY_STANDBY_LOW_POWER] = enabled }
-    }
-
-    override suspend fun setLibrarySortMode(mode: LibrarySortMode) {
-        store.edit { it[KEY_LIBRARY_SORT] = mode.rawValue }
-    }
-
-    override suspend fun setLastPosition(tab: VelaTab, selectedKey: String?) {
-        store.edit { prefs ->
-            prefs[KEY_LAST_TAB] = tab.name
-            if (selectedKey != null) {
-                prefs[KEY_LAST_SELECTED_KEY] = selectedKey
-            } else {
-                prefs.remove(KEY_LAST_SELECTED_KEY)
-            }
-        }
-    }
-
-    override suspend fun setTabCategory(tab: VelaTab, categoryId: String?) {
-        val key = when (tab) {
-            VelaTab.GAMES -> KEY_GAMES_CATEGORY_ID
-            VelaTab.LIBRARY -> KEY_LIBRARY_CATEGORY_ID
-            else -> return
-        }
-        store.edit { prefs ->
-            if (categoryId != null) prefs[key] = categoryId else prefs.remove(key)
-        }
-    }
-
-    override suspend fun setLauncherWallpaperUri(uri: String?) {
-        store.edit { prefs ->
-            if (uri != null) prefs[KEY_LAUNCHER_WALLPAPER_URI] = uri else prefs.remove(KEY_LAUNCHER_WALLPAPER_URI)
-        }
+    private fun setOrRemove(prefs: MutablePreferences, key: Preferences.Key<String>, value: String?) {
+        if (value != null) prefs[key] = value else prefs.remove(key)
     }
 
     private companion object {
+        const val DEFAULT_SOUND_LEVEL = 7
+        const val MAX_SOUND_LEVEL = 10
         val KEY_THEME_CODE = stringPreferencesKey("theme_code")
         val KEY_REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
         val KEY_CONFIRM_SWAPPED = booleanPreferencesKey("confirm_swapped")
@@ -118,6 +104,10 @@ class DataStoreSettingsRepository(
         val KEY_BATTERY_MODE = intPreferencesKey("battery_display_mode")
         val KEY_CLOCK_FORMAT = intPreferencesKey("clock_format_mode")
         val KEY_STANDBY_LOW_POWER = booleanPreferencesKey("standby_low_power")
+        val KEY_SOUND_VOLUME = intPreferencesKey("sound_volume_level")
+        val KEY_SHOW_STARTUP = booleanPreferencesKey("show_startup_sequence")
+        val KEY_HIDE_DUPLICATES = booleanPreferencesKey("hide_duplicate_apps")
+        val KEY_LANGUAGE_TAG = stringPreferencesKey("language_tag")
         val KEY_LIBRARY_SORT = intPreferencesKey("library_sort_mode")
         val KEY_LAST_TAB = stringPreferencesKey("last_tab")
         val KEY_LAST_SELECTED_KEY = stringPreferencesKey("last_selected_key")

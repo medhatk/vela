@@ -59,3 +59,10 @@ All notable changes to Vela are documented in this file.
 - Implemented power-conscious standby lifecycle: `FLAG_KEEP_SCREEN_ON` (no extra wake locks), in-app window brightness dimming automatically restored on exit, minute-aligned clock ticks (no continuous 60 fps shader loop), non-repeating sinusoidal AMOLED burn-in drift (`±22 dp × ±16 dp`), and a pure-black Low-Power OLED mode.
 - Enabled the real **Standby** entry inside `ControlCenterSheet` and wired instant wake on touch, hardware key, or gamepad input.
 - Added `StandbyHelpersTest` and Standby flow tests in `HomeViewModelTest` (41 unit tests total).
+
+### Phase 8 — Settings, Themes, Localization, Synthesized Audio & Startup Experience
+- Built 5-page `SettingsScreen` (**System**, **Launcher**, **Theme**, **Language**, **About**) wired into Control Center (`Launcher Settings`) and `VelaAction.Settings`, refactored `LauncherSettingsRepository` to a clean `update { ... }` API, and added duplicate-app hiding (`hideDuplicateApps`), startup intro toggle, UI sound volume, and SAF launcher wallpaper picker.
+- Implemented pure-Kotlin 44.1 kHz 16-bit PCM `VelaSoundSynthesizer` & `VelaSoundEngine` covering all 25 UI cues (including exact GPL-3.0 `SND_CHARGE` E5→B5 chime, perceptual volume curve, and cooldown guards) with zero copied binary sound files.
+- Implemented unified `StartupOverlay` dust-wave + Vela sail-V logo intro (`seed = 0x5eed5`, cyan→cobalt S-curve wave, skippable after 0.30 s, shortened under Reduce Motion, toggleable in Settings).
+- Implemented per-app locale switching (`AppLocaleHelper` via `LocaleManager` on Android 13+ and `createConfigurationContext` on Android 8–12) and complete 10-language localization (`en`, `sv`, `de`, `fr`, `es`, `it`, `nl`, `pt`, `ru`, `ja`) with 0 Android Lint missing-translation/quantity errors.
+- Added `VelaSoundSynthesizerTest` and Settings coverage in `HomeViewModelTest` (45 unit tests total).

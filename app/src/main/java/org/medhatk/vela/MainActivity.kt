@@ -2,6 +2,7 @@ package org.medhatk.vela
 
 import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -26,6 +27,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.medhatk.vela.core.AppLocaleHelper
+import org.medhatk.vela.core.audio.VelaSoundId
 import org.medhatk.vela.core.input.KeyEventMapper
 import org.medhatk.vela.core.input.RepeatDirectionController
 import org.medhatk.vela.core.input.VelaAction
@@ -48,20 +51,35 @@ class MainActivity : ComponentActivity() {
     private val stickRepeater = RepeatDirectionController()
     private var lastMotionTimeMs: Long = 0L
     private var pendingBgCategoryId: String? = null
+    private var pendingLauncherWallpaper = false
     private val controlSnapshotState = mutableStateOf(SystemControlSnapshot())
+    private val startupVisibleState = mutableStateOf(true)
+    private var lastChargingState: Boolean? = null
 
-    private val categoryBgPicker = registerForActivityResult(
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleHelper.wrapContext(newBase))
+    }
+
+    private val imageDocumentPicker = registerForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
         val categoryId = pendingBgCategoryId
+        val forLauncherWallpaper = pendingLauncherWallpaper
         pendingBgCategoryId = null
-        if (categoryId != null && uri != null) {
-            try {
+        pendingLauncherWallpaper = false
+        if (uri != null) {
+            runCatching {
                 contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            } catch (ex: SecurityException) {
-                Log.w(TAG, "Persistable URI permission unavailable for $uri", ex)
+            }.onFailure { Log.w(TAG, "Persistable URI permission unavailable for $uri", it) }
+            when {
+                categoryId != null -> homeViewModel.onCategoryIntent(
+                    CategoryIntent.SetBackground(categoryId, uri.toString()),
+                )
+
+                forLauncherWallpaper -> mediaHubViewModel.onIntent(
+                    org.medhatk.vela.ui.media.MediaHubIntent.SetLauncherWallpaper(uri.toString()),
+                )
             }
-            homeViewModel.onCategoryIntent(CategoryIntent.SetBackground(categoryId, uri.toString()))
         }
     }
 
@@ -81,33 +99,40 @@ class MainActivity : ComponentActivity() {
         mediaHubViewModel = media
 
         syncMediaPermissions()
-        refreshControlSnapshot(velaApp)
+        controlSnapshotState.value = velaApp.systemControlRepository.readSnapshot(window.attributes.screenBrightness)
 
         setContent {
             val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
             val mediaState by mediaHubViewModel.uiState.collectAsStateWithLifecycle()
             val controlSnapshot by controlSnapshotState
+            val showStartup by startupVisibleState
             val themeSpec = VelaThemeRegistry.byId(uiState.settings.themeId)
 
             LaunchedEffect(themeSpec.isDark) { applySystemBars(isDarkTheme = themeSpec.isDark) }
+            LaunchedEffect(uiState.settings.soundVolumeLevel) {
+                velaApp.soundEngine.setVolumeLevel(uiState.settings.soundVolumeLevel)
+            }
+            LaunchedEffect(uiState.systemStatus.isCharging) {
+                val prev = lastChargingState
+                val nowCharging = uiState.systemStatus.isCharging
+                lastChargingState = nowCharging
+                if (prev == false && nowCharging) velaApp.soundEngine.play(VelaSoundId.CHARGE)
+            }
             LaunchedEffect(homeViewModel) { homeViewModel.externalEvents.collect(::handleExternalEvent) }
             LaunchedEffect(mediaHubViewModel) {
                 mediaHubViewModel.permissionRequests.collect(::requestMediaPermissions)
             }
 
             BackHandler(enabled = true) {
-                if (!mediaHubViewModel.handleBackAction()) {
+                if (startupVisibleState.value) {
+                    startupVisibleState.value = false
+                } else if (!mediaHubViewModel.handleBackAction()) {
                     homeViewModel.onAction(VelaAction.Back)
                 }
             }
 
             val callbacks = remember(velaApp, homeViewModel, mediaHubViewModel) {
-                val handlers = buildControlHandlers(
-                    activity = this,
-                    velaApp = velaApp,
-                    homeViewModel = homeViewModel,
-                    snapshotState = controlSnapshotState,
-                )
+                val handlers = buildControlHandlers(this, velaApp, homeViewModel, controlSnapshotState)
                 createHomeCallbacks(this, velaApp, homeViewModel, mediaHubViewModel, handlers)
             }
 
@@ -119,6 +144,8 @@ class MainActivity : ComponentActivity() {
                     uiState = uiState,
                     mediaState = mediaState,
                     controlSnapshot = controlSnapshot,
+                    showStartupOverlay = showStartup,
+                    onStartupFinished = { startupVisibleState.value = false },
                     callbacks = callbacks,
                 )
             }
@@ -128,10 +155,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         if (::mediaHubViewModel.isInitialized) syncMediaPermissions()
-        refreshControlSnapshot(application as VelaApplication)
-    }
-
-    private fun refreshControlSnapshot(velaApp: VelaApplication) {
+        val velaApp = application as VelaApplication
         controlSnapshotState.value = velaApp.systemControlRepository.readSnapshot(window.attributes.screenBrightness)
     }
 
@@ -226,8 +250,23 @@ class MainActivity : ComponentActivity() {
         val intent = when (event) {
             is HomeExternalEvent.PickCategoryBackground -> {
                 pendingBgCategoryId = event.categoryId
-                runCatching { categoryBgPicker.launch(arrayOf("image/*")) }
+                pendingLauncherWallpaper = false
+                runCatching { imageDocumentPicker.launch(arrayOf("image/*")) }
                     .onFailure { Log.w(TAG, "No document picker available", it) }
+                null
+            }
+
+            HomeExternalEvent.PickLauncherWallpaper -> {
+                pendingBgCategoryId = null
+                pendingLauncherWallpaper = true
+                runCatching { imageDocumentPicker.launch(arrayOf("image/*")) }
+                    .onFailure { Log.w(TAG, "No document picker available", it) }
+                null
+            }
+
+            is HomeExternalEvent.ApplyLanguage -> {
+                AppLocaleHelper.saveAndApply(this, event.languageTag)
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) recreate()
                 null
             }
 

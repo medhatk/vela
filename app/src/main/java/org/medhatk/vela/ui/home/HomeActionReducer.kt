@@ -48,25 +48,11 @@ internal object HomeActionReducer {
         state: HomeUiState,
         action: VelaAction,
     ): HomeActionOutcome? = when {
-        state.isStandbyOpen -> if (action == VelaAction.ToggleStandbyLowPower) {
-            HomeActionOutcome(updated = current, sideEffect = HomeActionSideEffect.ToggleStandbyLowPower)
-        } else {
-            HomeActionOutcome(updated = current.copy(isStandbyOpen = false))
-        }
-
+        state.isStandbyOpen -> reduceStandbyAction(current, action)
+        state.isSettingsOpen -> reduceSettingsOverlayAction(current, action)
         state.isControlCenterOpen -> reduceControlCenterAction(current, action)
-
-        state.categoryAssign != null -> HomeActionOutcome(
-            updated = if (action == VelaAction.Back) current.copy(assignTargetItemKey = null) else current,
-        )
-
-        state.categoryPicker != null -> HomeActionOutcome(
-            updated = if (action == VelaAction.Back || action == VelaAction.Categories) {
-                current.copy(isCategoryPickerOpen = false)
-            } else {
-                current
-            },
-        )
+        state.categoryAssign != null || state.categoryPicker != null ->
+            reduceCategoryOverlayAction(current, state, action)
 
         else -> null
     }
@@ -232,6 +218,15 @@ internal object HomeActionReducer {
             ),
         )
 
+        VelaAction.Settings -> HomeActionOutcome(
+            updated = current.copy(
+                isSettingsOpen = true,
+                isControlCenterOpen = false,
+                isMoveMode = false,
+                showThemeStrip = false,
+            ),
+        )
+
         else -> HomeActionOutcome(updated = current)
     }
 
@@ -272,6 +267,40 @@ internal object HomeActionReducer {
     }
 }
 
+private fun reduceStandbyAction(
+    current: HomeInteractionState,
+    action: VelaAction,
+): HomeActionOutcome = if (action == VelaAction.ToggleStandbyLowPower) {
+    HomeActionOutcome(updated = current, sideEffect = HomeActionSideEffect.ToggleStandbyLowPower)
+} else {
+    HomeActionOutcome(updated = current.copy(isStandbyOpen = false))
+}
+
+private fun reduceSettingsOverlayAction(
+    current: HomeInteractionState,
+    action: VelaAction,
+): HomeActionOutcome = HomeActionOutcome(
+    updated = if (action == VelaAction.Back || action == VelaAction.Settings) {
+        current.copy(isSettingsOpen = false)
+    } else {
+        current
+    },
+)
+
+private fun reduceCategoryOverlayAction(
+    current: HomeInteractionState,
+    state: HomeUiState,
+    action: VelaAction,
+): HomeActionOutcome = when {
+    state.categoryAssign != null && action == VelaAction.Back ->
+        HomeActionOutcome(updated = current.copy(assignTargetItemKey = null))
+
+    state.categoryPicker != null && (action == VelaAction.Back || action == VelaAction.Categories) ->
+        HomeActionOutcome(updated = current.copy(isCategoryPickerOpen = false))
+
+    else -> HomeActionOutcome(updated = current)
+}
+
 private fun reduceControlCenterAction(
     current: HomeInteractionState,
     action: VelaAction,
@@ -279,6 +308,10 @@ private fun reduceControlCenterAction(
     VelaAction.Back, VelaAction.ControlCenter -> HomeActionOutcome(updated = current.copy(isControlCenterOpen = false))
     VelaAction.Standby -> HomeActionOutcome(
         updated = current.copy(isControlCenterOpen = false, isStandbyOpen = true),
+    )
+
+    VelaAction.Settings -> HomeActionOutcome(
+        updated = current.copy(isControlCenterOpen = false, isSettingsOpen = true),
     )
 
     else -> HomeActionOutcome(updated = current)

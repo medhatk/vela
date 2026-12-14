@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Vela</string>
+    <string name="app_name" translatable="false">Vela</string>
     <plurals name="home_apps_count">
         <item quantity="one">%1$d app</item>
         <item quantity="other">%1$d apps</item>
@@ -48,7 +48,7 @@
     <string name="category_rename_hint">Rename category</string>
     <string name="category_add">Add</string>
     <string name="category_save">Save</string>
-    <string name="category_bg">BG</string>
+    <string name="category_bg" translatable="false">BG</string>
     <string name="category_rename">Rename</string>
     <string name="category_delete">Delete</string>
     <string name="category_assign_title">Categories · %1$s</string>
@@ -68,7 +68,7 @@
     <string name="media_music_empty">No local music files found on this device.</string>
     <string name="media_pictures_empty">No pictures found on this device.</string>
     <string name="media_videos_empty">No videos found on this device.</string>
-    <string name="media_wallpaper_badge">BG</string>
+    <string name="media_wallpaper_badge" translatable="false">BG</string>
     <string name="media_set_wallpaper">Set as launcher wallpaper</string>
     <string name="media_clear_wallpaper">Clear launcher wallpaper</string>
     <string name="media_close">Close</string>
@@ -93,7 +93,40 @@
     <string name="control_center_lock">Lock screen</string>
     <string name="control_center_screenshot">Screenshot</string>
     <string name="standby_charging">Charging · %1$d%%</string>
-    <string name="standby_battery">%1$d%%</string>
+    <string name="standby_battery" translatable="false">%1$d%%</string>
     <string name="standby_low_power">Low-power OLED</string>
     <string name="standby_wake_hint">Tap or press any key to wake</string>
+    <string name="startup_welcome">Welcome back</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_page_system">System</string>
+    <string name="settings_page_launcher">Launcher</string>
+    <string name="settings_page_theme">Theme</string>
+    <string name="settings_page_language">Language</string>
+    <string name="settings_page_about">About</string>
+    <string name="settings_clock_format">Clock format</string>
+    <string name="settings_clock_system">System</string>
+    <string name="settings_clock_12h" translatable="false">12h</string>
+    <string name="settings_clock_24h" translatable="false">24h</string>
+    <string name="settings_ui_sounds">UI sounds</string>
+    <string name="settings_sound_off">Off</string>
+    <string name="settings_confirm_swap">Swap confirm &amp; back</string>
+    <string name="settings_confirm_swap_desc">Swap gamepad A/B confirm and cancel buttons</string>
+    <string name="settings_reduce_motion">Reduce motion</string>
+    <string name="settings_reduce_motion_desc">Use calm static backdrops and faster transitions</string>
+    <string name="settings_all_games">Show all games on Home</string>
+    <string name="settings_all_games_desc">Remove the 8-game recent limit on the Games tab</string>
+    <string name="settings_battery_style">Battery indicator</string>
+    <string name="settings_battery_percent">Percent + icon</string>
+    <string name="settings_battery_icon">Icon only</string>
+    <string name="settings_hide_duplicates">Hide duplicate apps</string>
+    <string name="settings_hide_duplicates_desc">Hide secondary entries with identical names</string>
+    <string name="settings_startup_anim">Startup animation</string>
+    <string name="settings_startup_anim_desc">Play the Vela dust-wave intro when opening the launcher</string>
+    <string name="settings_pick_wallpaper">Pick launcher wallpaper</string>
+    <string name="settings_lang_system">Follow system</string>
+    <string name="settings_on">On</string>
+    <string name="settings_off">Off</string>
+    <string name="settings_about_license">GPL-3.0-or-later · Free &amp; Open Source</string>
+    <string name="settings_about_privacy">Zero trackers, zero ads, and no internet permission. All app data and media stay on your device.</string>
+    <string name="settings_about_credits">Inspired by psp5 (08Weber) and PSP5 REMAKE (medhatk). Typeface: Plus Jakarta Sans (SIL OFL 1.1). Media engine: AndroidX Media3 (Apache 2.0).</string>
 </resources>

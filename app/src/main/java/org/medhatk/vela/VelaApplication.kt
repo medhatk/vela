@@ -2,6 +2,7 @@ package org.medhatk.vela
 
 import android.app.Application
 import androidx.room.Room
+import org.medhatk.vela.core.audio.VelaSoundEngine
 import org.medhatk.vela.data.DataStoreSettingsRepository
 import org.medhatk.vela.data.IconAccentExtractor
 import org.medhatk.vela.data.LauncherAppIconProvider
@@ -61,6 +62,9 @@ class VelaApplication : Application() {
     lateinit var musicController: MusicPlayerController
         private set
 
+    lateinit var soundEngine: VelaSoundEngine
+        private set
+
     private lateinit var database: VelaDatabase
     private lateinit var launcherAppsRepository: LauncherAppsRepository
 
@@ -83,6 +87,7 @@ class VelaApplication : Application() {
         mediaLibraryRepository = MediaStoreRepository(this)
         mediaArtworkLoader = MediaArtworkLoader(this)
         musicController = Media3MusicController(this)
+        soundEngine = VelaSoundEngine()
         launcherAppsRepository = LauncherAppsRepository(
             context = this,
             onPackageTopologyChanged = {
@@ -93,6 +98,7 @@ class VelaApplication : Application() {
     }
 
     override fun onTerminate() {
+        soundEngine.release()
         musicController.release()
         mediaArtworkLoader.clearCache()
         launcherAppsRepository.close()

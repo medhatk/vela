@@ -30,6 +30,7 @@ import org.medhatk.vela.data.SystemStatusSnapshot
 import org.medhatk.vela.domain.AppMetadata
 import org.medhatk.vela.domain.AppMetadataRepository
 import org.medhatk.vela.domain.AppRepository
+import org.medhatk.vela.domain.BatteryDisplayMode
 import org.medhatk.vela.domain.Category
 import org.medhatk.vela.domain.CategoryRepository
 import org.medhatk.vela.domain.ClockFormatMode
@@ -39,6 +40,7 @@ import org.medhatk.vela.domain.LauncherSettings
 import org.medhatk.vela.domain.LauncherSettingsRepository
 import org.medhatk.vela.domain.LibrarySortMode
 import org.medhatk.vela.domain.TabOverride
+import org.medhatk.vela.ui.settings.SettingsIntent
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
@@ -304,6 +306,47 @@ class HomeViewModelTest {
         collectJob.cancel()
     }
 
+    @Test
+    fun settings_updatesPreferencesDeduplicatesAppsAndEmitsLanguageEvent() = runTest {
+        val repo = FakeAppRepository()
+        val viewModel = createViewModel(repo)
+        val events = mutableListOf<HomeExternalEvent>()
+        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect()
+        }
+        val eventJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.externalEvents.collect { events.add(it) }
+        }
+
+        val first = sampleItem("org.example.notes1", "Notes", isGame = false)
+        val dup = sampleItem("org.example.notes2", "notes", isGame = false)
+        repo.emitApps(listOf(first, dup))
+        viewModel.selectTab(VelaTab.APPS)
+        advanceUntilIdle()
+        assertEquals(2, viewModel.uiState.value.cards.size)
+
+        viewModel.onAction(VelaAction.Settings)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.isSettingsOpen)
+
+        viewModel.onSettingsIntent(SettingsIntent.SetHideDuplicateApps(true))
+        viewModel.onSettingsIntent(SettingsIntent.SetSoundVolume(4))
+        viewModel.onSettingsIntent(SettingsIntent.SelectLanguage("sv"))
+        advanceUntilIdle()
+
+        assertEquals(1, viewModel.uiState.value.cards.size)
+        assertEquals(4, viewModel.uiState.value.settings.soundVolumeLevel)
+        assertEquals("sv", viewModel.uiState.value.settings.languageTag)
+        assertEquals(listOf(HomeExternalEvent.ApplyLanguage("sv")), events)
+
+        viewModel.onAction(VelaAction.Back)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isSettingsOpen)
+
+        collectJob.cancel()
+        eventJob.cancel()
+    }
+
     private fun createViewModel(
         repo: FakeAppRepository,
         meta: FakeMetadataRepository = FakeMetadataRepository(),
@@ -398,50 +441,8 @@ class HomeViewModelTest {
         private val state = MutableStateFlow(initial)
         override val settings: Flow<LauncherSettings> = state
 
-        override suspend fun setThemeId(themeId: VelaThemeId) {
-            state.update { it.copy(themeId = themeId) }
-        }
-
-        override suspend fun setReduceMotion(enabled: Boolean) {
-            state.update { it.copy(reduceMotion = enabled) }
-        }
-
-        override suspend fun setConfirmSwapped(swapped: Boolean) {
-            state.update { it.copy(confirmSwapped = swapped) }
-        }
-
-        override suspend fun setShowAllGamesOnHome(showAll: Boolean) {
-            state.update { it.copy(showAllGamesOnHome = showAll) }
-        }
-
-        override suspend fun setClockFormatMode(mode: ClockFormatMode) {
-            state.update { it.copy(clockFormatMode = mode) }
-        }
-
-        override suspend fun setStandbyLowPower(enabled: Boolean) {
-            state.update { it.copy(standbyLowPower = enabled) }
-        }
-
-        override suspend fun setLibrarySortMode(mode: LibrarySortMode) {
-            state.update { it.copy(librarySortMode = mode) }
-        }
-
-        override suspend fun setLastPosition(tab: VelaTab, selectedKey: String?) {
-            state.update { it.copy(lastTab = tab, lastSelectedKey = selectedKey) }
-        }
-
-        override suspend fun setTabCategory(tab: VelaTab, categoryId: String?) {
-            state.update {
-                when (tab) {
-                    VelaTab.GAMES -> it.copy(gamesCategoryId = categoryId)
-                    VelaTab.LIBRARY -> it.copy(libraryCategoryId = categoryId)
-                    VelaTab.APPS, VelaTab.MEDIA -> it
-                }
-            }
-        }
-
-        override suspend fun setLauncherWallpaperUri(uri: String?) {
-            state.update { it.copy(launcherWallpaperUri = uri) }
+        override suspend fun update(transform: (LauncherSettings) -> LauncherSettings) {
+            state.update(transform)
         }
     }
 

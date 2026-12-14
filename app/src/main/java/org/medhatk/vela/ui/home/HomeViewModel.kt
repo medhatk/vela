@@ -32,11 +32,14 @@ import org.medhatk.vela.ui.library.CategoryAssignState
 import org.medhatk.vela.ui.library.CategoryPickerState
 import org.medhatk.vela.ui.library.LibraryHeaderState
 import org.medhatk.vela.ui.search.SearchUiState
+import org.medhatk.vela.ui.settings.SettingsIntent
 
 sealed interface HomeExternalEvent {
     data class OpenAppInfo(val packageName: String) : HomeExternalEvent
     data class RequestUninstall(val packageName: String) : HomeExternalEvent
     data class PickCategoryBackground(val categoryId: String) : HomeExternalEvent
+    data object PickLauncherWallpaper : HomeExternalEvent
+    data class ApplyLanguage(val languageTag: String) : HomeExternalEvent
 }
 
 sealed interface CategoryIntent {
@@ -69,6 +72,7 @@ data class HomeUiState(
     val searchState: SearchUiState? = null,
     val isControlCenterOpen: Boolean = false,
     val isStandbyOpen: Boolean = false,
+    val isSettingsOpen: Boolean = false,
     val homeResetCount: Long = 0L,
 )
 
@@ -153,7 +157,7 @@ class HomeViewModel(
             is HomeActionSideEffect.ExecuteOption -> executeOption(effect.option)
             is HomeActionSideEffect.SelectTab -> selectTab(effect.tab)
             is HomeActionSideEffect.PersistPosition -> viewModelScope.launch {
-                settingsRepository.setLastPosition(effect.tab, effect.selectedKey)
+                settingsRepository.update { it.copy(lastTab = effect.tab, lastSelectedKey = effect.selectedKey) }
             }
 
             is HomeActionSideEffect.ReorderPinned -> {
@@ -162,7 +166,7 @@ class HomeViewModel(
             }
 
             HomeActionSideEffect.ToggleStandbyLowPower -> viewModelScope.launch {
-                settingsRepository.setStandbyLowPower(!uiState.value.settings.standbyLowPower)
+                settingsRepository.update { it.copy(standbyLowPower = !it.standbyLowPower) }
             }
 
             null -> Unit
@@ -183,7 +187,7 @@ class HomeViewModel(
                 isControlCenterOpen = false,
             )
         }
-        viewModelScope.launch { settingsRepository.setLastPosition(tab, null) }
+        viewModelScope.launch { settingsRepository.update { it.copy(lastTab = tab, lastSelectedKey = null) } }
     }
 
     fun selectIndex(index: Int) {
@@ -198,7 +202,8 @@ class HomeViewModel(
                 selectionByTab = current.selectionByTab + (tab to clamped),
             )
         }
-        viewModelScope.launch { settingsRepository.setLastPosition(tab, cards[clamped].cardKey) }
+        val key = cards[clamped].cardKey
+        viewModelScope.launch { settingsRepository.update { it.copy(lastTab = tab, lastSelectedKey = key) } }
     }
 
     fun activateCard(card: HomeRowCard) {
@@ -254,7 +259,15 @@ class HomeViewModel(
                         selectionByTab = it.selectionByTab + (tab to 0),
                     )
                 }
-                viewModelScope.launch { settingsRepository.setTabCategory(tab, intent.categoryId) }
+                viewModelScope.launch {
+                    settingsRepository.update { cur ->
+                        when (tab) {
+                            VelaTab.GAMES -> cur.copy(gamesCategoryId = intent.categoryId)
+                            VelaTab.LIBRARY -> cur.copy(libraryCategoryId = intent.categoryId)
+                            else -> cur
+                        }
+                    }
+                }
             }
 
             is CategoryIntent.RequestPickBackground -> {
@@ -262,7 +275,7 @@ class HomeViewModel(
             }
 
             CategoryIntent.ToggleLibrarySort -> viewModelScope.launch {
-                settingsRepository.setLibrarySortMode(currentState.settings.librarySortMode.toggled())
+                settingsRepository.update { it.copy(librarySortMode = it.librarySortMode.toggled()) }
             }
 
             else -> viewModelScope.launch {
@@ -279,8 +292,16 @@ class HomeViewModel(
         interaction.update { it.copy(searchQuery = query, searchSelectedIndex = 0) }
     }
 
-    fun selectTheme(themeId: VelaThemeId) {
-        viewModelScope.launch { settingsRepository.setThemeId(themeId) }
+    fun onSettingsIntent(intent: SettingsIntent) {
+        when (intent) {
+            SettingsIntent.PickWallpaper -> _externalEvents.tryEmit(HomeExternalEvent.PickLauncherWallpaper)
+            is SettingsIntent.SelectLanguage -> {
+                viewModelScope.launch { settingsRepository.update { it.copy(languageTag = intent.tag) } }
+                _externalEvents.tryEmit(HomeExternalEvent.ApplyLanguage(intent.tag))
+            }
+
+            else -> viewModelScope.launch { applySettingsMutation(intent, settingsRepository) }
+        }
     }
 
     fun clearLaunchError() {
@@ -301,10 +322,13 @@ class HomeViewModel(
                 searchQuery = "",
                 isControlCenterOpen = false,
                 isStandbyOpen = false,
+                isSettingsOpen = false,
                 homeResetCount = state.homeResetCount + 1L,
             )
         }
-        viewModelScope.launch { settingsRepository.setLastPosition(VelaTab.GAMES, null) }
+        viewModelScope.launch {
+            settingsRepository.update { it.copy(lastTab = VelaTab.GAMES, lastSelectedKey = null) }
+        }
     }
 
     companion object {
@@ -349,7 +373,9 @@ private suspend fun applyPersistedOption(
             metadataRepository.setTabOverride(card.item.key, target)
         }
 
-        ItemOptionAction.TOGGLE_ALL_GAMES -> settingsRepository.setShowAllGamesOnHome(!sheet.showAllGamesOnHome)
+        ItemOptionAction.TOGGLE_ALL_GAMES -> settingsRepository.update {
+            it.copy(showAllGamesOnHome = !sheet.showAllGamesOnHome)
+        }
         else -> Unit
     }
 }
@@ -383,4 +409,32 @@ private suspend fun applyCategoryAssignIntent(
 
         else -> Unit
     }
+}
+
+private suspend fun applySettingsMutation(
+    intent: SettingsIntent,
+    repo: LauncherSettingsRepository,
+) {
+    repo.update { current -> transformSettings(current, intent) }
+}
+
+private fun transformSettings(current: LauncherSettings, intent: SettingsIntent): LauncherSettings = when (intent) {
+    is SettingsIntent.SetClockFormat -> current.copy(clockFormatMode = intent.mode)
+    is SettingsIntent.SetSoundVolume -> current.copy(soundVolumeLevel = intent.level)
+    is SettingsIntent.SetConfirmSwapped -> current.copy(confirmSwapped = intent.swapped)
+    is SettingsIntent.SetReduceMotion -> current.copy(reduceMotion = intent.enabled)
+    else -> transformAppearanceSetting(current, intent)
+}
+
+private fun transformAppearanceSetting(
+    current: LauncherSettings,
+    intent: SettingsIntent,
+): LauncherSettings = when (intent) {
+    is SettingsIntent.SetShowAllGames -> current.copy(showAllGamesOnHome = intent.showAll)
+    is SettingsIntent.SetBatteryDisplayMode -> current.copy(batteryDisplayMode = intent.mode)
+    is SettingsIntent.SetShowStartupSequence -> current.copy(showStartupSequence = intent.enabled)
+    is SettingsIntent.SetHideDuplicateApps -> current.copy(hideDuplicateApps = intent.enabled)
+    is SettingsIntent.SelectTheme -> current.copy(themeId = intent.themeId)
+    SettingsIntent.ClearWallpaper -> current.copy(launcherWallpaperUri = null)
+    else -> current
 }
