@@ -20,6 +20,7 @@
 - **Phase 7 (Standby Screen):** Complete — Theme-styled & pure-black Low-Power OLED Standby screen opened from Control Center with 12/24h/system clock, date, battery, Media3 controls, `FLAG_KEEP_SCREEN_ON`, in-app brightness dim/restore, minute-aligned updates, AMOLED burn-in drift, and tap/key/gamepad wake.
 - **Phase 8 (Settings, Localization, Audio & Startup):** Complete — 5-page Settings (System, Launcher, Theme, Language, About), pure-Kotlin 25-cue PCM UI sound synthesizer & `AudioTrack` engine (zero bundled binary audio), unified cyan→cobalt dust-wave + Vela logo startup sequence, and complete 10-language localization (`en, sv, de, fr, es, it, nl, pt, ru, ja`).
 - **Phase 9 (Optional Android Extras):** Complete — Strictly opt-in Accessibility Lock/Screenshot service (API 28+, hidden when disabled), opt-in Notification Listener external Now Playing monitor, SAF-only File Manager (`OpenDocumentTree`, conflict-safe copy with progress, mkdir/delete), and off-by-default Game Previews setting.
+- **Phase 10 (Performance, Accessibility & QA):** Complete — Bundled ART Baseline Profile (`baseline-prof.txt` + `profileinstaller`), R8 rules, TalkBack semantics & 200% font-scale support, WCAG 2.1 AA contrast verification across all 18 themes (`ThemeContrastTest`), 1,200+ app & edge-case QA tests, Compose UI navigation test, and [`docs/qa-checklist.md`](docs/qa-checklist.md).
 
 ## Building
 

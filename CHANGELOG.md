@@ -73,3 +73,9 @@ All notable changes to Vela are documented in this file.
 - Added SAF-only `SafFileRepository`, `SafConflictResolver`, and `FileManagerSheet` (`OpenDocumentTree` browsing, folder creation, conflict-safe duplicate with progress bar, and deletion — zero `MANAGE_EXTERNAL_STORAGE`).
 - Added optional `enableGamePreviews` setting (off by default, 900 ms dwell cue on focused games) and updated all 10 language string tables.
 - Added `Phase9ExtrasTest` covering `NowPlayingMerger` and `SafConflictResolver` (48 unit tests total).
+
+### Phase 10 — Performance, Accessibility & QA
+- Added `androidx.profileinstaller` (`1.4.1`) and curated ART Baseline Profile rules (`app/src/main/baseline-prof.txt`) covering cold-start, catalog, theme, backdrop, and hero-row hot paths, plus hardened `app/proguard-rules.pro` for release R8 minification.
+- Added TalkBack `semantics` (`Role.Tab`, `Role.Button`, `contentDescription`, `selected`) across `HomeTopBar` and `HeroCardRow`, multi-line title wrapping (`maxLines = 2`) for 200% font scaling, and frozen dust-wave motion under `reduceMotion` in `StartupOverlay`.
+- Added `ThemeContrastTest` enforcing WCAG 2.1 AA (`>= 4.5:1`) contrast across all 18 themes (and tuned `SLATE_EMERALD`'s pill fill from `#159485` to `#0C7266` with `#FFFFFF` ink to exceed 5.5:1).
+- Added `EdgeCaseQaTest` (1,200+ app catalog normalization/sorting/search, uninstalled pinned app resilience, personal + work profile isolation), Compose UI test `HomeNavigationUiTest` (`compileDebugAndroidTestKotlin` verified), and `docs/qa-checklist.md` (52 unit tests total).

@@ -36,6 +36,11 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.medhatk.vela.R
@@ -104,8 +109,13 @@ private fun ControlCenterTopButton(onClick: () -> Unit) {
     val theme = VelaTheme.spec
     val shape = RoundedCornerShape(14.dp)
     val strokeColor = theme.ink.textPrimary
+    val cd = stringResource(R.string.control_center_cd)
     Canvas(
         modifier = Modifier
+            .semantics {
+                contentDescription = cd
+                role = Role.Button
+            }
             .clip(shape)
             .background(theme.surface.panel)
             .border(1.dp, theme.surface.border, shape)
@@ -178,9 +188,16 @@ private fun TopBarTabPill(
         label = "tabFg",
     )
     val shape = RoundedCornerShape(18.dp)
+    val baseLabel = tabLabel(tab)
+    val displayText = if (categorySuffix != null) "$baseLabel · $categorySuffix" else baseLabel
 
     Row(
         modifier = Modifier
+            .semantics(mergeDescendants = true) {
+                contentDescription = displayText
+                this.selected = selected
+                role = Role.Tab
+            }
             .clip(shape)
             .background(bg)
             .then(
@@ -196,8 +213,6 @@ private fun TopBarTabPill(
             drawTopBarTabIcon(tab, fg)
         }
         AnimatedVisibility(visible = selected) {
-            val baseLabel = tabLabel(tab)
-            val displayText = if (categorySuffix != null) "$baseLabel · $categorySuffix" else baseLabel
             Text(
                 text = displayText,
                 color = fg,

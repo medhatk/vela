@@ -93,7 +93,8 @@ internal fun StartupOverlay(
         contentAlignment = Alignment.Center,
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            drawDustWave(particles, elapsedSec, masterAlpha)
+            val waveSec = if (reduceMotion) 0.85f else elapsedSec
+            drawDustWave(particles, waveSec, masterAlpha)
         }
         StartupLogoCluster(logoAlpha = logoAlpha, logoRiseDp = logoRiseDp)
     }

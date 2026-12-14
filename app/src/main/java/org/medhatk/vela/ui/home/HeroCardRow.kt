@@ -43,6 +43,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -195,8 +200,18 @@ private fun HeroCardTile(
         Modifier.border(1.dp, theme.surface.border.copy(alpha = 0.65f), shape)
     }
 
+    val cardCd = when (card) {
+        is HomeRowCard.AppCard -> card.item.label
+        is HomeRowCard.LibraryShortcutCard -> stringResource(R.string.tab_library)
+    }
+
     Box(
         modifier = Modifier
+            .semantics(mergeDescendants = true) {
+                contentDescription = cardCd
+                selected = layout.focused
+                role = Role.Button
+            }
             .offset(y = layout.lifted)
             .size(width = layout.width, height = layout.height)
             .shadow(elevation = if (layout.focused) 12.dp else 4.dp, shape = shape, clip = false)
@@ -316,7 +331,7 @@ private fun SelectedCardDetails(card: HomeRowCard, isMoveMode: Boolean) {
                 text = title,
                 color = theme.ink.textPrimary,
                 style = VelaTheme.typography.headline,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             SelectedCardBadges(card = current, isMoveMode = isMoveMode)

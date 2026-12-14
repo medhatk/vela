@@ -1,0 +1,20 @@
+# Curated ART Baseline Profile rules for Vela cold-start and 60 fps scrolling hot paths.
+HSPLorg/medhatk/vela/VelaApplication;->**(**)**
+HSPLorg/medhatk/vela/MainActivity;->**(**)**
+HSPLorg/medhatk/vela/MainActivityBridgeKt;->**(**)**
+HSPLorg/medhatk/vela/core/theme/VelaThemeRegistry;->**(**)**
+HSPLorg/medhatk/vela/core/theme/VelaThemeKt;->**(**)**
+HSPLorg/medhatk/vela/core/backdrop/VelaBackdropKt;->**(**)**
+HSPLorg/medhatk/vela/core/input/FocusReducer;->**(**)**
+HSPLorg/medhatk/vela/core/input/KeyEventMapper;->**(**)**
+HSPLorg/medhatk/vela/domain/HomeCatalogBuilder;->**(**)**
+HSPLorg/medhatk/vela/domain/AppCatalogNormalizer;->**(**)**
+HSPLorg/medhatk/vela/domain/AppSearchFilter;->**(**)**
+HSPLorg/medhatk/vela/data/LauncherAppsRepository;->**(**)**
+HSPLorg/medhatk/vela/data/DataStoreSettingsRepository;->**(**)**
+HSPLorg/medhatk/vela/data/SystemStatusRepository;->**(**)**
+HSPLorg/medhatk/vela/ui/home/HomeViewModel;->**(**)**
+HSPLorg/medhatk/vela/ui/home/HomeStateAssembler;->**(**)**
+HSPLorg/medhatk/vela/ui/home/HomeScreenKt;->**(**)**
+HSPLorg/medhatk/vela/ui/home/HomeTopBarKt;->**(**)**
+HSPLorg/medhatk/vela/ui/home/HeroCardRowKt;->**(**)**
