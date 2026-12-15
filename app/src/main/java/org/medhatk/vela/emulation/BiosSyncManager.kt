@@ -9,6 +9,7 @@ import java.io.File
 private const val TAG = "BiosSyncManager"
 private val BIOS_EXTENSIONS = setOf("bin", "rom", "bios", "img")
 private const val MAX_BIOS_BYTES = 16L * 1024L * 1024L
+private const val MAX_BIOS_SCAN_DEPTH = 1
 
 data class BiosStatus(
     val syncedFileNames: List<String> = emptyList(),
@@ -39,7 +40,11 @@ class BiosSyncManager(private val context: Context) {
         val treeUri = folderUriString?.takeIf { it.isNotBlank() }?.let { runCatching { Uri.parse(it) }.getOrNull() }
         val treeDocId = treeUri?.let { runCatching { DocumentsContract.getTreeDocumentId(it) }.getOrNull() }
         if (treeUri == null || treeDocId == null) return 0
-        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, treeDocId)
+        return syncSafDirectory(treeUri, treeDocId, depth = 0)
+    }
+
+    private fun syncSafDirectory(treeUri: Uri, parentDocId: String, depth: Int): Int {
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId)
         val projection = arrayOf(
             DocumentsContract.Document.COLUMN_DOCUMENT_ID,
             DocumentsContract.Document.COLUMN_DISPLAY_NAME,
@@ -47,6 +52,7 @@ class BiosSyncManager(private val context: Context) {
             DocumentsContract.Document.COLUMN_SIZE,
         )
         var copied = 0
+        val subDirs = mutableListOf<String>()
         runCatching {
             context.contentResolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
                 val idCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
@@ -54,16 +60,20 @@ class BiosSyncManager(private val context: Context) {
                 val mimeCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
                 val sizeCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_SIZE)
                 while (cursor.moveToNext()) {
+                    val docId = cursor.getString(idCol).orEmpty()
                     val mime = cursor.getString(mimeCol).orEmpty()
                     val name = cursor.getString(nameCol).orEmpty()
                     val size = cursor.getLong(sizeCol)
-                    if (isEligibleBiosFile(mime, name, size)) {
-                        val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, cursor.getString(idCol))
+                    if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
+                        if (depth < MAX_BIOS_SCAN_DEPTH && docId.isNotBlank()) subDirs.add(docId)
+                    } else if (isEligibleBiosFile(mime, name, size)) {
+                        val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
                         if (copyIfChanged(docUri, File(systemDirectory, name), size)) copied += 1
                     }
                 }
             }
-        }.onFailure { Log.w(TAG, "Failed syncing BIOS folder $folderUriString", it) }
+        }.onFailure { Log.w(TAG, "Failed syncing BIOS folder $parentDocId", it) }
+        subDirs.forEach { subDirId -> copied += syncSafDirectory(treeUri, subDirId, depth + 1) }
         return copied
     }
 

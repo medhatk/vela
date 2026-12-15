@@ -45,6 +45,7 @@ import org.medhatk.vela.core.ui.VelaActionGlyph
 import org.medhatk.vela.core.ui.VelaGlyphBadge
 import org.medhatk.vela.core.ui.VelaIconPillButton
 import org.medhatk.vela.domain.LaunchItem
+import org.medhatk.vela.emulation.EmulatorCoreRegistry
 
 data class SearchUiState(
     val query: String = "",
@@ -237,6 +238,8 @@ private fun SearchResultRow(
         value = withContext(Dispatchers.IO) { loadIcon(item) }
     }
 
+    val emuSpec = item.emulatedGame?.let { EmulatorCoreRegistry.bySystem(it.systemId) }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -247,22 +250,7 @@ private fun SearchResultRow(
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (iconBitmap != null) {
-            Image(
-                bitmap = iconBitmap!!,
-                contentDescription = stringResource(R.string.home_app_icon_cd, item.label),
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(9.dp)),
-            )
-        } else {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(theme.surface.cardPlaceholder),
-            )
-        }
+        SearchResultThumbnail(item = item, iconBitmap = iconBitmap, badge = emuSpec?.shortBadge)
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -273,7 +261,7 @@ private fun SearchResultRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = item.packageName,
+                text = item.emulatedGame?.fileName ?: item.packageName,
                 color = theme.ink.textSecondary,
                 style = VelaTheme.typography.label,
                 maxLines = 1,
@@ -281,7 +269,8 @@ private fun SearchResultRow(
             )
         }
         Text(
-            text = stringResource(if (item.isSystemGame) R.string.home_badge_game else R.string.home_badge_app),
+            text = emuSpec?.shortBadge
+                ?: stringResource(if (item.isSystemGame) R.string.home_badge_game else R.string.home_badge_app),
             color = theme.ink.pillInk,
             style = VelaTheme.typography.badge,
             modifier = Modifier
@@ -289,5 +278,35 @@ private fun SearchResultRow(
                 .background(theme.ink.pillFill)
                 .padding(horizontal = 6.dp, vertical = 2.dp),
         )
+    }
+}
+
+@Composable
+private fun SearchResultThumbnail(
+    item: LaunchItem,
+    iconBitmap: ImageBitmap?,
+    badge: String?,
+) {
+    val theme = VelaTheme.spec
+    if (iconBitmap != null) {
+        Image(
+            bitmap = iconBitmap,
+            contentDescription = stringResource(R.string.home_app_icon_cd, item.label),
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(9.dp)),
+        )
+    } else {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(9.dp))
+                .background(if (badge != null) theme.ink.pillFill else theme.surface.cardPlaceholder),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (badge != null) {
+                Text(text = badge, color = theme.ink.pillInk, style = VelaTheme.typography.badge)
+            }
+        }
     }
 }

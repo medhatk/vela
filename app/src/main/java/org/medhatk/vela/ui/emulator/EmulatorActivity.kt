@@ -69,7 +69,13 @@ class EmulatorActivity : ComponentActivity() {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() = togglePauseMenu()
+            override fun handleOnBackPressed() {
+                if (errorMessage != null || preparedData == null) {
+                    finish()
+                } else {
+                    togglePauseMenu()
+                }
+            }
         })
         prepareSession()
         setContent {
@@ -90,10 +96,6 @@ class EmulatorActivity : ComponentActivity() {
                         ),
                     ),
                     onAttachRetroView = ::attachRetroView,
-                    onDetachRetroView = {
-                        retroView?.let(lifecycle::removeObserver)
-                        retroView = null
-                    },
                     touchInput = TouchGamepadInput(
                         onKeyEvent = { action, keyCode -> retroView?.sendKeyEvent(action, keyCode, 0) },
                         onDpadAxis = { x, y -> retroView?.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, x, y, 0) },
@@ -112,8 +114,15 @@ class EmulatorActivity : ComponentActivity() {
     }
 
     override fun onPause() {
-        persistSramSafely()
+        if (errorMessage == null && preparedData != null) {
+            persistSramSafely(application as VelaApplication, game.id, retroView)
+        }
         super.onPause()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        retroView = null
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
@@ -194,7 +203,9 @@ class EmulatorActivity : ComponentActivity() {
             togglePauseMenu()
         },
         onExit = {
-            persistSramSafely()
+            if (errorMessage == null && preparedData != null) {
+                persistSramSafely(application as VelaApplication, game.id, retroView)
+            }
             finish()
         },
     )
@@ -229,15 +240,6 @@ class EmulatorActivity : ComponentActivity() {
         }
     }
 
-    private fun persistSramSafely() {
-        val view = retroView ?: return
-        val velaApp = application as VelaApplication
-        runCatching {
-            val sram = view.serializeSRAM()
-            if (sram.isNotEmpty()) velaApp.emulatorSaveStorage.writeSram(game.id, sram)
-        }.onFailure { Log.w(TAG, "Failed saving SRAM", it) }
-    }
-
     companion object {
         private const val EXTRA_GAME_ID = "vela.emu.id"
         private const val EXTRA_SYSTEM_CODE = "vela.emu.system"
@@ -267,4 +269,12 @@ class EmulatorActivity : ComponentActivity() {
             return if (valid) EmulatedGame(id!!, sys!!, title!!, uri!!, file!!, folder, 0L) else null
         }
     }
+}
+
+private fun persistSramSafely(velaApp: VelaApplication, gameId: String, view: GLRetroView?) {
+    if (view == null) return
+    runCatching {
+        val sram = view.serializeSRAM()
+        if (sram.isNotEmpty()) velaApp.emulatorSaveStorage.writeSram(gameId, sram)
+    }.onFailure { Log.w(TAG, "Failed saving SRAM", it) }
 }

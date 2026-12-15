@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -38,7 +37,6 @@ internal data class EmulatorPlayerContent(
 internal fun EmulatorPlayerHost(
     state: EmulatorPlayerContent,
     onAttachRetroView: (GLRetroView) -> Unit,
-    onDetachRetroView: () -> Unit,
     touchInput: TouchGamepadInput,
     onOpenMenu: () -> Unit,
     pauseCallbacks: EmulatorPauseCallbacks,
@@ -54,9 +52,6 @@ internal fun EmulatorPlayerHost(
             }
 
             else -> {
-                DisposableEffect(state.preparedData) {
-                    onDispose { onDetachRetroView() }
-                }
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
                     factory = { ctx -> GLRetroView(ctx, state.preparedData).also(onAttachRetroView) },

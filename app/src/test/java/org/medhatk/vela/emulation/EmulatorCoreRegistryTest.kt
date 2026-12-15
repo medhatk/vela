@@ -118,4 +118,24 @@ class EmulatorCoreRegistryTest {
         assertEquals(listOf("Mario 64"), n64Cards)
         assertEquals(listOf("Minish Cap"), gbaCards)
     }
+
+    @Test
+    fun subfolderFilteringAndCueTrackResolution_keepPerFolderIsolation() {
+        val entries = listOf(
+            SafRomEntry("GameA.cue", "content://a/cue", parentDocId = "dirA"),
+            SafRomEntry("GameA.img", "content://a/img", parentDocId = "dirA"),
+            SafRomEntry("Track 1.bin", "content://a/track1", parentDocId = "dirA"),
+            SafRomEntry("GameB.img", "content://b/img", parentDocId = "dirB"),
+            SafRomEntry("Track 1.bin", "content://b/track1", parentDocId = "dirB"),
+        )
+        val filtered = RomLibraryScanner.filterPlayableEntries(EmulatorCoreRegistry.PS1_CORE, entries)
+        assertEquals(listOf("GameA.cue", "GameB.img"), filtered.map { it.displayName })
+
+        val resolved = RomLibraryScanner.resolveCueTrackEntries(
+            cueContentUri = "content://a/cue",
+            referencedNames = listOf("Track 1.bin"),
+            allEntries = entries,
+        )
+        assertEquals(listOf("Track 1.bin" to "content://a/track1"), resolved.map { it.first to it.second.contentUri })
+    }
 }

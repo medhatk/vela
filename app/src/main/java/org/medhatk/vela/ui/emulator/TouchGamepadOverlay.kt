@@ -232,11 +232,12 @@ private fun FaceButtonsCluster(
     onKeyEvent: (Int, Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // LibretroDroid maps Android KEYCODE_BUTTON_{X,Y,A,B} directly to RetroPad {X(North),Y(West),A(East),B(South)}.
     Box(modifier = modifier.size(164.dp)) {
-        HoldCircleButton("Y", KeyEvent.KEYCODE_BUTTON_Y, onKeyEvent, Modifier.align(Alignment.TopCenter))
-        HoldCircleButton("X", KeyEvent.KEYCODE_BUTTON_X, onKeyEvent, Modifier.align(Alignment.CenterStart))
-        HoldCircleButton("B", KeyEvent.KEYCODE_BUTTON_B, onKeyEvent, Modifier.align(Alignment.CenterEnd))
-        HoldCircleButton("A", KeyEvent.KEYCODE_BUTTON_A, onKeyEvent, Modifier.align(Alignment.BottomCenter))
+        HoldCircleButton("X", KeyEvent.KEYCODE_BUTTON_X, onKeyEvent, Modifier.align(Alignment.TopCenter))
+        HoldCircleButton("Y", KeyEvent.KEYCODE_BUTTON_Y, onKeyEvent, Modifier.align(Alignment.CenterStart))
+        HoldCircleButton("A", KeyEvent.KEYCODE_BUTTON_A, onKeyEvent, Modifier.align(Alignment.CenterEnd))
+        HoldCircleButton("B", KeyEvent.KEYCODE_BUTTON_B, onKeyEvent, Modifier.align(Alignment.BottomCenter))
     }
 }
 

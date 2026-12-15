@@ -153,9 +153,10 @@ private fun N64RightCluster(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         N64CButtonsPad(onAnalogRight = onAnalogRight)
+        // Mupen64Plus-Next maps N64 B -> RetroPad Y (KEYCODE_BUTTON_Y) and N64 A -> RetroPad B (KEYCODE_BUTTON_B).
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            HoldCircleButton("B", KeyEvent.KEYCODE_BUTTON_B, onKeyEvent)
-            HoldCircleButton("A", KeyEvent.KEYCODE_BUTTON_A, onKeyEvent)
+            HoldCircleButton("B", KeyEvent.KEYCODE_BUTTON_Y, onKeyEvent)
+            HoldCircleButton("A", KeyEvent.KEYCODE_BUTTON_B, onKeyEvent)
         }
     }
 }
