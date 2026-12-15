@@ -95,7 +95,6 @@ fun HomeScreen(
     val effectiveBackdropUri = selectedGameMedia.backdropUri
         ?: uiState.activeCategoryBackgroundUri
         ?: uiState.settings.launcherWallpaperUri
-    val activePreviewVideoUri = resolveActivePreviewVideoUri(selectedGameMedia, uiState, mediaState, showStartupOverlay)
 
     Box(modifier = Modifier.fillMaxSize()) {
         VelaBackdrop()
@@ -109,7 +108,6 @@ fun HomeScreen(
             uiState = uiState,
             mediaState = mediaState,
             nowPlaying = extrasState.mergedNowPlaying,
-            previewVideoUri = activePreviewVideoUri,
             snackbarHostState = snackbarHostState,
             callbacks = callbacks,
         )
@@ -147,13 +145,11 @@ private fun rememberSelectedAccentTint(
     return accentTint
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun HomeScaffoldBody(
     uiState: HomeUiState,
     mediaState: MediaHubUiState,
     nowPlaying: org.medhatk.vela.domain.NowPlayingState,
-    previewVideoUri: String?,
     snackbarHostState: SnackbarHostState,
     callbacks: HomeCallbacks,
 ) {
@@ -172,7 +168,6 @@ private fun HomeScaffoldBody(
                 HomeTabContent(
                     uiState = uiState,
                     mediaState = mediaState,
-                    previewVideoUri = previewVideoUri,
                     callbacks = callbacks,
                 )
             }
@@ -301,7 +296,6 @@ private fun SwipeableTopBar(
 private fun HomeTabContent(
     uiState: HomeUiState,
     mediaState: MediaHubUiState,
-    previewVideoUri: String?,
     callbacks: HomeCallbacks,
 ) {
     val theme = VelaTheme.spec
@@ -355,7 +349,6 @@ private fun HomeTabContent(
                 cards = uiState.cards,
                 selectedIndex = uiState.focusState.selectedIndex,
                 isMoveMode = uiState.isMoveMode,
-                previewVideoUri = previewVideoUri,
                 callbacks = callbacks,
             )
         }
