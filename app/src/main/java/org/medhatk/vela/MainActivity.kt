@@ -20,11 +20,14 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -51,6 +54,8 @@ import org.medhatk.vela.ui.home.HomeViewModel
 import org.medhatk.vela.ui.media.MediaHubViewModel
 import org.medhatk.vela.ui.media.MediaPermissionStatus
 import org.medhatk.vela.ui.settings.ExtrasStatus
+import org.medhatk.vela.ui.startup.GameLaunchSplash
+import org.medhatk.vela.ui.startup.GameLaunchTarget
 
 class MainActivity : ComponentActivity() {
 
@@ -65,6 +70,7 @@ class MainActivity : ComponentActivity() {
     private var pendingRomSystem: EmulatedSystemId? = null
     private val controlSnapshotState = mutableStateOf(SystemControlSnapshot())
     private val startupVisibleState = mutableStateOf(true)
+    private val launchingGameState = mutableStateOf<GameLaunchTarget?>(null)
     private val extrasStatusState = mutableStateOf(ExtrasStatus())
     private val syncedBiosCountState = mutableIntStateOf(0)
     private val safTreeUriState = mutableStateOf<Uri?>(null)
@@ -170,6 +176,7 @@ class MainActivity : ComponentActivity() {
                 mediaHubViewModel = mediaHubViewModel,
                 controlSnapshotState = controlSnapshotState,
                 startupVisibleState = startupVisibleState,
+                launchingGameState = launchingGameState,
                 extrasStatusState = extrasStatusState,
                 syncedBiosCount = syncedBiosCountState.intValue,
                 safTreeUriState = safTreeUriState,
@@ -348,7 +355,17 @@ class MainActivity : ComponentActivity() {
                 runCatching { romFilePicker.launch(arrayOf("*/*")) }
             }
 
-            is HomeExternalEvent.LaunchEmulatedGame -> startActivity(EmulatorActivity.createIntent(this, event.game))
+            is HomeExternalEvent.LaunchEmulatedGame -> startActivity(
+                EmulatorActivity.createIntent(this, event.game, event.artworkUri),
+            )
+
+            is HomeExternalEvent.LaunchAndroidGame -> launchingGameState.value = GameLaunchTarget(
+                title = event.item.label,
+                systemBadge = getString(R.string.home_badge_game),
+                artworkUri = event.artworkUri,
+                launchItem = event.item,
+            )
+
             else -> return false
         }
         return true
@@ -405,6 +422,7 @@ private fun VelaLauncherRoot(
     mediaHubViewModel: MediaHubViewModel,
     controlSnapshotState: androidx.compose.runtime.MutableState<SystemControlSnapshot>,
     startupVisibleState: androidx.compose.runtime.MutableState<Boolean>,
+    launchingGameState: androidx.compose.runtime.MutableState<GameLaunchTarget?>,
     extrasStatusState: androidx.compose.runtime.MutableState<ExtrasStatus>,
     syncedBiosCount: Int,
     safTreeUriState: androidx.compose.runtime.MutableState<Uri?>,
@@ -433,6 +451,7 @@ private fun VelaLauncherRoot(
     LaunchedEffect(mediaHubViewModel) { mediaHubViewModel.permissionRequests.collect(onRequestMediaPermission) }
     BackHandler(enabled = true) {
         when {
+            launchingGameState.value != null -> launchingGameState.value = null
             startupVisibleState.value -> startupVisibleState.value = false
             safTreeUriState.value != null -> safTreeUriState.value = null
             !mediaHubViewModel.handleBackAction() -> homeViewModel.onAction(VelaAction.Back)
@@ -451,14 +470,57 @@ private fun VelaLauncherRoot(
         onDismissFileManager = { safTreeUriState.value = null },
     )
     VelaTheme(themeId = uiState.settings.themeId, reduceMotion = uiState.settings.reduceMotion) {
-        HomeScreen(
+        VelaRootStage(
             uiState = uiState,
             mediaState = mediaState,
             controlSnapshot = controlSnapshotState.value,
             extrasState = extrasOverlayState,
+            startupVisibleState = startupVisibleState,
+            launchingGameState = launchingGameState,
+            velaApp = velaApp,
+            homeViewModel = homeViewModel,
+            callbacks = callbacks,
+        )
+    }
+}
+
+@Suppress("LongParameterList")
+@androidx.compose.runtime.Composable
+private fun VelaRootStage(
+    uiState: org.medhatk.vela.ui.home.HomeUiState,
+    mediaState: org.medhatk.vela.ui.media.MediaHubUiState,
+    controlSnapshot: SystemControlSnapshot,
+    extrasState: HomeExtraOverlaysState,
+    startupVisibleState: androidx.compose.runtime.MutableState<Boolean>,
+    launchingGameState: androidx.compose.runtime.MutableState<GameLaunchTarget?>,
+    velaApp: VelaApplication,
+    homeViewModel: HomeViewModel,
+    callbacks: org.medhatk.vela.ui.home.HomeCallbacks,
+) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        HomeScreen(
+            uiState = uiState,
+            mediaState = mediaState,
+            controlSnapshot = controlSnapshot,
+            extrasState = extrasState,
             showStartupOverlay = startupVisibleState.value,
             onStartupFinished = { startupVisibleState.value = false },
             callbacks = callbacks,
         )
+        launchingGameState.value?.let { target ->
+            GameLaunchSplash(
+                target = target,
+                isContentReady = true,
+                reduceMotion = uiState.settings.reduceMotion,
+                minDurationSec = 1.05f,
+                loadCardArtwork = callbacks.loadCardArtwork,
+                loadIcon = callbacks.loadIcon,
+                onPlayLaunchSound = { velaApp.soundEngine.play(VelaSoundId.LAUNCH) },
+                onFinished = {
+                    launchingGameState.value = null
+                    target.launchItem?.let(homeViewModel::launchAndroidGameNow)
+                },
+            )
+        }
     }
 }

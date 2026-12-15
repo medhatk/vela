@@ -42,7 +42,7 @@ object VelaSoundSynthesizer {
     fun synthesize(soundId: VelaSoundId): ShortArray = when (soundId) {
         VelaSoundId.CHARGE -> renderVoices(durationSec = 0.58, voices = CHARGE_VOICES, peak = CHARGE_PEAK)
         VelaSoundId.BOOT -> renderVoices(durationSec = 1.95, voices = BOOT_VOICES, peak = DEFAULT_PEAK)
-        VelaSoundId.LAUNCH -> renderVoices(durationSec = 0.42, voices = LAUNCH_VOICES, peak = DEFAULT_PEAK)
+        VelaSoundId.LAUNCH -> renderVoices(durationSec = 0.95, voices = LAUNCH_VOICES, peak = DEFAULT_PEAK)
         else -> {
             val spec = CUE_SPECS.getValue(soundId)
             renderVoices(durationSec = spec.first, voices = spec.second, peak = DEFAULT_PEAK)
@@ -162,10 +162,47 @@ object VelaSoundSynthesizer {
     )
 
     private val LAUNCH_VOICES = listOf(
-        softTone(329.63, 329.63, tau = 0.16, startSec = 0.00, amp = 0.70),
-        softTone(493.88, 493.88, tau = 0.18, startSec = 0.04, amp = 0.85),
-        softTone(659.25, 659.25, tau = 0.20, startSec = 0.08, amp = 0.90),
-        softTone(739.99, 739.99, tau = 0.18, startSec = 0.12, amp = 0.65),
+        ToneVoice(
+            startSec = 0.00,
+            freqStartHz = 329.63,
+            amp = 0.62,
+            attackSec = 0.018,
+            partials = listOf(
+                HarmonicPartial(0.5, 0.14, 0.48),
+                HarmonicPartial(1.0, 1.00, 0.42),
+                HarmonicPartial(2.0, 0.24, 0.24),
+            ),
+        ),
+        ToneVoice(
+            startSec = 0.08,
+            freqStartHz = 493.88,
+            amp = 0.78,
+            attackSec = 0.018,
+            partials = listOf(
+                HarmonicPartial(1.0, 1.00, 0.44),
+                HarmonicPartial(2.0, 0.22, 0.25),
+            ),
+        ),
+        ToneVoice(
+            startSec = 0.17,
+            freqStartHz = 739.99,
+            amp = 0.86,
+            attackSec = 0.020,
+            partials = listOf(
+                HarmonicPartial(1.0, 1.00, 0.46),
+                HarmonicPartial(2.0, 0.20, 0.22),
+            ),
+        ),
+        ToneVoice(
+            startSec = 0.26,
+            freqStartHz = 987.77,
+            amp = 0.64,
+            attackSec = 0.025,
+            partials = listOf(
+                HarmonicPartial(1.0, 1.00, 0.50),
+                HarmonicPartial(1.5, 0.12, 0.28),
+            ),
+        ),
     )
 
     private val CUE_SPECS: Map<VelaSoundId, Pair<Double, List<ToneVoice>>> = mapOf(

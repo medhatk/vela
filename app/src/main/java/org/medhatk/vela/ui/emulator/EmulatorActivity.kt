@@ -24,8 +24,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.medhatk.vela.ActivityImageLoader
 import org.medhatk.vela.R
 import org.medhatk.vela.VelaApplication
+import org.medhatk.vela.core.audio.VelaSoundId
 import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.core.theme.VelaThemeId
 import org.medhatk.vela.domain.EmulatedGame
@@ -37,6 +39,7 @@ import org.medhatk.vela.emulation.EmulatorGraphicsQuality
 import org.medhatk.vela.emulation.EmulatorGraphicsResolver
 import org.medhatk.vela.emulation.EmulatorShaderPreset
 import org.medhatk.vela.emulation.TouchControlSlot
+import org.medhatk.vela.ui.startup.GameLaunchTarget
 import java.io.File
 
 private const val TAG = "EmulatorActivity"
@@ -58,6 +61,9 @@ class EmulatorActivity : ComponentActivity() {
     private var graphicsQuality by mutableStateOf(EmulatorGraphicsQuality.BALANCED)
     private var shaderPreset by mutableStateOf(EmulatorShaderPreset.DEFAULT)
     private var themeId by mutableStateOf(VelaThemeId.VELA_DEEP)
+    private var reduceMotion by mutableStateOf(false)
+    private var isBootSplashVisible by mutableStateOf(true)
+    private var artworkUri: String? = null
     private var populatedSlots by mutableStateOf<Set<Int>>(emptySet())
     private var statusNotice by mutableStateOf<String?>(null)
     private lateinit var game: EmulatedGame
@@ -71,12 +77,13 @@ class EmulatorActivity : ComponentActivity() {
             return
         }
         game = parsed
+        artworkUri = intent.getStringExtra(EXTRA_ARTWORK_URI) ?: parsed.coverArtworkUri
         coreSpec = EmulatorCoreRegistry.bySystem(game.systemId)
         configureImmersiveWindow(this)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
-                    errorMessage != null || preparedData == null -> finish()
+                    errorMessage != null || preparedData == null || isBootSplashVisible -> finish()
                     isEditingLayout -> togglePauseMenu(exitEditMode = true)
                     else -> togglePauseMenu()
                 }
@@ -84,13 +91,21 @@ class EmulatorActivity : ComponentActivity() {
         })
         prepareSession()
         setContent {
-            VelaTheme(themeId = themeId, reduceMotion = false) {
+            VelaTheme(themeId = themeId, reduceMotion = reduceMotion) {
                 EmulatorPlayerHost(
                     state = buildPlayerContent(),
                     onAttachRetroView = ::attachRetroView,
                     touchInput = buildTouchInput { retroView },
                     onOpenMenu = { togglePauseMenu() },
                     pauseCallbacks = buildPauseCallbacks(),
+                    bootSplashCallbacks = EmulatorBootSplashCallbacks(
+                        loadCardArtwork = { uri -> ActivityImageLoader.loadCardArtwork(this, uri) },
+                        onPlayLaunchSound = { (application as VelaApplication).soundEngine.play(VelaSoundId.LAUNCH) },
+                        onFinished = {
+                            isBootSplashVisible = false
+                            retroView?.audioEnabled = !isPausedMenuOpen && !isEditingLayout
+                        },
+                    ),
                 )
             }
         }
@@ -109,8 +124,9 @@ class EmulatorActivity : ComponentActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        val activeGame = !isPausedMenuOpen && !isEditingLayout
+        val activeGame = !isPausedMenuOpen && !isEditingLayout && !isBootSplashVisible
         val handled = when {
+            isBootSplashVisible -> false
             keyCode == KeyEvent.KEYCODE_BUTTON_MODE || keyCode == KeyEvent.KEYCODE_ESCAPE -> {
                 if (isEditingLayout) togglePauseMenu(exitEditMode = true) else togglePauseMenu()
                 true
@@ -123,11 +139,13 @@ class EmulatorActivity : ComponentActivity() {
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean =
-        (!isPausedMenuOpen && !isEditingLayout && event != null && retroView?.onKeyUp(keyCode, event) == true) ||
+        (!isPausedMenuOpen && !isEditingLayout && !isBootSplashVisible &&
+            event != null && retroView?.onKeyUp(keyCode, event) == true) ||
             super.onKeyUp(keyCode, event)
 
     override fun onGenericMotionEvent(event: MotionEvent?): Boolean =
-        (!isPausedMenuOpen && !isEditingLayout && event != null && retroView?.onGenericMotionEvent(event) == true) ||
+        (!isPausedMenuOpen && !isEditingLayout && !isBootSplashVisible &&
+            event != null && retroView?.onGenericMotionEvent(event) == true) ||
             super.onGenericMotionEvent(event)
 
     private fun buildPlayerContent(): EmulatorPlayerContent = EmulatorPlayerContent(
@@ -135,6 +153,14 @@ class EmulatorActivity : ComponentActivity() {
         preparedData = preparedData,
         errorMessage = errorMessage,
         isPausedMenuOpen = isPausedMenuOpen,
+        bootSplashTarget = GameLaunchTarget(
+            title = game.title,
+            systemBadge = coreSpec.shortBadge,
+            systemId = game.systemId,
+            artworkUri = artworkUri,
+        ),
+        showBootSplash = isBootSplashVisible,
+        reduceMotion = reduceMotion,
         editState = TouchOverlayEditState(
             layout = touchLayout,
             isEditMode = isEditingLayout,
@@ -164,10 +190,12 @@ class EmulatorActivity : ComponentActivity() {
 
     private fun attachRetroView(view: GLRetroView) {
         retroView = view
+        if (isBootSplashVisible) view.audioEnabled = false
         lifecycle.addObserver(view)
         lifecycleScope.launch {
             view.getGLRetroErrors().collect { code ->
                 Log.e(TAG, "LibretroDroid error code=$code")
+                isBootSplashVisible = false
                 errorMessage = getString(R.string.emu_error_core_failed, code)
             }
         }
@@ -178,6 +206,7 @@ class EmulatorActivity : ComponentActivity() {
         lifecycleScope.launch {
             val settings = velaApp.settingsRepository.settings.first()
             themeId = settings.themeId
+            reduceMotion = settings.reduceMotion
             showTouchControls = settings.showTouchControls
             graphicsQuality = settings.emulatorGraphicsQuality
             shaderPreset = settings.emulatorShaderPreset
@@ -201,7 +230,12 @@ class EmulatorActivity : ComponentActivity() {
                     preferLowLatencyAudio = true
                 }
             }
-            if (data == null) errorMessage = getString(R.string.emu_error_open_rom) else preparedData = data
+            if (data == null) {
+                isBootSplashVisible = false
+                errorMessage = getString(R.string.emu_error_open_rom)
+            } else {
+                preparedData = data
+            }
         }
     }
 
@@ -305,8 +339,9 @@ class EmulatorActivity : ComponentActivity() {
         private const val EXTRA_CONTENT_URI = "vela.emu.uri"
         private const val EXTRA_FILE_NAME = "vela.emu.file"
         private const val EXTRA_FOLDER_URI = "vela.emu.folder"
+        private const val EXTRA_ARTWORK_URI = "vela.emu.artwork"
 
-        fun createIntent(context: Context, game: EmulatedGame): Intent =
+        fun createIntent(context: Context, game: EmulatedGame, artworkUri: String? = null): Intent =
             Intent(context, EmulatorActivity::class.java).apply {
                 putExtra(EXTRA_GAME_ID, game.id)
                 putExtra(EXTRA_SYSTEM_CODE, game.systemId.code)
@@ -314,6 +349,7 @@ class EmulatorActivity : ComponentActivity() {
                 putExtra(EXTRA_CONTENT_URI, game.contentUri)
                 putExtra(EXTRA_FILE_NAME, game.fileName)
                 putExtra(EXTRA_FOLDER_URI, game.folderUri)
+                putExtra(EXTRA_ARTWORK_URI, artworkUri ?: game.coverArtworkUri)
             }
 
         private fun parseLaunchGame(intent: Intent): EmulatedGame? {

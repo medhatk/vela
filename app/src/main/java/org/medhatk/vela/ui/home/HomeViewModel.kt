@@ -47,7 +47,8 @@ sealed interface HomeExternalEvent {
     data object OpenAccessibilitySettings : HomeExternalEvent
     data object OpenNotificationListenerSettings : HomeExternalEvent
     data object OpenSafFileManager : HomeExternalEvent
-    data class LaunchEmulatedGame(val game: EmulatedGame) : HomeExternalEvent
+    data class LaunchEmulatedGame(val game: EmulatedGame, val artworkUri: String? = null) : HomeExternalEvent
+    data class LaunchAndroidGame(val item: LaunchItem, val artworkUri: String? = null) : HomeExternalEvent
     data object PickBiosFolder : HomeExternalEvent
     data object ClearBiosFolder : HomeExternalEvent
     data class PickRomFolder(val systemId: EmulatedSystemId) : HomeExternalEvent
@@ -235,13 +236,23 @@ class HomeViewModel(
             is HomeRowCard.LibraryShortcutCard -> selectTab(VelaTab.LIBRARY)
             is HomeRowCard.AppCard -> {
                 val emuGame = card.item.emulatedGame
-                val launched = if (emuGame != null) {
-                    _externalEvents.tryEmit(HomeExternalEvent.LaunchEmulatedGame(emuGame))
-                    true
-                } else {
-                    appRepository.launch(card.item)
+                val artworkUri = card.metadata.customArtworkUri
+                    ?: uiState.value.searchState?.artworkByKey?.get(card.item.key)
+                    ?: emuGame?.coverArtworkUri
+                val launched = when {
+                    emuGame != null -> {
+                        _externalEvents.tryEmit(HomeExternalEvent.LaunchEmulatedGame(emuGame, artworkUri))
+                        true
+                    }
+
+                    card.isGameEffective -> {
+                        _externalEvents.tryEmit(HomeExternalEvent.LaunchAndroidGame(card.item, artworkUri))
+                        true
+                    }
+
+                    else -> appRepository.launch(card.item)
                 }
-                if (launched) {
+                if (launched && (emuGame != null || !card.isGameEffective)) {
                     viewModelScope.launch {
                         metadataRepository.recordLaunch(card.item.key, System.currentTimeMillis())
                     }
@@ -255,6 +266,17 @@ class HomeViewModel(
                     )
                 }
             }
+        }
+    }
+
+    fun launchAndroidGameNow(item: LaunchItem) {
+        val launched = appRepository.launch(item)
+        if (launched) {
+            viewModelScope.launch {
+                metadataRepository.recordLaunch(item.key, System.currentTimeMillis())
+            }
+        } else {
+            interaction.update { it.copy(failedLaunchLabel = item.label) }
         }
     }
 

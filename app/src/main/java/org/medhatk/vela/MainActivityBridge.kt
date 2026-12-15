@@ -125,7 +125,14 @@ internal fun createHomeCallbacks(
         onSelectTab = { sound.play(VelaSoundId.SWIPE); homeViewModel.selectTab(it) },
         onSelectIndex = { sound.play(VelaSoundId.TILE); homeViewModel.selectIndex(it) },
         onActivateCard = { card ->
-            sound.play(if (card is HomeRowCard.AppCard) VelaSoundId.LAUNCH else VelaSoundId.SELECT)
+            val playsBootSplash = card is HomeRowCard.AppCard &&
+                (card.item.emulatedGame != null || card.isGameEffective)
+            val cue = when {
+                card !is HomeRowCard.AppCard -> VelaSoundId.SELECT
+                playsBootSplash -> VelaSoundId.SELECT
+                else -> VelaSoundId.LAUNCH
+            }
+            sound.play(cue)
             homeViewModel.activateCard(card)
         },
         onOpenOptions = { sound.play(VelaSoundId.OPEN); homeViewModel.onAction(VelaAction.Options) },

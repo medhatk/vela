@@ -140,7 +140,7 @@ private fun VelaActionGlyph.toRoundedVector(): ImageVector = when (this) {
     VelaActionGlyph.THEMES, VelaActionGlyph.VELA_MARK -> Icons.Rounded.Palette
 }
 
-private fun DrawScope.drawVelaSail(color: Color) {
+internal fun DrawScope.drawVelaSail(color: Color) {
     val path = Path().apply {
         moveTo(size.width * 0.18f, size.height * 0.16f)
         lineTo(size.width * 0.36f, size.height * 0.16f)
