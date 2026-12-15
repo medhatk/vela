@@ -24,6 +24,7 @@ class RoomEmulatedGameRepository(
                 fileName = entity.fileName,
                 folderUri = entity.folderUri,
                 addedAtMillis = entity.addedAtMillis,
+                coverArtworkUri = entity.coverArtworkUri,
             )
         }
     }
@@ -70,5 +71,6 @@ class RoomEmulatedGameRepository(
         fileName = fileName,
         folderUri = folderUri,
         addedAtMillis = addedAtMillis,
+        coverArtworkUri = coverArtworkUri,
     )
 }

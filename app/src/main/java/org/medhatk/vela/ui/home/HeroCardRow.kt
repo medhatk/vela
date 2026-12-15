@@ -267,9 +267,9 @@ private fun AppCardArtwork(
     loadCardArtwork: (String) -> ImageBitmap?,
 ) {
     val theme = VelaTheme.spec
-    val customUri = card.metadata.customArtworkUri
-    val customBitmap by produceState<ImageBitmap?>(initialValue = null, key1 = customUri) {
-        value = customUri?.let { uri -> withContext(Dispatchers.IO) { loadCardArtwork(uri) } }
+    val artworkUri = card.metadata.customArtworkUri ?: card.item.emulatedGame?.coverArtworkUri
+    val customBitmap by produceState<ImageBitmap?>(initialValue = null, key1 = artworkUri) {
+        value = artworkUri?.let { uri -> withContext(Dispatchers.IO) { loadCardArtwork(uri) } }
     }
     val iconBitmap by produceState<ImageBitmap?>(initialValue = null, key1 = card.item.key) {
         value = withContext(Dispatchers.IO) { loadIcon(card.item) }

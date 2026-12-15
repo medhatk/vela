@@ -11,6 +11,7 @@ data class EmulatedGame(
     val fileName: String,
     val folderUri: String?,
     val addedAtMillis: Long,
+    val coverArtworkUri: String? = null,
 ) {
     /** Converts into a first-class [LaunchItem] so emulated games appear directly in Games/Library/Search. */
     fun toLaunchItem(): LaunchItem = LaunchItem(

@@ -109,6 +109,7 @@ class VelaApplication : Application() {
                 VelaDatabase.MIGRATION_2_3,
                 VelaDatabase.MIGRATION_3_4,
                 VelaDatabase.MIGRATION_4_5,
+                VelaDatabase.MIGRATION_5_6,
             )
             .build()
         metadataRepository = RoomAppMetadataRepository(database.appMetadataDao())

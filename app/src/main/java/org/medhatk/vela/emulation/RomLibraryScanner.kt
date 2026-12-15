@@ -22,22 +22,31 @@ internal data class SafRomEntry(
  * Discovers playable ROM files from SAF folders/documents and opens [VirtualFile] descriptors
  * (including `.cue` sibling tracks) for LibretroDroid without copying huge disc images.
  */
-class RomLibraryScanner(private val context: Context) {
+class RomLibraryScanner(
+    private val context: Context,
+    private val coverExtractor: RomCoverExtractor = RomCoverExtractor(context),
+) {
 
     fun scanFolder(systemId: EmulatedSystemId, folderUriString: String): List<EmulatedGame> {
         val spec = EmulatorCoreRegistry.bySystem(systemId)
+        val rootDocId = runCatching { DocumentsContract.getTreeDocumentId(Uri.parse(folderUriString)) }.getOrNull()
         val entries = listSafChildren(folderUriString)
         val playable = filterPlayableEntries(spec, entries)
         val now = System.currentTimeMillis()
         return playable.map { entry ->
+            val id = stableGameId(systemId, entry.contentUri)
+            val title = EmulatorCoreRegistry.cleanRomTitle(entry.displayName)
+            val autoCover = resolveLocalCoverUri(entry, title, rootDocId, entries)
+                ?: coverExtractor.extractCoverToFileUri(id, entry.contentUri, entry.displayName)
             EmulatedGame(
-                id = stableGameId(systemId, entry.contentUri),
+                id = id,
                 systemId = systemId,
-                title = EmulatorCoreRegistry.cleanRomTitle(entry.displayName),
+                title = title,
                 contentUri = entry.contentUri,
                 fileName = entry.displayName,
                 folderUri = folderUriString,
                 addedAtMillis = now,
+                coverArtworkUri = autoCover,
             )
         }
     }
@@ -47,14 +56,16 @@ class RomLibraryScanner(private val context: Context) {
         val name = queryDisplayName(documentUri)?.takeIf { EmulatorCoreRegistry.isSupportedFor(spec, it) }
         return name?.let { validName ->
             val uriString = documentUri.toString()
+            val id = stableGameId(systemId, uriString)
             EmulatedGame(
-                id = stableGameId(systemId, uriString),
+                id = id,
                 systemId = systemId,
                 title = EmulatorCoreRegistry.cleanRomTitle(validName),
                 contentUri = uriString,
                 fileName = validName,
                 folderUri = null,
                 addedAtMillis = System.currentTimeMillis(),
+                coverArtworkUri = coverExtractor.extractCoverToFileUri(id, uriString, validName),
             )
         }
     }
@@ -138,6 +149,39 @@ class RomLibraryScanner(private val context: Context) {
 
     companion object {
         private val CUE_FILE_REGEX = Regex("""FILE\s+"([^"]+)"""", RegexOption.IGNORE_CASE)
+        private val IMAGE_EXTENSIONS = setOf("png", "jpg", "jpeg", "webp")
+        private val GENERIC_COVER_STEMS = setOf("cover", "folder", "boxart", "front", "poster")
+
+        internal fun resolveLocalCoverUri(
+            romEntry: SafRomEntry,
+            cleanTitle: String,
+            rootDocId: String?,
+            allEntries: List<SafRomEntry>,
+        ): String? {
+            val images = allEntries.filter { EmulatorCoreRegistry.extensionOf(it.displayName) in IMAGE_EXTENSIONS }
+            if (images.isEmpty()) return null
+            val rawStem = romEntry.displayName.substringBeforeLast('.', romEntry.displayName).trim().lowercase()
+            val cleanStem = cleanTitle.trim().lowercase()
+            val byStem = images.associateBy {
+                it.displayName.substringBeforeLast('.', it.displayName).trim().lowercase()
+            }
+            val sameDirMatch = images.firstOrNull { img ->
+                img.parentDocId == romEntry.parentDocId &&
+                    img.displayName.substringBeforeLast('.', img.displayName).trim().lowercase() in
+                    setOf(rawStem, cleanStem)
+            }
+            val isDedicatedSubfolder = rootDocId != null && romEntry.parentDocId != rootDocId
+            val subfolderGeneric = if (isDedicatedSubfolder) {
+                images.firstOrNull { img ->
+                    img.parentDocId == romEntry.parentDocId &&
+                        img.displayName.substringBeforeLast('.', img.displayName).trim().lowercase() in
+                        GENERIC_COVER_STEMS
+                }
+            } else {
+                null
+            }
+            return (sameDirMatch ?: byStem[rawStem] ?: byStem[cleanStem] ?: subfolderGeneric)?.contentUri
+        }
 
         internal fun filterPlayableEntries(
             spec: EmulatorCoreSpec,

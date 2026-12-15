@@ -17,6 +17,7 @@ data class EmulatedGameEntity(
     val fileName: String,
     val folderUri: String?,
     val addedAtMillis: Long,
+    val coverArtworkUri: String? = null,
 )
 
 @Entity(tableName = "emulator_folders")
