@@ -26,6 +26,7 @@ internal object OnlineCoverArtMatcher {
         EmulatedSystemId.N64 -> "Nintendo - Nintendo 64"
         EmulatedSystemId.GBA -> "Nintendo - Game Boy Advance"
         EmulatedSystemId.PSP -> "Sony - PlayStation Portable"
+        EmulatedSystemId.SNES -> "Nintendo - Super Nintendo Entertainment System"
     }
 
     fun sanitizeLibretroName(raw: String): String = raw

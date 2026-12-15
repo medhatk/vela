@@ -70,6 +70,10 @@ object EmulatorGraphicsResolver {
         (EmulatedSystemId.GBA to EmulatorGraphicsQuality.BALANCED) to "1x · Native",
         (EmulatedSystemId.GBA to EmulatorGraphicsQuality.HIGH) to "1x · Blend",
         (EmulatedSystemId.GBA to EmulatorGraphicsQuality.ULTRA) to "1x · Blend",
+        (EmulatedSystemId.SNES to EmulatorGraphicsQuality.LOW) to "1x · Fast RGB565",
+        (EmulatedSystemId.SNES to EmulatorGraphicsQuality.BALANCED) to "1x · Auto Blend",
+        (EmulatedSystemId.SNES to EmulatorGraphicsQuality.HIGH) to "2x · Sharp 512",
+        (EmulatedSystemId.SNES to EmulatorGraphicsQuality.ULTRA) to "2x · Smooth 512",
     )
 
     private fun overridesFor(
@@ -80,6 +84,7 @@ object EmulatorGraphicsResolver {
         EmulatedSystemId.N64 -> n64Overrides(quality)
         EmulatedSystemId.PS1 -> ps1Overrides(quality)
         EmulatedSystemId.GBA -> gbaOverrides(quality)
+        EmulatedSystemId.SNES -> snesOverrides(quality)
     }
 
     private fun pspOverrides(quality: EmulatorGraphicsQuality): Map<String, String> = when (quality) {
@@ -162,6 +167,28 @@ object EmulatorGraphicsResolver {
         EmulatorGraphicsQuality.HIGH, EmulatorGraphicsQuality.ULTRA -> mapOf(
             "mgba_frameskip" to "0",
             "mgba_interframe_blending" to "smart",
+        )
+    }
+
+    private fun snesOverrides(quality: EmulatorGraphicsQuality): Map<String, String> = when (quality) {
+        EmulatorGraphicsQuality.LOW -> mapOf(
+            "supafaust_pixel_format" to "rgb565",
+            "supafaust_h_filter" to "phr256blend",
+        )
+
+        EmulatorGraphicsQuality.BALANCED -> mapOf(
+            "supafaust_pixel_format" to "rgb565",
+            "supafaust_h_filter" to "phr256blend_auto512",
+        )
+
+        EmulatorGraphicsQuality.HIGH -> mapOf(
+            "supafaust_pixel_format" to "xrgb8888",
+            "supafaust_h_filter" to "512",
+        )
+
+        EmulatorGraphicsQuality.ULTRA -> mapOf(
+            "supafaust_pixel_format" to "xrgb8888",
+            "supafaust_h_filter" to "512_blend",
         )
     }
 }

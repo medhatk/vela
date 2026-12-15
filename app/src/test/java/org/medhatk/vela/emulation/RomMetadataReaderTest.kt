@@ -80,6 +80,24 @@ class RomMetadataReaderTest {
         assertEquals("USA (NTSC-U)", parsed?.region)
     }
 
+    @Test
+    fun parseSnesHeader_extractsTitleRegionAndVersion() {
+        val raw = ByteArray(32)
+        "SUPER METROID        ".toByteArray(Charsets.US_ASCII).copyInto(raw, 0)
+        raw[25] = 0x01 // USA
+        raw[27] = 0x00 // rev 1.0
+        val buf = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
+        buf.putShort(28, 0xABCD.toShort())
+        buf.putShort(30, (0xABCD xor 0xFFFF).toShort())
+
+        val parsed = RomMetadataReader.parseSnesHeader(raw, "SNES LoROM")
+        assertNotNull(parsed)
+        assertEquals("SUPER METROID", parsed?.internalTitle)
+        assertEquals("USA", parsed?.region)
+        assertEquals("1.0", parsed?.version)
+        assertEquals("SNES LoROM", parsed?.formatLabel)
+    }
+
     private fun buildSyntheticSfo(entries: List<Pair<String, String>>): ByteArray {
         val keysOut = ByteArrayOutputStream()
         val dataOut = ByteArrayOutputStream()

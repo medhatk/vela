@@ -30,6 +30,8 @@ class EmulatorCoreRegistryTest {
         assertEquals(EmulatedSystemId.N64, EmulatorCoreRegistry.detectSystemForFileName("Banjo.v64"))
         assertEquals(EmulatedSystemId.GBA, EmulatorCoreRegistry.detectSystemForFileName("Metroid Fusion.gba"))
         assertEquals(EmulatedSystemId.PSP, EmulatorCoreRegistry.detectSystemForFileName("God of War.cso"))
+        assertEquals(EmulatedSystemId.SNES, EmulatorCoreRegistry.detectSystemForFileName("Chrono Trigger.sfc"))
+        assertEquals(EmulatedSystemId.SNES, EmulatorCoreRegistry.detectSystemForFileName("Super Metroid.smc"))
         assertTrue(EmulatorCoreRegistry.isSupportedFor(EmulatorCoreRegistry.PSP_CORE, "Crisis Core.iso"))
         assertNull(EmulatorCoreRegistry.detectSystemForFileName("readme.txt"))
     }
@@ -89,6 +91,7 @@ class EmulatorCoreRegistryTest {
                 VelaTab.System(EmulatedSystemId.N64),
                 VelaTab.System(EmulatedSystemId.GBA),
                 VelaTab.System(EmulatedSystemId.PSP),
+                VelaTab.System(EmulatedSystemId.SNES),
                 VelaTab.APPS,
                 VelaTab.LIBRARY,
                 VelaTab.MEDIA,
@@ -98,6 +101,7 @@ class EmulatorCoreRegistryTest {
         assertEquals(VelaTab.System(EmulatedSystemId.N64), VelaTab.fromStorageKey("SYSTEM:n64"))
         assertEquals(VelaTab.System(EmulatedSystemId.GBA), VelaTab.fromStorageKey("SYSTEM:gba"))
         assertEquals(VelaTab.System(EmulatedSystemId.PSP), VelaTab.fromStorageKey("SYSTEM:psp"))
+        assertEquals(VelaTab.System(EmulatedSystemId.SNES), VelaTab.fromStorageKey("SYSTEM:snes"))
 
         val androidGame = LaunchItem("com.android.game", "Main", "Android Racer", 0L, false, true, 1L)
         val ps1Game = EmulatedGame("ps1_1", EmulatedSystemId.PS1, "Tekken 3", "u1", "t3.chd", null, 2L).toLaunchItem()
@@ -105,7 +109,9 @@ class EmulatorCoreRegistryTest {
         val gbaGame = EmulatedGame("gba_1", EmulatedSystemId.GBA, "Minish Cap", "u3", "mc.gba", null, 4L).toLaunchItem()
         val pspGame = EmulatedGame("psp_1", EmulatedSystemId.PSP, "Lumines", "u4", "lumines.cso", null, 5L)
             .toLaunchItem()
-        val all = listOf(androidGame, ps1Game, n64Game, gbaGame, pspGame)
+        val snesGame = EmulatedGame("snes_1", EmulatedSystemId.SNES, "Chrono Trigger", "u5", "ct.sfc", null, 6L)
+            .toLaunchItem()
+        val all = listOf(androidGame, ps1Game, n64Game, gbaGame, pspGame, snesGame)
 
         val gamesCards = HomeCatalogBuilder.buildRow(CatalogBuildRequest(VelaTab.GAMES, all, emptyMap(), true))
             .filterIsInstance<HomeRowCard.AppCard>().map { it.item.label }
@@ -121,12 +127,19 @@ class EmulatorCoreRegistryTest {
         val pspCards = HomeCatalogBuilder.buildRow(
             CatalogBuildRequest(VelaTab.System(EmulatedSystemId.PSP), all, emptyMap(), true),
         ).filterIsInstance<HomeRowCard.AppCard>().map { it.item.label }
+        val snesCards = HomeCatalogBuilder.buildRow(
+            CatalogBuildRequest(VelaTab.System(EmulatedSystemId.SNES), all, emptyMap(), true),
+        ).filterIsInstance<HomeRowCard.AppCard>().map { it.item.label }
 
-        assertEquals(setOf("Android Racer", "Tekken 3", "Mario 64", "Minish Cap", "Lumines"), gamesCards.toSet())
+        assertEquals(
+            setOf("Android Racer", "Tekken 3", "Mario 64", "Minish Cap", "Lumines", "Chrono Trigger"),
+            gamesCards.toSet(),
+        )
         assertEquals(listOf("Tekken 3"), ps1Cards)
         assertEquals(listOf("Mario 64"), n64Cards)
         assertEquals(listOf("Minish Cap"), gbaCards)
         assertEquals(listOf("Lumines"), pspCards)
+        assertEquals(listOf("Chrono Trigger"), snesCards)
     }
 
     @Test

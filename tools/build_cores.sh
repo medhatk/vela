@@ -77,4 +77,17 @@ for ABI in arm64-v8a armeabi-v7a; do
      "${JNI_OUT}/${ABI}/libppsspp_libretro_android.so"
 done
 
-echo "Built PCSX-ReARMed, Mupen64Plus-Next GLES3, mGBA, and PPSSPP cores into ${JNI_OUT}"
+if [ ! -d "${WORK_DIR}/beetle-supafaust-libretro" ]; then
+  git clone --depth=1 https://github.com/libretro/beetle-supafaust-libretro.git "${WORK_DIR}/beetle-supafaust-libretro"
+fi
+
+pushd "${WORK_DIR}/beetle-supafaust-libretro/jni" >/dev/null
+"${NDK_BUILD}" -j"$(nproc)" APP_ABI="arm64-v8a armeabi-v7a"
+popd >/dev/null
+
+for ABI in arm64-v8a armeabi-v7a; do
+  cp "${WORK_DIR}/beetle-supafaust-libretro/libs/${ABI}/libretro.so" \
+     "${JNI_OUT}/${ABI}/libmednafen_supafaust_libretro_android.so"
+done
+
+echo "Built PCSX-ReARMed, Mupen64Plus-Next GLES3, mGBA, PPSSPP, and Beetle Supafaust cores into ${JNI_OUT}"

@@ -41,6 +41,7 @@ private fun VelaTab.toRoundedIcon(): ImageVector = when (this) {
         EmulatedSystemId.N64 -> Icons.Rounded.VideogameAsset
         EmulatedSystemId.GBA -> Icons.Rounded.Gamepad
         EmulatedSystemId.PSP -> Icons.Rounded.StayCurrentLandscape
+        EmulatedSystemId.SNES -> Icons.Rounded.SportsEsports
     }
 
     VelaTab.APPS -> Icons.Rounded.Apps

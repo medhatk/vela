@@ -497,6 +497,7 @@ private fun signatureAuraColor(systemId: EmulatedSystemId?, fallbackAccent: Colo
     EmulatedSystemId.N64 -> Color(0xFF34D0A1)
     EmulatedSystemId.GBA -> Color(0xFF8F7AFF)
     EmulatedSystemId.PSP -> Color(0xFF2AC3FF)
+    EmulatedSystemId.SNES -> Color(0xFFB388FF)
     null -> fallbackAccent
 }
 

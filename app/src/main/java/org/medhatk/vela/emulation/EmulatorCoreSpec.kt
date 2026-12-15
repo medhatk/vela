@@ -9,6 +9,7 @@ enum class EmulatedSystemId(val code: String) {
     N64("n64"),
     GBA("gba"),
     PSP("psp"),
+    SNES("snes"),
     ;
 
     companion object {
@@ -21,6 +22,7 @@ enum class ControllerLayoutType {
     N64_ANALOG_C_CLUSTER,
     GBA_SHOULDER_2FACE,
     PSP_ANALOG_DPAD_4FACE,
+    SNES_SHOULDER_4FACE,
 }
 
 data class EmulatorCoreSpec(
@@ -134,7 +136,26 @@ object EmulatorCoreRegistry {
         ),
     )
 
-    val allCores: List<EmulatorCoreSpec> = listOf(PS1_CORE, N64_CORE, GBA_CORE, PSP_CORE)
+    val SNES_CORE = EmulatorCoreSpec(
+        systemId = EmulatedSystemId.SNES,
+        shortBadge = "SNES",
+        displayName = "SNES (16-bit Console)",
+        coreLibraryName = "libmednafen_supafaust_libretro_android.so",
+        coreDisplayName = "Beetle Supafaust",
+        coreLicense = "GPL-2.0-or-later",
+        coreAuthors = "Mednafen Team, Libretro",
+        supportedExtensions = setOf("sfc", "smc", "fig", "swc"),
+        recommendedBiosFiles = emptyList(),
+        supportsHleBios = true,
+        controllerLayout = ControllerLayoutType.SNES_SHOULDER_4FACE,
+        defaultVariables = mapOf(
+            "supafaust_correct_aspect" to "enabled",
+            "supafaust_h_filter" to "phr256blend_auto512",
+            "supafaust_pixel_format" to "rgb565",
+        ),
+    )
+
+    val allCores: List<EmulatorCoreSpec> = listOf(PS1_CORE, N64_CORE, GBA_CORE, PSP_CORE, SNES_CORE)
 
     private val bySystemMap: Map<EmulatedSystemId, EmulatorCoreSpec> = allCores.associateBy { it.systemId }
     private val regionTagRegex = Regex("""\s*(\([^)]*\)|\[[^\]]*\])""")

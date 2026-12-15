@@ -18,6 +18,7 @@ Vela integrates the following free, open-source emulation components (no proprie
 - **Mupen64Plus-Next** by **Mupen64Plus Team**, **GLideN64**, and **Libretro** (<https://github.com/libretro/mupen64plus-libretro-nx>), licensed under the **GNU General Public License v2.0 or later** (`GPL-2.0-or-later`).
 - **mGBA** by **endrift** and **Libretro** (<https://github.com/mgba-emu/mgba>), licensed under the **Mozilla Public License 2.0** (`MPL-2.0`, GPL-3.0 compatible).
 - **PPSSPP** by **Henrik Rydgård**, **PPSSPP Team**, and **Libretro** (<https://github.com/hrydgard/ppsspp>), licensed under the **GNU General Public License v2.0 or later** (`GPL-2.0-or-later`), including its open-source runtime font and UI atlas assets (`flash0/font/ltn*.pgf`, `ppge_atlas`, `compat.ini`).
+- **Beetle Supafaust** by **Mednafen Team** and **Libretro** (<https://github.com/libretro/beetle-supafaust-libretro>), licensed under the **GNU General Public License v2.0 or later** (`GPL-2.0-or-later`).
 
 ## Bundled Fonts & Open-Source Libraries
 

@@ -104,6 +104,15 @@ class RomMetadataReader(
             EmulatedSystemId.PS1 -> readPs1DiscHeader(ext, channel)
             EmulatedSystemId.N64 -> readChannelExact(channel, 0L, N64_HEADER_BYTES)?.let(::parseN64Header)
             EmulatedSystemId.GBA -> readChannelExact(channel, 0L, GBA_HEADER_BYTES)?.let(::parseGbaHeader)
+            EmulatedSystemId.SNES -> readSnesHeader(channel)
+        }
+    }
+
+    private fun readSnesHeader(channel: FileChannel): ParsedRomHeader? {
+        val smcOffset = if (channel.size() % 1024L == 512L) 512L else 0L
+        val candidates = listOf(0x7FC0L to "SNES LoROM", 0xFFC0L to "SNES HiROM")
+        return candidates.firstNotNullOfOrNull { (addr, label) ->
+            readChannelExact(channel, smcOffset + addr, 32)?.let { parseSnesHeader(it, label) }
         }
     }
 
@@ -215,6 +224,28 @@ class RomMetadataReader(
             )
         }
 
+        internal fun parseSnesHeader(raw32: ByteArray, mapLabel: String = "SNES ROM"): ParsedRomHeader? {
+            val valid = raw32.size >= 32 && run {
+                val buf = ByteBuffer.wrap(raw32).order(ByteOrder.LITTLE_ENDIAN)
+                val complement = buf.getShort(28).toInt() and 0xFFFF
+                val checksum = buf.getShort(30).toInt() and 0xFFFF
+                (complement xor checksum) == 0xFFFF
+            }
+            if (!valid) return null
+            val title = String(raw32, 0, 21, Charsets.ISO_8859_1)
+                .filter { it in ' '..'~' }
+                .trim()
+                .takeIf(String::isNotBlank)
+            val regionCode = raw32[25].toInt() and 0xFF
+            val rev = raw32[27].toInt() and 0xFF
+            return ParsedRomHeader(
+                internalTitle = title,
+                region = SNES_REGION_CODES[regionCode],
+                version = "1.$rev",
+                formatLabel = mapLabel,
+            )
+        }
+
         fun formatByteSize(bytes: Long): String = when {
             bytes >= 1024L * 1024L * 1024L -> "%.2f GB".format(bytes / (1024.0 * 1024.0 * 1024.0))
             bytes >= 1024L * 1024L -> "%.1f MB".format(bytes / (1024.0 * 1024.0))
@@ -299,6 +330,26 @@ private val SONY_REGION_PREFIXES: Map<String, String> = mapOf(
 )
 
 private fun regionFromSonySerial(code: String): String? = SONY_REGION_PREFIXES[code.take(4)]
+
+private val SNES_REGION_CODES: Map<Int, String> = mapOf(
+    0x00 to "Japan",
+    0x01 to "USA",
+    0x02 to "Europe",
+    0x03 to "Sweden",
+    0x04 to "Finland",
+    0x05 to "Denmark",
+    0x06 to "France",
+    0x07 to "Netherlands",
+    0x08 to "Spain",
+    0x09 to "Germany",
+    0x0A to "Italy",
+    0x0B to "China",
+    0x0D to "Korea",
+    0x0E to "International",
+    0x0F to "Canada",
+    0x10 to "Brazil",
+    0x11 to "Australia",
+)
 
 private fun regionFromNintendoCode(ch: Char): String? = when (ch.uppercaseChar()) {
     'E' -> "USA"

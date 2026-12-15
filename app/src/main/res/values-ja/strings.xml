@@ -124,7 +124,7 @@
     <string name="settings_off">オフ</string>
     <string name="settings_about_license">GPL-3.0-or-later · フリー・オープンソース</string>
     <string name="settings_about_privacy">トラッカー・広告・解析ゼロ。インターネット権限は、カバー画像がないゲームのアートワークを Libretro Thumbnails (thumbnails.libretro.com) から自動取得し端末内にキャッシュする目的のみに使用します。その他のデータはすべて端末内に留まります。</string>
-    <string name="settings_about_credits">作成: medhatk。エミュレーション: LibretroDroid (Swordfish90, GPL-3.0)、PCSX-ReARMed (notaz, PCSX Team, Libretro, GPL-2.0-or-later)、Mupen64Plus-Next (Mupen64Plus Team, GLideN64, Libretro, GPL-2.0-or-later)、mGBA (endrift, Libretro, MPL-2.0)、PPSSPP (Henrik Rydgård, PPSSPP Team, Libretro, GPL-2.0-or-later)。フォント: Plus Jakarta Sans (SIL OFL 1.1)。メディア: AndroidX Media3 (Apache 2.0)。 カバー画像: Libretro Thumbnails。</string>
+    <string name="settings_about_credits">作成: medhatk。エミュレーション: LibretroDroid (Swordfish90, GPL-3.0)、PCSX-ReARMed (notaz, PCSX Team, Libretro, GPL-2.0-or-later)、Mupen64Plus-Next (Mupen64Plus Team, GLideN64, Libretro, GPL-2.0-or-later)、mGBA (endrift, Libretro, MPL-2.0)、PPSSPP (Henrik Rydgård, PPSSPP Team, Libretro, GPL-2.0-or-later), Beetle Supafaust (Mednafen Team, Libretro, GPL-2.0-or-later)。フォント: Plus Jakarta Sans (SIL OFL 1.1)。メディア: AndroidX Media3 (Apache 2.0)。 カバー画像: Libretro Thumbnails。</string>
     <string name="accessibility_service_label">Vela ロック＆スクリーンショット</string>
     <string name="accessibility_service_desc">Vela 内の画面ロックまたはスクリーンショット操作時のみ使用する任意サービスです。</string>
     <string name="notification_listener_label">Vela 再生中</string>

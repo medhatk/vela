@@ -85,6 +85,7 @@ internal fun TouchGamepadOverlay(
                 ControllerLayoutType.N64_ANALOG_C_CLUSTER -> N64TouchControls(input = input, editState = resolvedEdit)
                 ControllerLayoutType.GBA_SHOULDER_2FACE -> GbaTouchControls(input = input, editState = resolvedEdit)
                 ControllerLayoutType.PSP_ANALOG_DPAD_4FACE -> PspTouchControls(input = input, editState = resolvedEdit)
+                ControllerLayoutType.SNES_SHOULDER_4FACE -> SnesTouchControls(input = input, editState = resolvedEdit)
             }
         }
     }
