@@ -63,21 +63,20 @@ private fun HomeSystemOverlays(
     callbacks: HomeCallbacks,
 ) {
     val canSystemActions = extrasState.extrasStatus.accessibilityActive
-    if (uiState.isControlCenterOpen) {
-        ControlCenterSheet(
-            state = ControlCenterState(
-                snapshot = controlSnapshot,
-                nowPlaying = extrasState.mergedNowPlaying,
-                capabilities = ControlCenterCapabilities(
-                    showStandby = true,
-                    showLauncherSettings = true,
-                    showLockScreen = canSystemActions,
-                    showScreenshot = canSystemActions,
-                ),
+    ControlCenterSheet(
+        visible = uiState.isControlCenterOpen,
+        state = ControlCenterState(
+            snapshot = controlSnapshot,
+            nowPlaying = extrasState.mergedNowPlaying,
+            capabilities = ControlCenterCapabilities(
+                showStandby = true,
+                showLauncherSettings = true,
+                showLockScreen = canSystemActions,
+                showScreenshot = canSystemActions,
             ),
-            callbacks = callbacks.controlCenter,
-        )
-    }
+        ),
+        callbacks = callbacks.controlCenter,
+    )
     if (uiState.isSettingsOpen) {
         SettingsScreen(
             settings = uiState.settings,
