@@ -39,6 +39,8 @@ import org.medhatk.vela.core.input.VelaAction
 import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.core.theme.VelaThemeRegistry
 import org.medhatk.vela.data.SystemControlSnapshot
+import org.medhatk.vela.domain.AppMetadata
+import org.medhatk.vela.domain.HomeRowCard
 import org.medhatk.vela.domain.MediaHelpers
 import org.medhatk.vela.domain.MediaSection
 import org.medhatk.vela.emulation.EmulatedSystemId
@@ -518,7 +520,12 @@ private fun VelaRootStage(
                 onPlayLaunchSound = { velaApp.soundEngine.play(VelaSoundId.LAUNCH) },
                 onFinished = {
                     launchingGameState.value = null
-                    target.launchItem?.let(homeViewModel::launchAndroidGameNow)
+                    target.launchItem?.let { item ->
+                        homeViewModel.activateCard(
+                            card = HomeRowCard.AppCard(item, AppMetadata(item.key), isGameEffective = true),
+                            bypassGameSplash = true,
+                        )
+                    }
                 },
             )
         }

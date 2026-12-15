@@ -50,33 +50,27 @@ object EmulatorGraphicsResolver {
         quality: EmulatorGraphicsQuality,
     ): Map<String, String> = spec.defaultVariables + overridesFor(spec.systemId, quality)
 
-    fun resolutionHint(systemId: EmulatedSystemId, quality: EmulatorGraphicsQuality): String = when (systemId) {
-        EmulatedSystemId.PSP -> when (quality) {
-            EmulatorGraphicsQuality.LOW -> "1x · 480×272"
-            EmulatorGraphicsQuality.BALANCED -> "2x · 960×544"
-            EmulatorGraphicsQuality.HIGH -> "3x · 1440×816"
-            EmulatorGraphicsQuality.ULTRA -> "4x · 1920×1088"
-        }
+    fun resolutionHint(systemId: EmulatedSystemId, quality: EmulatorGraphicsQuality): String =
+        RESOLUTION_HINTS[systemId to quality] ?: "1x"
 
-        EmulatedSystemId.N64 -> when (quality) {
-            EmulatorGraphicsQuality.LOW -> "1x · 320×240"
-            EmulatorGraphicsQuality.BALANCED -> "2x · 640×480"
-            EmulatorGraphicsQuality.HIGH -> "3x · 960×720"
-            EmulatorGraphicsQuality.ULTRA -> "4x · 1280×960"
-        }
-
-        EmulatedSystemId.PS1 -> when (quality) {
-            EmulatorGraphicsQuality.LOW -> "1x · Auto Skip"
-            EmulatorGraphicsQuality.BALANCED -> "1x · Native"
-            EmulatorGraphicsQuality.HIGH, EmulatorGraphicsQuality.ULTRA -> "2x · Enhanced"
-        }
-
-        EmulatedSystemId.GBA -> when (quality) {
-            EmulatorGraphicsQuality.LOW -> "1x · Skip 1"
-            EmulatorGraphicsQuality.BALANCED -> "1x · Native"
-            EmulatorGraphicsQuality.HIGH, EmulatorGraphicsQuality.ULTRA -> "1x · Blend"
-        }
-    }
+    private val RESOLUTION_HINTS: Map<Pair<EmulatedSystemId, EmulatorGraphicsQuality>, String> = mapOf(
+        (EmulatedSystemId.PSP to EmulatorGraphicsQuality.LOW) to "1x · 480×272",
+        (EmulatedSystemId.PSP to EmulatorGraphicsQuality.BALANCED) to "2x · 960×544",
+        (EmulatedSystemId.PSP to EmulatorGraphicsQuality.HIGH) to "3x · 1440×816",
+        (EmulatedSystemId.PSP to EmulatorGraphicsQuality.ULTRA) to "4x · 1920×1088",
+        (EmulatedSystemId.N64 to EmulatorGraphicsQuality.LOW) to "1x · 320×240",
+        (EmulatedSystemId.N64 to EmulatorGraphicsQuality.BALANCED) to "2x · 640×480",
+        (EmulatedSystemId.N64 to EmulatorGraphicsQuality.HIGH) to "3x · 960×720",
+        (EmulatedSystemId.N64 to EmulatorGraphicsQuality.ULTRA) to "4x · 1280×960",
+        (EmulatedSystemId.PS1 to EmulatorGraphicsQuality.LOW) to "1x · Auto Skip",
+        (EmulatedSystemId.PS1 to EmulatorGraphicsQuality.BALANCED) to "1x · Native",
+        (EmulatedSystemId.PS1 to EmulatorGraphicsQuality.HIGH) to "2x · Enhanced",
+        (EmulatedSystemId.PS1 to EmulatorGraphicsQuality.ULTRA) to "2x · Enhanced",
+        (EmulatedSystemId.GBA to EmulatorGraphicsQuality.LOW) to "1x · Skip 1",
+        (EmulatedSystemId.GBA to EmulatorGraphicsQuality.BALANCED) to "1x · Native",
+        (EmulatedSystemId.GBA to EmulatorGraphicsQuality.HIGH) to "1x · Blend",
+        (EmulatedSystemId.GBA to EmulatorGraphicsQuality.ULTRA) to "1x · Blend",
+    )
 
     private fun overridesFor(
         systemId: EmulatedSystemId,

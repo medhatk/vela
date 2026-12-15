@@ -129,16 +129,18 @@ class TouchLayoutStorage(private val context: Context) {
                 val keys = slotsObj?.keys() ?: return@buildMap
                 while (keys.hasNext()) {
                     val key = keys.next()
-                    val slot = TouchControlSlot.fromId(key) ?: continue
-                    val item = slotsObj.optJSONObject(key) ?: continue
-                    put(
-                        slot,
-                        TouchControlPlacement(
-                            offsetXFrac = item.optDouble("x", 0.0).toFloat(),
-                            offsetYFrac = item.optDouble("y", 0.0).toFloat(),
-                            scale = item.optDouble("s", 1.0).toFloat(),
-                        ).clamped(),
-                    )
+                    val slot = TouchControlSlot.fromId(key)
+                    val item = slotsObj.optJSONObject(key)
+                    if (slot != null && item != null) {
+                        put(
+                            slot,
+                            TouchControlPlacement(
+                                offsetXFrac = item.optDouble("x", 0.0).toFloat(),
+                                offsetYFrac = item.optDouble("y", 0.0).toFloat(),
+                                scale = item.optDouble("s", 1.0).toFloat(),
+                            ).clamped(),
+                        )
+                    }
                 }
             }
             ConsoleTouchLayout(placements = placements, opacity = opacity)

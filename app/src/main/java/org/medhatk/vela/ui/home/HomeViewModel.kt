@@ -18,7 +18,6 @@ import kotlinx.coroutines.launch
 import org.medhatk.vela.core.input.FocusState
 import org.medhatk.vela.core.input.VelaAction
 import org.medhatk.vela.core.input.VelaTab
-import org.medhatk.vela.core.theme.VelaThemeId
 import org.medhatk.vela.data.SystemStatusSnapshot
 import org.medhatk.vela.domain.AppMetadataRepository
 import org.medhatk.vela.domain.AppRepository
@@ -26,6 +25,7 @@ import org.medhatk.vela.domain.CategoryRepository
 import org.medhatk.vela.domain.EmulatedGame
 import org.medhatk.vela.domain.EmulatedGameRepository
 import org.medhatk.vela.domain.HomeRowCard
+import org.medhatk.vela.domain.LaunchItem
 import org.medhatk.vela.domain.LauncherSettings
 import org.medhatk.vela.domain.LauncherSettingsRepository
 import org.medhatk.vela.domain.LibrarySortMode
@@ -231,52 +231,31 @@ class HomeViewModel(
         viewModelScope.launch { settingsRepository.update { it.copy(lastTab = tab, lastSelectedKey = key) } }
     }
 
-    fun activateCard(card: HomeRowCard) {
-        when (card) {
-            is HomeRowCard.LibraryShortcutCard -> selectTab(VelaTab.LIBRARY)
-            is HomeRowCard.AppCard -> {
-                val emuGame = card.item.emulatedGame
-                val artworkUri = card.metadata.customArtworkUri
-                    ?: uiState.value.searchState?.artworkByKey?.get(card.item.key)
-                    ?: emuGame?.coverArtworkUri
-                val launched = when {
-                    emuGame != null -> {
-                        _externalEvents.tryEmit(HomeExternalEvent.LaunchEmulatedGame(emuGame, artworkUri))
-                        true
-                    }
-
-                    card.isGameEffective -> {
-                        _externalEvents.tryEmit(HomeExternalEvent.LaunchAndroidGame(card.item, artworkUri))
-                        true
-                    }
-
-                    else -> appRepository.launch(card.item)
-                }
-                if (launched && (emuGame != null || !card.isGameEffective)) {
-                    viewModelScope.launch {
-                        metadataRepository.recordLaunch(card.item.key, System.currentTimeMillis())
-                    }
-                }
-                interaction.update {
-                    it.copy(
-                        failedLaunchLabel = if (launched) null else card.item.label,
-                        isSearchOpen = false,
-                        searchQuery = "",
-                        searchSelectedIndex = 0,
-                    )
-                }
+    fun activateCard(card: HomeRowCard, bypassGameSplash: Boolean = false) {
+        if (card is HomeRowCard.LibraryShortcutCard) {
+            selectTab(VelaTab.LIBRARY)
+            return
+        }
+        val appCard = card as? HomeRowCard.AppCard ?: return
+        val outcome = dispatchAppCardLaunch(
+            card = appCard,
+            searchArtworkByKey = uiState.value.searchState?.artworkByKey.orEmpty(),
+            bypassGameSplash = bypassGameSplash,
+            emitEvent = _externalEvents::tryEmit,
+            launchAndroidApp = appRepository::launch,
+        )
+        if (outcome.recordLaunch) {
+            viewModelScope.launch {
+                metadataRepository.recordLaunch(appCard.item.key, System.currentTimeMillis())
             }
         }
-    }
-
-    fun launchAndroidGameNow(item: LaunchItem) {
-        val launched = appRepository.launch(item)
-        if (launched) {
-            viewModelScope.launch {
-                metadataRepository.recordLaunch(item.key, System.currentTimeMillis())
-            }
-        } else {
-            interaction.update { it.copy(failedLaunchLabel = item.label) }
+        interaction.update {
+            it.copy(
+                failedLaunchLabel = if (outcome.launched) null else appCard.item.label,
+                isSearchOpen = false,
+                searchQuery = "",
+                searchSelectedIndex = 0,
+            )
         }
     }
 
@@ -284,24 +263,15 @@ class HomeViewModel(
         val sheet = uiState.value.optionsSheet ?: return
         val card = sheet.card
         interaction.update { it.copy(isOptionsOpen = false) }
-        when (option) {
-            ItemOptionAction.START_MOVE -> interaction.update { it.copy(isMoveMode = true) }
-            ItemOptionAction.CHANGE_CARD_IMAGE -> _externalEvents.tryEmit(
-                HomeExternalEvent.PickAppArtwork(card.item.key),
-            )
+        val external = externalEventForOption(option, card)
+        when {
+            external != null -> _externalEvents.tryEmit(external)
+            option == ItemOptionAction.START_MOVE -> interaction.update { it.copy(isMoveMode = true) }
+            option == ItemOptionAction.GAME_ABOUT -> openGameAbout(card, interaction)
+            option == ItemOptionAction.ADD_TO_CATEGORY ->
+                interaction.update { it.copy(assignTargetItemKey = card.item.key) }
 
-            ItemOptionAction.GAME_ABOUT -> card.item.emulatedGame?.let { emu ->
-                val artUri = card.metadata.customArtworkUri ?: emu.coverArtworkUri
-                interaction.update { it.copy(aboutGameTarget = GameAboutTarget(emu, artUri)) }
-            }
-
-            ItemOptionAction.ADD_TO_CATEGORY -> interaction.update { it.copy(assignTargetItemKey = card.item.key) }
-            ItemOptionAction.TOGGLE_LIBRARY_SORT -> onCategoryIntent(CategoryIntent.ToggleLibrarySort)
-            ItemOptionAction.APP_INFO -> _externalEvents.tryEmit(HomeExternalEvent.OpenAppInfo(card.item.packageName))
-            ItemOptionAction.UNINSTALL -> _externalEvents.tryEmit(
-                HomeExternalEvent.RequestUninstall(card.item.packageName),
-            )
-
+            option == ItemOptionAction.TOGGLE_LIBRARY_SORT -> onCategoryIntent(CategoryIntent.ToggleLibrarySort)
             else -> viewModelScope.launch {
                 applyPersistedOption(option, sheet, metadataRepository, settingsRepository, emulatedGameRepository)
             }
@@ -370,7 +340,7 @@ class HomeViewModel(
                 viewModelScope.launch { settingsRepository.update { it.copy(biosFolderUri = null) } }
             }
         } else {
-            viewModelScope.launch { applySettingsMutation(intent, settingsRepository) }
+            viewModelScope.launch { settingsRepository.update { transformSettings(it, intent) } }
         }
     }
 
@@ -525,19 +495,63 @@ private suspend fun applyCategoryAssignIntent(
     }
 }
 
-private suspend fun applySettingsMutation(
-    intent: SettingsIntent,
-    repo: LauncherSettingsRepository,
-) {
-    repo.update { current -> transformSettings(current, intent) }
-}
-
 private fun transformSettings(current: LauncherSettings, intent: SettingsIntent): LauncherSettings = when (intent) {
     is SettingsIntent.SetClockFormat -> current.copy(clockFormatMode = intent.mode)
     is SettingsIntent.SetSoundVolume -> current.copy(soundVolumeLevel = intent.level)
     is SettingsIntent.SetConfirmSwapped -> current.copy(confirmSwapped = intent.swapped)
     is SettingsIntent.SetReduceMotion -> current.copy(reduceMotion = intent.enabled)
     else -> transformAppearanceSetting(current, intent)
+}
+
+private data class CardLaunchOutcome(
+    val launched: Boolean,
+    val recordLaunch: Boolean,
+)
+
+private fun dispatchAppCardLaunch(
+    card: HomeRowCard.AppCard,
+    searchArtworkByKey: Map<String, String>,
+    bypassGameSplash: Boolean,
+    emitEvent: (HomeExternalEvent) -> Unit,
+    launchAndroidApp: (LaunchItem) -> Boolean,
+): CardLaunchOutcome {
+    val emuGame = card.item.emulatedGame
+    val artworkUri = card.metadata.customArtworkUri
+        ?: searchArtworkByKey[card.item.key]
+        ?: emuGame?.coverArtworkUri
+    return when {
+        emuGame != null -> {
+            emitEvent(HomeExternalEvent.LaunchEmulatedGame(emuGame, artworkUri))
+            CardLaunchOutcome(launched = true, recordLaunch = true)
+        }
+
+        card.isGameEffective && !bypassGameSplash -> {
+            emitEvent(HomeExternalEvent.LaunchAndroidGame(card.item, artworkUri))
+            CardLaunchOutcome(launched = true, recordLaunch = false)
+        }
+
+        else -> {
+            val ok = launchAndroidApp(card.item)
+            CardLaunchOutcome(launched = ok, recordLaunch = ok)
+        }
+    }
+}
+
+private fun externalEventForOption(option: ItemOptionAction, card: HomeRowCard.AppCard): HomeExternalEvent? =
+    when (option) {
+        ItemOptionAction.CHANGE_CARD_IMAGE -> HomeExternalEvent.PickAppArtwork(card.item.key)
+        ItemOptionAction.APP_INFO -> HomeExternalEvent.OpenAppInfo(card.item.packageName)
+        ItemOptionAction.UNINSTALL -> HomeExternalEvent.RequestUninstall(card.item.packageName)
+        else -> null
+    }
+
+private fun openGameAbout(
+    card: HomeRowCard.AppCard,
+    interaction: MutableStateFlow<HomeInteractionState>,
+) {
+    val emu = card.item.emulatedGame ?: return
+    val artUri = card.metadata.customArtworkUri ?: emu.coverArtworkUri
+    interaction.update { it.copy(aboutGameTarget = GameAboutTarget(emu, artUri)) }
 }
 
 private fun transformAppearanceSetting(
@@ -549,10 +563,17 @@ private fun transformAppearanceSetting(
     is SettingsIntent.SetShowStartupSequence -> current.copy(showStartupSequence = intent.enabled)
     is SettingsIntent.SetHideDuplicateApps -> current.copy(hideDuplicateApps = intent.enabled)
     is SettingsIntent.SetEnableGamePreviews -> current.copy(enableGamePreviews = intent.enabled)
+    is SettingsIntent.SelectTheme -> current.copy(themeId = intent.themeId)
+    SettingsIntent.ClearWallpaper -> current.copy(launcherWallpaperUri = null)
+    else -> transformEmulationSetting(current, intent)
+}
+
+private fun transformEmulationSetting(
+    current: LauncherSettings,
+    intent: SettingsIntent,
+): LauncherSettings = when (intent) {
     is SettingsIntent.SetShowTouchControls -> current.copy(showTouchControls = intent.enabled)
     is SettingsIntent.SetEmulatorGraphicsQuality -> current.copy(emulatorGraphicsQuality = intent.quality)
     is SettingsIntent.SetEmulatorShaderPreset -> current.copy(emulatorShaderPreset = intent.shader)
-    is SettingsIntent.SelectTheme -> current.copy(themeId = intent.themeId)
-    SettingsIntent.ClearWallpaper -> current.copy(launcherWallpaperUri = null)
     else -> current
 }

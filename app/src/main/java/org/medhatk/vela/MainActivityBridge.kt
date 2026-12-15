@@ -105,44 +105,36 @@ internal fun createHomeCallbacks(
     mediaHubViewModel: MediaHubViewModel,
     controls: ActivityControlHandlers,
 ): HomeCallbacks {
-    val loadIcon: (LaunchItem) -> ImageBitmap? = { item ->
-        velaApp.iconProvider.loadIcon(item)
-            ?.toBitmap(width = ICON_SIZE_PX, height = ICON_SIZE_PX)
-            ?.asImageBitmap()
+    val loadIcon: (LaunchItem) -> ImageBitmap? = {
+        velaApp.iconProvider.loadIcon(it)?.toBitmap(ICON_SIZE_PX, ICON_SIZE_PX)?.asImageBitmap()
     }
     val openMusic: () -> Unit = {
         homeViewModel.selectTab(VelaTab.MEDIA)
         mediaHubViewModel.onIntent(MediaHubIntent.SelectSection(MediaSection.MUSIC))
     }
-    val loadCardArtwork: (String) -> ImageBitmap? = { uri -> ActivityImageLoader.loadCardArtwork(context, uri) }
+    val loadCardArtwork: (String) -> ImageBitmap? = { ActivityImageLoader.loadCardArtwork(context, it) }
     val sound = velaApp.soundEngine
+    val stepMove: (VelaAction.Direction) -> Unit = {
+        sound.play(VelaSoundId.TILE)
+        homeViewModel.onAction(VelaAction.Move(it))
+    }
     return HomeCallbacks(
         loadIcon = loadIcon,
         loadCardArtwork = loadCardArtwork,
         loadGameAbout = velaApp.romMetadataReader::readAboutInfo,
         loadAccent = velaApp.accentExtractor::extractAccent,
-        loadBackgroundBitmap = { uri -> ActivityImageLoader.loadBackdrop(context, uri) },
+        loadBackgroundBitmap = { ActivityImageLoader.loadBackdrop(context, it) },
         onSelectTab = { sound.play(VelaSoundId.SWIPE); homeViewModel.selectTab(it) },
         onSelectIndex = { sound.play(VelaSoundId.TILE); homeViewModel.selectIndex(it) },
-        onActivateCard = { card ->
-            val playsBootSplash = card is HomeRowCard.AppCard &&
-                (card.item.emulatedGame != null || card.isGameEffective)
-            val cue = when {
-                card !is HomeRowCard.AppCard -> VelaSoundId.SELECT
-                playsBootSplash -> VelaSoundId.SELECT
-                else -> VelaSoundId.LAUNCH
-            }
-            sound.play(cue)
-            homeViewModel.activateCard(card)
-        },
+        onActivateCard = { activateCardWithCue(sound, homeViewModel, it) },
         onOpenOptions = { sound.play(VelaSoundId.OPEN); homeViewModel.onAction(VelaAction.Options) },
         onSelectOption = { sound.play(VelaSoundId.SELECT); homeViewModel.executeOption(it) },
         onDismissOptions = { sound.play(VelaSoundId.CLOSE); homeViewModel.onAction(VelaAction.Back) },
         onDismissGameAbout = { sound.play(VelaSoundId.CLOSE); homeViewModel.onAction(VelaAction.Back) },
         onExitMoveMode = { homeViewModel.onAction(VelaAction.Back) },
-        onSelectTheme = { themeId ->
+        onSelectTheme = {
             sound.play(VelaSoundId.TOGGLE)
-            homeViewModel.onSettingsIntent(SettingsIntent.SelectTheme(themeId))
+            homeViewModel.onSettingsIntent(SettingsIntent.SelectTheme(it))
         },
         onToggleThemeStrip = { homeViewModel.onAction(VelaAction.QuickSettings) },
         onDismissError = homeViewModel::clearLaunchError,
@@ -154,8 +146,8 @@ internal fun createHomeCallbacks(
         onOpenSearch = { sound.play(VelaSoundId.OPEN); homeViewModel.onAction(VelaAction.Search) },
         onOpenControlCenter = { sound.play(VelaSoundId.SIDE_IN); controls.onOpenControlCenter() },
         onOpenSettings = { sound.play(VelaSoundId.SIDE_IN); homeViewModel.onAction(VelaAction.Settings) },
-        onMoveLeft = { dispatchMoveStep(sound, homeViewModel, VelaAction.Direction.LEFT) },
-        onMoveRight = { dispatchMoveStep(sound, homeViewModel, VelaAction.Direction.RIGHT) },
+        onMoveLeft = { stepMove(VelaAction.Direction.LEFT) },
+        onMoveRight = { stepMove(VelaAction.Direction.RIGHT) },
         categoryPicker = buildCategoryPickerCallbacks(homeViewModel),
         onToggleAssignCategory = { homeViewModel.onCategoryIntent(CategoryIntent.ToggleAssign(it)) },
         onCreateAndAssignCategory = { homeViewModel.onCategoryIntent(CategoryIntent.CreateAndAssign(it)) },
@@ -172,13 +164,15 @@ internal fun createHomeCallbacks(
     )
 }
 
-private fun dispatchMoveStep(
+private fun activateCardWithCue(
     sound: org.medhatk.vela.core.audio.VelaSoundEngine,
     homeViewModel: HomeViewModel,
-    direction: VelaAction.Direction,
+    card: HomeRowCard,
 ) {
-    sound.play(VelaSoundId.TILE)
-    homeViewModel.onAction(VelaAction.Move(direction))
+    val playsBootSplash = card is HomeRowCard.AppCard && (card.item.emulatedGame != null || card.isGameEffective)
+    val cue = if (card is HomeRowCard.AppCard && !playsBootSplash) VelaSoundId.LAUNCH else VelaSoundId.SELECT
+    sound.play(cue)
+    homeViewModel.activateCard(card)
 }
 
 private fun buildStandbyCallbacks(

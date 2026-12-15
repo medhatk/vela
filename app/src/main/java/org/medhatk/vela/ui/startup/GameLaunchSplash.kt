@@ -1,3 +1,5 @@
+@file:Suppress("MatchingDeclarationName")
+
 package org.medhatk.vela.ui.startup
 
 import androidx.compose.foundation.Canvas
@@ -204,7 +206,8 @@ private fun GameSplashClockEffect(
     LaunchedEffect(targetKey, minDurationSec) {
         var startNanos = 0L
         var soundPlayed = false
-        while (true) {
+        var active = true
+        while (active) {
             val sec = withFrameNanos { frame ->
                 if (startNanos == 0L) startNanos = frame
                 (frame - startNanos) / 1_000_000_000f
@@ -215,14 +218,32 @@ private fun GameSplashClockEffect(
                 soundPlayed = true
                 onPlayLaunchSound()
             }
-            if (exitingAt == null && isReady() && sec >= minDurationSec) {
-                onStartExit(sec)
-            } else if (exitingAt != null && sec - exitingAt >= exitLenSec) {
-                onFinished()
-                break
-            }
+            active = advanceSplashClock(sec, exitingAt, minDurationSec, exitLenSec, isReady(), onStartExit, onFinished)
         }
     }
+}
+
+@Suppress("LongParameterList")
+private fun advanceSplashClock(
+    sec: Float,
+    exitingAt: Float?,
+    minDurationSec: Float,
+    exitLenSec: Float,
+    ready: Boolean,
+    onStartExit: (Float) -> Unit,
+    onFinished: () -> Unit,
+): Boolean = when {
+    exitingAt == null && ready && sec >= minDurationSec -> {
+        onStartExit(sec)
+        true
+    }
+
+    exitingAt != null && sec - exitingAt >= exitLenSec -> {
+        onFinished()
+        false
+    }
+
+    else -> true
 }
 
 @Composable

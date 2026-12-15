@@ -96,38 +96,53 @@ class RomMetadataReader(
         systemId: EmulatedSystemId,
         ext: String,
         channel: FileChannel,
-    ): ParsedRomHeader? = when {
-        ext == "pbp" -> RomCoverExtractor.readPbpSlot(channel, 0, MAX_METADATA_BYTES)
-            ?.let(::parseParamSfo)?.let { sfoToHeader(it, "PBP EBOOT") }
+    ): ParsedRomHeader? = if (ext == "pbp") {
+        readSfoHeader(RomCoverExtractor.readPbpSlot(channel, 0, MAX_METADATA_BYTES), "PBP EBOOT")
+    } else {
+        when (systemId) {
+            EmulatedSystemId.PSP -> readPspDiscHeader(ext, channel)
+            EmulatedSystemId.PS1 -> readPs1DiscHeader(ext, channel)
+            EmulatedSystemId.N64 -> readChannelExact(channel, 0L, N64_HEADER_BYTES)?.let(::parseN64Header)
+            EmulatedSystemId.GBA -> readChannelExact(channel, 0L, GBA_HEADER_BYTES)?.let(::parseGbaHeader)
+        }
+    }
 
-        systemId == EmulatedSystemId.PSP && ext == "iso" ->
+    private fun readPspDiscHeader(ext: String, channel: FileChannel): ParsedRomHeader? = when (ext) {
+        "iso" -> readSfoHeader(
             RomCoverExtractor.findIsoFileBytes(
                 IsoSectorReader(channel),
                 listOf("PSP_GAME", "PARAM.SFO"),
                 MAX_METADATA_BYTES,
-            )?.let(::parseParamSfo)?.let { sfoToHeader(it, "PSP UMD ISO") }
+            ),
+            "PSP UMD ISO",
+        )
 
-        systemId == EmulatedSystemId.PSP && ext == "cso" -> CisoSectorReader.create(channel)
-            ?.let { RomCoverExtractor.findIsoFileBytes(it, listOf("PSP_GAME", "PARAM.SFO"), MAX_METADATA_BYTES) }
-            ?.let(::parseParamSfo)?.let { sfoToHeader(it, "PSP CISO") }
+        "cso" -> readSfoHeader(
+            CisoSectorReader.create(channel)?.let {
+                RomCoverExtractor.findIsoFileBytes(it, listOf("PSP_GAME", "PARAM.SFO"), MAX_METADATA_BYTES)
+            },
+            "PSP CISO",
+        )
 
-        systemId == EmulatedSystemId.PS1 && ext == "iso" ->
-            RomCoverExtractor.findIsoFileBytes(IsoSectorReader(channel), listOf("SYSTEM.CNF"), MAX_METADATA_BYTES)
-                ?.toString(Charsets.ISO_8859_1)?.let(::parsePs1SystemCnf)
-
-        systemId == EmulatedSystemId.N64 -> readChannelExact(channel, 0L, N64_HEADER_BYTES)?.let(::parseN64Header)
-        systemId == EmulatedSystemId.GBA -> readChannelExact(channel, 0L, GBA_HEADER_BYTES)?.let(::parseGbaHeader)
         else -> null
     }
+
+    private fun readPs1DiscHeader(ext: String, channel: FileChannel): ParsedRomHeader? =
+        if (ext == "iso") {
+            RomCoverExtractor.findIsoFileBytes(IsoSectorReader(channel), listOf("SYSTEM.CNF"), MAX_METADATA_BYTES)
+                ?.toString(Charsets.ISO_8859_1)?.let(::parsePs1SystemCnf)
+        } else {
+            null
+        }
+
+    private fun readSfoHeader(sfoBytes: ByteArray?, container: String): ParsedRomHeader? =
+        sfoBytes?.let(::parseParamSfo)?.let { sfoToHeader(it, container) }
 
     companion object {
         private val PS1_SERIAL_REGEX = Regex("""([A-Z]{4})[_-]?(\d{3})\.?(\d{2})""")
 
         internal fun parseParamSfo(bytes: ByteArray): Map<String, String> {
-            val validMagic = bytes.size >= SFO_HEADER_BYTES &&
-                bytes[0] == 0x00.toByte() && bytes[1] == 'P'.code.toByte() &&
-                bytes[2] == 'S'.code.toByte() && bytes[3] == 'F'.code.toByte()
-            if (!validMagic) return emptyMap()
+            if (!hasValidSfoMagic(bytes)) return emptyMap()
             val buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
             val keyTableStart = buf.getInt(8)
             val dataTableStart = buf.getInt(12)
@@ -136,13 +151,7 @@ class RomMetadataReader(
                 for (i in 0 until count) {
                     val entryOff = SFO_HEADER_BYTES + i * 16
                     if (entryOff + 16 > bytes.size) break
-                    val keyOff = keyTableStart + (buf.getShort(entryOff).toInt() and 0xFFFF)
-                    val fmt = buf.getShort(entryOff + 2).toInt() and 0xFFFF
-                    val dataLen = buf.getInt(entryOff + 4)
-                    val dataOff = dataTableStart + buf.getInt(entryOff + 12)
-                    val key = readNullTerminatedAscii(bytes, keyOff)
-                    val value = decodeSfoValue(bytes, fmt, dataOff, dataLen)
-                    if (key.isNotBlank() && !value.isNullOrBlank()) put(key, value)
+                    readSfoEntry(bytes, buf, entryOff, keyTableStart, dataTableStart)?.let { (k, v) -> put(k, v) }
                 }
             }
         }
@@ -162,8 +171,8 @@ class RomMetadataReader(
         }
 
         internal fun parseN64Header(raw64: ByteArray): ParsedRomHeader? {
-            if (raw64.size < N64_HEADER_BYTES) return null
-            val (normalized, format) = normalizeN64Bytes(raw64) ?: return null
+            val (normalized, format) = raw64.takeIf { it.size >= N64_HEADER_BYTES }
+                ?.let(::normalizeN64Bytes) ?: return null
             val title = String(normalized, 0x20, 20, Charsets.ISO_8859_1).trim().takeIf(String::isNotBlank)
             val code = String(normalized, 0x3B, 4, Charsets.ISO_8859_1).trim().takeIf { it.all(Char::isLetterOrDigit) }
             val regionChar = normalized[0x3E].toInt().toChar()
@@ -215,22 +224,40 @@ class RomMetadataReader(
     }
 }
 
-private fun normalizeN64Bytes(raw: ByteArray): Pair<ByteArray, String>? {
-    val b0 = raw[0].toInt() and 0xFF
-    val b1 = raw[1].toInt() and 0xFF
-    val b2 = raw[2].toInt() and 0xFF
-    val b3 = raw[3].toInt() and 0xFF
-    return when {
-        b0 == 0x80 && b1 == 0x37 && b2 == 0x12 && b3 == 0x40 -> raw to "Big-Endian (.z64)"
-        b0 == 0x37 && b1 == 0x80 && b2 == 0x40 && b3 == 0x12 -> {
-            val out = ByteArray(N64_HEADER_BYTES) { i -> raw[if (i % 2 == 0) i + 1 else i - 1] }
-            out to "Byte-Swapped (.v64)"
-        }
+private fun hasValidSfoMagic(bytes: ByteArray): Boolean = bytes.size >= SFO_HEADER_BYTES &&
+    bytes[0] == 0x00.toByte() &&
+    bytes[1] == 'P'.code.toByte() &&
+    bytes[2] == 'S'.code.toByte() &&
+    bytes[3] == 'F'.code.toByte()
 
-        b0 == 0x40 && b1 == 0x12 && b2 == 0x37 && b3 == 0x80 -> {
-            val out = ByteArray(N64_HEADER_BYTES) { i -> raw[(i and 0xFC) + (3 - (i and 3))] }
-            out to "Little-Endian (.n64)"
-        }
+private fun readSfoEntry(
+    bytes: ByteArray,
+    buf: ByteBuffer,
+    entryOff: Int,
+    keyTableStart: Int,
+    dataTableStart: Int,
+): Pair<String, String>? {
+    val keyOff = keyTableStart + (buf.getShort(entryOff).toInt() and 0xFFFF)
+    val fmt = buf.getShort(entryOff + 2).toInt() and 0xFFFF
+    val dataLen = buf.getInt(entryOff + 4)
+    val dataOff = dataTableStart + buf.getInt(entryOff + 12)
+    val key = readNullTerminatedAscii(bytes, keyOff)
+    val value = decodeSfoValue(bytes, fmt, dataOff, dataLen)
+    return if (key.isNotBlank() && !value.isNullOrBlank()) key to value else null
+}
+
+private fun normalizeN64Bytes(raw: ByteArray): Pair<ByteArray, String>? {
+    val magic = ((raw[0].toInt() and 0xFF) shl 24) or
+        ((raw[1].toInt() and 0xFF) shl 16) or
+        ((raw[2].toInt() and 0xFF) shl 8) or
+        (raw[3].toInt() and 0xFF)
+    return when (magic) {
+        0x80371240.toInt() -> raw to "Big-Endian (.z64)"
+        0x37804012 -> ByteArray(N64_HEADER_BYTES) { i -> raw[if (i % 2 == 0) i + 1 else i - 1] } to
+            "Byte-Swapped (.v64)"
+
+        0x40123780 -> ByteArray(N64_HEADER_BYTES) { i -> raw[(i and 0xFC) + (3 - (i and 3))] } to
+            "Little-Endian (.n64)"
 
         else -> null
     }
@@ -252,19 +279,26 @@ private fun readNullTerminatedAscii(bytes: ByteArray, start: Int): String {
     return String(bytes, start, end - start, Charsets.US_ASCII)
 }
 
-private fun regionFromSonySerial(code: String): String? = when {
-    code.startsWith("UCUS") || code.startsWith("ULUS") || code.startsWith("SLUS") || code.startsWith("SCUS") ->
-        "USA (NTSC-U)"
+private val SONY_REGION_PREFIXES: Map<String, String> = mapOf(
+    "UCUS" to "USA (NTSC-U)",
+    "ULUS" to "USA (NTSC-U)",
+    "SLUS" to "USA (NTSC-U)",
+    "SCUS" to "USA (NTSC-U)",
+    "UCES" to "Europe (PAL)",
+    "ULES" to "Europe (PAL)",
+    "SLES" to "Europe (PAL)",
+    "SCES" to "Europe (PAL)",
+    "UCJS" to "Japan (NTSC-J)",
+    "ULJS" to "Japan (NTSC-J)",
+    "SLPS" to "Japan (NTSC-J)",
+    "SCPS" to "Japan (NTSC-J)",
+    "ULJM" to "Japan (NTSC-J)",
+    "UCJM" to "Japan (NTSC-J)",
+    "UCAS" to "Asia",
+    "ULAS" to "Asia",
+)
 
-    code.startsWith("UCES") || code.startsWith("ULES") || code.startsWith("SLES") || code.startsWith("SCES") ->
-        "Europe (PAL)"
-
-    code.startsWith("UCJS") || code.startsWith("ULJS") || code.startsWith("SLPS") || code.startsWith("SCPS") ||
-        code.startsWith("ULJM") || code.startsWith("UCJM") -> "Japan (NTSC-J)"
-
-    code.startsWith("UCAS") || code.startsWith("ULAS") -> "Asia"
-    else -> null
-}
+private fun regionFromSonySerial(code: String): String? = SONY_REGION_PREFIXES[code.take(4)]
 
 private fun regionFromNintendoCode(ch: Char): String? = when (ch.uppercaseChar()) {
     'E' -> "USA"

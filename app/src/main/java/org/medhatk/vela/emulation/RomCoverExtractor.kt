@@ -75,9 +75,11 @@ class RomCoverExtractor(private val context: Context) {
             }
 
         internal fun readPbpSlot(channel: FileChannel, slotIndex: Int, maxBytes: Int): ByteArray? {
-            if (slotIndex !in 0..7) return null
-            val header = readChannelExact(channel, 0L, PBP_HEADER_BYTES)?.takeIf { hasPrefix(it, PBP_MAGIC) }
-                ?: return null
+            val header = if (slotIndex in 0..7) {
+                readChannelExact(channel, 0L, PBP_HEADER_BYTES)?.takeIf { hasPrefix(it, PBP_MAGIC) }
+            } else {
+                null
+            } ?: return null
             val buf = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN)
             val start = buf.getInt(8 + slotIndex * 4)
             val fileSize = channel.size().toInt().coerceAtLeast(0)
@@ -102,11 +104,12 @@ class RomCoverExtractor(private val context: Context) {
         ): ByteArray? {
             val pvd = reader.readSector(PVD_SECTOR)
                 ?.takeIf { it.size >= 190 && hasPrefix(it, ISO_PVD_MAGIC) } ?: return null
-            var current = IsoDirRecord(extent = readLeInt(pvd, 158), size = readLeInt(pvd, 166))
-            for (segment in pathSegments) {
-                current = findDirectoryEntry(reader, current.extent, current.size, segment) ?: return null
+            val root = IsoDirRecord(extent = readLeInt(pvd, 158), size = readLeInt(pvd, 166))
+            val resolved = pathSegments.fold<String, IsoDirRecord?>(root) { acc, segment ->
+                acc?.let { findDirectoryEntry(reader, it.extent, it.size, segment) }
             }
-            return if (current.size in 1..maxBytes) readExtentBytes(reader, current.extent, current.size) else null
+            return resolved?.takeIf { it.size in 1..maxBytes }
+                ?.let { readExtentBytes(reader, it.extent, it.size) }
         }
 
         private fun findDirectoryEntry(

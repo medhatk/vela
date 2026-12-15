@@ -69,7 +69,11 @@ class RomMetadataReaderTest {
 
     @Test
     fun parsePs1SystemCnf_extractsDiscSerialAndRegion() {
-        val cnf = "BOOT = cdrom:\\SLUS_005.94;1\nTCB = 4\nEVENT = 10\n"
+        val cnf = """
+            BOOT = cdrom:\SLUS_005.94;1
+            TCB = 4
+            EVENT = 10
+        """.trimIndent()
         val parsed = RomMetadataReader.parsePs1SystemCnf(cnf)
         assertNotNull(parsed)
         assertEquals("SLUS-00594", parsed?.serialCode)

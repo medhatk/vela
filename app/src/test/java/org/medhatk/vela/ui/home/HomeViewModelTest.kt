@@ -191,8 +191,12 @@ class HomeViewModelTest {
     fun search_filtersLiveAndLaunchesSelectedApp() = runTest {
         val repo = FakeAppRepository()
         val viewModel = createViewModel(repo)
+        val events = mutableListOf<HomeExternalEvent>()
         val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect()
+        }
+        val eventJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.externalEvents.collect { events.add(it) }
         }
 
         val alpha = sampleItem("org.app.alpha", "Alpha Music", isGame = false)
@@ -212,8 +216,16 @@ class HomeViewModelTest {
         viewModel.onAction(VelaAction.Confirm)
         advanceUntilIdle()
         assertNull(viewModel.uiState.value.searchState)
+        assertEquals(listOf(HomeExternalEvent.LaunchAndroidGame(beta)), events)
+
+        viewModel.activateCard(
+            HomeRowCard.AppCard(beta, AppMetadata(beta.key), isGameEffective = true),
+            bypassGameSplash = true,
+        )
+        advanceUntilIdle()
         assertEquals(beta.key, repo.lastLaunchedKey)
 
+        eventJob.cancel()
         collectJob.cancel()
     }
 
@@ -243,8 +255,12 @@ class HomeViewModelTest {
     fun launchFailure_setsAndClearsErrorWhileTrailingLibraryCardSwitchesTab() = runTest {
         val repo = FakeAppRepository(launchSucceeds = false)
         val viewModel = createViewModel(repo)
+        val events = mutableListOf<HomeExternalEvent>()
         val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect()
+        }
+        val eventJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.externalEvents.collect { events.add(it) }
         }
 
         val game = sampleItem("org.example.broken", "Broken Game", isGame = true)
@@ -252,6 +268,13 @@ class HomeViewModelTest {
         advanceUntilIdle()
 
         viewModel.onAction(VelaAction.Confirm)
+        advanceUntilIdle()
+        assertEquals(listOf(HomeExternalEvent.LaunchAndroidGame(game)), events)
+
+        viewModel.activateCard(
+            HomeRowCard.AppCard(game, AppMetadata(game.key), isGameEffective = true),
+            bypassGameSplash = true,
+        )
         advanceUntilIdle()
         assertEquals("Broken Game", viewModel.uiState.value.failedLaunchLabel)
 
@@ -263,6 +286,7 @@ class HomeViewModelTest {
         advanceUntilIdle()
         viewModel.onAction(VelaAction.Confirm)
         advanceUntilIdle()
+        eventJob.cancel()
         assertEquals(VelaTab.LIBRARY, viewModel.uiState.value.focusState.tab)
 
         viewModel.onHomePressed()

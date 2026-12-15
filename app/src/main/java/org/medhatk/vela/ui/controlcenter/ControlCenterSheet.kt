@@ -226,23 +226,22 @@ private fun ControlCenterQuickTiles(
             callbacks.onOpenSystemPanel(SystemPanelTarget.VOLUME)
         },
     )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        UniformTileRow(tiles = connectivityRow)
+        buildSecondaryQuickTileRows(capabilities, callbacks).forEach { row ->
+            UniformTileRow(tiles = row)
+        }
+    }
+}
+
+private fun buildSecondaryQuickTileRows(
+    capabilities: ControlCenterCapabilities,
+    callbacks: ControlCenterCallbacks,
+): List<List<QuickTileSpec>> {
     val launcherRow = buildList {
-        add(
-            QuickTileSpec(
-                icon = QuickTileIcon.THEMES,
-                labelRes = R.string.control_center_themes,
-                accentTint = true,
-                onClick = callbacks.onOpenThemes,
-            ),
-        )
+        add(QuickTileSpec(QuickTileIcon.THEMES, R.string.control_center_themes, true, callbacks.onOpenThemes))
         if (capabilities.showStandby) {
-            add(
-                QuickTileSpec(
-                    icon = QuickTileIcon.STANDBY,
-                    labelRes = R.string.control_center_standby,
-                    onClick = callbacks.onOpenStandby,
-                ),
-            )
+            add(QuickTileSpec(QuickTileIcon.STANDBY, R.string.control_center_standby, false, callbacks.onOpenStandby))
         }
         if (capabilities.showLauncherSettings) {
             add(
@@ -273,12 +272,7 @@ private fun ControlCenterQuickTiles(
             )
         }
     }
-
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        UniformTileRow(tiles = connectivityRow)
-        UniformTileRow(tiles = launcherRow)
-        UniformTileRow(tiles = deviceRow)
-    }
+    return listOf(launcherRow, deviceRow)
 }
 
 @Composable

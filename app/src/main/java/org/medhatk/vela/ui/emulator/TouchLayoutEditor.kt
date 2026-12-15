@@ -1,3 +1,5 @@
+@file:Suppress("MatchingDeclarationName")
+
 package org.medhatk.vela.ui.emulator
 
 import androidx.compose.foundation.background
@@ -83,24 +85,30 @@ internal fun EditableControlSlot(
                         color = if (isSelected) accent else Color.White.copy(alpha = 0.55f),
                         shape = frameShape,
                     )
-                    .pointerInput(slot, widthPx, heightPx, placement.scale) {
-                        awaitEachGesture {
-                            awaitFirstDown(requireUnconsumed = false)
-                            editState.onSelectSlot(slot)
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                val active = event.changes.firstOrNull { it.pressed } ?: break
-                                val delta = active.position - active.previousPosition
-                                if (delta.x != 0f || delta.y != 0f) {
-                                    active.consume()
-                                    val dx = (delta.x * placement.scale) / widthPx
-                                    val dy = (delta.y * placement.scale) / heightPx
-                                    editState.onDragSlot(slot, dx, dy)
-                                }
-                            }
-                        }
-                    },
+                    .dragEditableSlot(slot, widthPx, heightPx, placement.scale, editState),
             )
+        }
+    }
+}
+
+private fun Modifier.dragEditableSlot(
+    slot: TouchControlSlot,
+    widthPx: Float,
+    heightPx: Float,
+    scale: Float,
+    editState: TouchOverlayEditState,
+): Modifier = pointerInput(slot, widthPx, heightPx, scale) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false)
+        editState.onSelectSlot(slot)
+        while (true) {
+            val event = awaitPointerEvent()
+            val active = event.changes.firstOrNull { it.pressed } ?: break
+            val delta = active.position - active.previousPosition
+            if (delta.x != 0f || delta.y != 0f) {
+                active.consume()
+                editState.onDragSlot(slot, (delta.x * scale) / widthPx, (delta.y * scale) / heightPx)
+            }
         }
     }
 }

@@ -138,26 +138,7 @@ private fun GameAboutHeader(title: String, badge: String?, onDismiss: () -> Unit
 @Composable
 private fun GameAboutMetadataRows(info: RomAboutInfo) {
     val theme = VelaTheme.spec
-    val rows = buildList {
-        val hdr = info.header
-        if (hdr != null) {
-            hdr.internalTitle?.let { add(stringResource(R.string.game_about_internal_title) to it) }
-            hdr.serialCode?.let { add(stringResource(R.string.game_about_serial) to it) }
-            hdr.region?.let { add(stringResource(R.string.game_about_region) to it) }
-            hdr.version?.let { add(stringResource(R.string.game_about_version) to it) }
-            hdr.formatLabel?.let { add(stringResource(R.string.game_about_format) to it) }
-        }
-        add(stringResource(R.string.game_about_file) to info.fileName)
-        info.fileSizeBytes?.let { bytes ->
-            add(stringResource(R.string.game_about_size) to RomMetadataReader.formatByteSize(bytes))
-        }
-        add(stringResource(R.string.game_about_core) to info.coreSummary)
-        val saveSummary = stringResource(
-            if (info.hasMemoryCardSave) R.string.game_about_saves_with_sram else R.string.game_about_saves_only,
-            info.savedSlotsCount,
-        )
-        add(stringResource(R.string.game_about_saves) to saveSummary)
-    }
+    val rows = buildHeaderMetadataRows(info) + buildFileMetadataRows(info)
 
     Column(
         modifier = Modifier
@@ -196,4 +177,30 @@ private fun GameAboutMetadataRows(info: RomAboutInfo) {
             }
         }
     }
+}
+
+@Composable
+private fun buildHeaderMetadataRows(info: RomAboutInfo): List<Pair<String, String>> {
+    val hdr = info.header ?: return emptyList()
+    return buildList {
+        hdr.internalTitle?.let { add(stringResource(R.string.game_about_internal_title) to it) }
+        hdr.serialCode?.let { add(stringResource(R.string.game_about_serial) to it) }
+        hdr.region?.let { add(stringResource(R.string.game_about_region) to it) }
+        hdr.version?.let { add(stringResource(R.string.game_about_version) to it) }
+        hdr.formatLabel?.let { add(stringResource(R.string.game_about_format) to it) }
+    }
+}
+
+@Composable
+private fun buildFileMetadataRows(info: RomAboutInfo): List<Pair<String, String>> = buildList {
+    add(stringResource(R.string.game_about_file) to info.fileName)
+    info.fileSizeBytes?.let { bytes ->
+        add(stringResource(R.string.game_about_size) to RomMetadataReader.formatByteSize(bytes))
+    }
+    add(stringResource(R.string.game_about_core) to info.coreSummary)
+    val saveSummary = stringResource(
+        if (info.hasMemoryCardSave) R.string.game_about_saves_with_sram else R.string.game_about_saves_only,
+        info.savedSlotsCount,
+    )
+    add(stringResource(R.string.game_about_saves) to saveSummary)
 }

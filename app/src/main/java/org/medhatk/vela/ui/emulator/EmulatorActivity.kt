@@ -124,15 +124,14 @@ class EmulatorActivity : ComponentActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        val activeGame = !isPausedMenuOpen && !isEditingLayout && !isBootSplashVisible
+        if (isBootSplashVisible) return super.onKeyDown(keyCode, event)
         val handled = when {
-            isBootSplashVisible -> false
-            keyCode == KeyEvent.KEYCODE_BUTTON_MODE || keyCode == KeyEvent.KEYCODE_ESCAPE -> {
-                if (isEditingLayout) togglePauseMenu(exitEditMode = true) else togglePauseMenu()
+            isMenuToggleKey(keyCode) -> {
+                togglePauseMenu(exitEditMode = isEditingLayout)
                 true
             }
 
-            activeGame && event != null -> retroView?.onKeyDown(keyCode, event) == true
+            !isPausedMenuOpen && !isEditingLayout && event != null -> retroView?.onKeyDown(keyCode, event) == true
             else -> false
         }
         return handled || super.onKeyDown(keyCode, event)
@@ -239,60 +238,58 @@ class EmulatorActivity : ComponentActivity() {
         }
     }
 
-    private fun buildPauseCallbacks() = EmulatorPauseCallbacks(
-        onResume = { togglePauseMenu() },
-        onSaveSlot = { slot -> handleStateSlot(slot, save = true) },
-        onLoadSlot = { slot -> handleStateSlot(slot, save = false) },
-        onSelectQuality = { quality ->
-            graphicsQuality = quality
-            val vars = EmulatorGraphicsResolver.resolveVariables(coreSpec, quality)
-                .map { (k, v) -> Variable(k, v) }.toTypedArray()
-            runCatching { retroView?.updateVariables(*vars) }
-            statusNotice = getString(
-                R.string.emu_graphics_applied,
-                EmulatorGraphicsResolver.resolutionHint(game.systemId, quality),
-            )
-            val velaApp = application as VelaApplication
-            lifecycleScope.launch {
-                velaApp.settingsRepository.update { it.copy(emulatorGraphicsQuality = quality) }
-            }
-        },
-        onSelectShader = { preset ->
-            shaderPreset = preset
-            runCatching { retroView?.shader = preset.toShaderConfig() }
-            val velaApp = application as VelaApplication
-            lifecycleScope.launch {
-                velaApp.settingsRepository.update { it.copy(emulatorShaderPreset = preset) }
-            }
-        },
-        onToggleFastForward = {
-            fastForward = !fastForward
-            if (!isPausedMenuOpen && !isEditingLayout) retroView?.frameSpeed = if (fastForward) 2 else 1
-        },
-        onToggleTouchControls = {
-            showTouchControls = !showTouchControls
-            val velaApp = application as VelaApplication
-            lifecycleScope.launch {
-                velaApp.settingsRepository.update { it.copy(showTouchControls = showTouchControls) }
-            }
-        },
-        onEditLayout = {
-            isPausedMenuOpen = false
-            isEditingLayout = true
-            showTouchControls = true
-            selectedLayoutSlot = TouchControlSlot.DPAD
-        },
-        onReset = {
-            retroView?.reset()
-            togglePauseMenu()
-        },
-        onExit = {
-            if (errorMessage == null && preparedData != null) {
-                persistSramSafely(application as VelaApplication, game.id, retroView)
-            }
-            finish()
-        },
-    )
+    private fun buildPauseCallbacks(): EmulatorPauseCallbacks {
+        val velaApp = application as VelaApplication
+        val settings = velaApp.settingsRepository
+        return EmulatorPauseCallbacks(
+            onResume = { togglePauseMenu() },
+            onSaveSlot = { slot ->
+                lifecycleScope.launch {
+                    val ok = performStateSlotIo(velaApp, retroView, game.id, slot, save = true)
+                    populatedSlots = scanPopulatedSlots(velaApp, game.id)
+                    statusNotice = getString(if (ok) R.string.emu_state_saved else R.string.emu_state_failed, slot)
+                }
+            },
+            onLoadSlot = { slot ->
+                lifecycleScope.launch {
+                    val ok = performStateSlotIo(velaApp, retroView, game.id, slot, save = false)
+                    statusNotice = getString(if (ok) R.string.emu_state_loaded else R.string.emu_state_empty, slot)
+                    if (ok) togglePauseMenu()
+                }
+            },
+            onSelectQuality = { quality ->
+                graphicsQuality = quality
+                applyQualityVariables(retroView, coreSpec, quality)
+                val hint = EmulatorGraphicsResolver.resolutionHint(game.systemId, quality)
+                statusNotice = getString(R.string.emu_graphics_applied, hint)
+                lifecycleScope.launch { settings.update { it.copy(emulatorGraphicsQuality = quality) } }
+            },
+            onSelectShader = { preset ->
+                shaderPreset = preset
+                runCatching { retroView?.shader = preset.toShaderConfig() }
+                lifecycleScope.launch { settings.update { it.copy(emulatorShaderPreset = preset) } }
+            },
+            onToggleFastForward = {
+                fastForward = !fastForward
+                if (!isPausedMenuOpen && !isEditingLayout) retroView?.frameSpeed = if (fastForward) 2 else 1
+            },
+            onToggleTouchControls = {
+                showTouchControls = !showTouchControls
+                lifecycleScope.launch { settings.update { it.copy(showTouchControls = showTouchControls) } }
+            },
+            onEditLayout = {
+                isPausedMenuOpen = false
+                isEditingLayout = true
+                showTouchControls = true
+                selectedLayoutSlot = TouchControlSlot.DPAD
+            },
+            onReset = { retroView?.reset(); togglePauseMenu() },
+            onExit = {
+                if (errorMessage == null && preparedData != null) persistSramSafely(velaApp, game.id, retroView)
+                finish()
+            },
+        )
+    }
 
     private fun togglePauseMenu(exitEditMode: Boolean = false) {
         if (exitEditMode) {
@@ -307,29 +304,6 @@ class EmulatorActivity : ComponentActivity() {
         val paused = isPausedMenuOpen || isEditingLayout
         retroView?.audioEnabled = !paused
         retroView?.frameSpeed = if (paused) 0 else if (fastForward) 2 else 1
-    }
-
-    private fun handleStateSlot(slot: Int, save: Boolean) {
-        val view = retroView ?: return
-        val velaApp = application as VelaApplication
-        lifecycleScope.launch {
-            val ok = withContext(Dispatchers.IO) {
-                if (save) {
-                    runCatching { velaApp.emulatorSaveStorage.writeState(game.id, slot, view.serializeState()) }
-                        .getOrDefault(false)
-                } else {
-                    val bytes = velaApp.emulatorSaveStorage.loadState(game.id, slot) ?: return@withContext false
-                    runCatching { view.unserializeState(bytes) }.getOrDefault(false)
-                }
-            }
-            if (save) {
-                populatedSlots = listOf(1, 2, 3).filter { velaApp.emulatorSaveStorage.hasState(game.id, it) }.toSet()
-                statusNotice = getString(if (ok) R.string.emu_state_saved else R.string.emu_state_failed, slot)
-            } else {
-                statusNotice = getString(if (ok) R.string.emu_state_loaded else R.string.emu_state_empty, slot)
-                if (ok) togglePauseMenu()
-            }
-        }
     }
 
     companion object {
@@ -380,6 +354,41 @@ private fun buildTouchInput(retroViewProvider: () -> GLRetroView?): TouchGamepad
     onAnalogLeft = { x, y -> retroViewProvider()?.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT, x, y, 0) },
     onAnalogRight = { x, y -> retroViewProvider()?.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT, x, y, 0) },
 )
+
+private fun applyQualityVariables(
+    view: GLRetroView?,
+    coreSpec: EmulatorCoreSpec,
+    quality: EmulatorGraphicsQuality,
+) {
+    val vars = EmulatorGraphicsResolver.resolveVariables(coreSpec, quality)
+        .map { (k, v) -> Variable(k, v) }.toTypedArray()
+    runCatching { view?.updateVariables(*vars) }
+}
+
+private fun isMenuToggleKey(keyCode: Int): Boolean =
+    keyCode == KeyEvent.KEYCODE_BUTTON_MODE || keyCode == KeyEvent.KEYCODE_ESCAPE
+
+private fun scanPopulatedSlots(velaApp: VelaApplication, gameId: String): Set<Int> =
+    listOf(1, 2, 3).filter { velaApp.emulatorSaveStorage.hasState(gameId, it) }.toSet()
+
+private suspend fun performStateSlotIo(
+    velaApp: VelaApplication,
+    view: GLRetroView?,
+    gameId: String,
+    slot: Int,
+    save: Boolean,
+): Boolean {
+    if (view == null) return false
+    return withContext(Dispatchers.IO) {
+        if (save) {
+            runCatching { velaApp.emulatorSaveStorage.writeState(gameId, slot, view.serializeState()) }
+                .getOrDefault(false)
+        } else {
+            val bytes = velaApp.emulatorSaveStorage.loadState(gameId, slot)
+            bytes != null && runCatching { view.unserializeState(bytes) }.getOrDefault(false)
+        }
+    }
+}
 
 private fun persistSramSafely(velaApp: VelaApplication, gameId: String, view: GLRetroView?) {
     if (view == null) return

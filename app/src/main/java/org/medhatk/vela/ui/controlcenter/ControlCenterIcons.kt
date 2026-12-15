@@ -1,3 +1,5 @@
+@file:Suppress("MatchingDeclarationName")
+
 package org.medhatk.vela.ui.controlcenter
 
 import androidx.compose.foundation.layout.size
@@ -20,17 +22,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-internal enum class QuickTileIcon {
-    WIFI,
-    BLUETOOTH,
-    SOUND,
-    THEMES,
-    STANDBY,
-    LAUNCHER_SETTINGS,
-    SYSTEM_SETTINGS,
-    LOCK,
-    SCREENSHOT,
-    BRIGHTNESS,
+internal enum class QuickTileIcon(val vector: ImageVector) {
+    WIFI(Icons.Rounded.Wifi),
+    BLUETOOTH(Icons.Rounded.Bluetooth),
+    SOUND(Icons.AutoMirrored.Rounded.VolumeUp),
+    THEMES(Icons.Rounded.Palette),
+    STANDBY(Icons.Rounded.Bedtime),
+    LAUNCHER_SETTINGS(Icons.Rounded.Settings),
+    SYSTEM_SETTINGS(Icons.Rounded.Tune),
+    LOCK(Icons.Rounded.Lock),
+    SCREENSHOT(Icons.Rounded.Screenshot),
+    BRIGHTNESS(Icons.Rounded.LightMode),
 }
 
 @Composable
@@ -40,22 +42,9 @@ internal fun QuickTileGlyph(
     size: Dp = 20.dp,
 ) {
     Icon(
-        imageVector = icon.toRoundedVector(),
+        imageVector = icon.vector,
         contentDescription = null,
         tint = tint,
         modifier = Modifier.size(size),
     )
-}
-
-private fun QuickTileIcon.toRoundedVector(): ImageVector = when (this) {
-    QuickTileIcon.WIFI -> Icons.Rounded.Wifi
-    QuickTileIcon.BLUETOOTH -> Icons.Rounded.Bluetooth
-    QuickTileIcon.SOUND -> Icons.AutoMirrored.Rounded.VolumeUp
-    QuickTileIcon.THEMES -> Icons.Rounded.Palette
-    QuickTileIcon.STANDBY -> Icons.Rounded.Bedtime
-    QuickTileIcon.LAUNCHER_SETTINGS -> Icons.Rounded.Settings
-    QuickTileIcon.SYSTEM_SETTINGS -> Icons.Rounded.Tune
-    QuickTileIcon.LOCK -> Icons.Rounded.Lock
-    QuickTileIcon.SCREENSHOT -> Icons.Rounded.Screenshot
-    QuickTileIcon.BRIGHTNESS -> Icons.Rounded.LightMode
 }
