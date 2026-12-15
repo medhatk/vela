@@ -31,19 +31,23 @@
 
 ## لقطات الشاشة
 
-<!--
-  ⚠️ مفيش صور لقطات شاشة في الريبو لحد الآن، والـ README القديم بيقول إنها هتتضاف في:
-  fastlane/metadata/android/en-US/images/phoneScreenshots/
-  لما ترفع الصور، شيل التعليق ده وحط السطر ده لكل صورة (بدّل اسم الملف):
+مُلتقطة من جهاز أندرويد حقيقي (الوضع الأفقي):
 
-  <p align="center">
-    <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1-home.png" width="30%" alt="الشاشة الرئيسية">
-    <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2-library.png" width="30%" alt="المكتبة">
-    <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3-media.png" width="30%" alt="مركز الوسائط">
-  </p>
--->
+| الرئيسية · خلفية غلاف اللعبة | التطبيقات · خلفية متحركة |
+| :---: | :---: |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1-home.png" alt="الشاشة الرئيسية مع خلفية غلاف لعبة PSP بملء الشاشة" width="100%" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2-apps.png" alt="كاروسيل التطبيقات مع تلوين محيطي وخلفية موجية متحركة" width="100%" /> |
 
-> لقطات الشاشة بتتجهّز على أجهزة حقيقية وهتتضاف هنا أول ما تخلص.
+| المكتبة | مركز الوسائط · الموسيقى |
+| :---: | :---: |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3-library.png" alt="شبكة مكتبة التطبيقات والألعاب الموحّدة" width="100%" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4-media-music.png" alt="مشغّل الموسيقى المدمج بتصميم عمودين مع بطاقة الآن يُشغّل" width="100%" /> |
+
+| مركز التحكّم | شاشة الاستعداد (OLED) |
+| :---: | :---: |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5-control-center.png" alt="مركز التحكّم مع بلاطات النظام السريعة وأشرطة الصوت والسطوع والتشغيل" width="100%" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6-standby.png" alt="شاشة الاستعداد الموفّرة لشاشات OLED مع الساعة وبطاقة التشغيل" width="100%" /> |
+
+| المحاكاة · معلومات اللعبة | الإعدادات |
+| :---: | :---: |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7-about-game.png" alt="قارئ بيانات ROM أوفلاين يعرض الناشر وسنة الإصدار والنواة المدمجة وخانات الحفظ" width="100%" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8-settings.png" alt="شاشة إعدادات النظام في لانشر Vela" width="100%" /> |
 
 ---
 

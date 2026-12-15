@@ -29,19 +29,23 @@
 
 ## Screenshots
 
-<!--
-  ⚠️ There are no screenshots in the repo yet. The previous README said they will be added at:
-  fastlane/metadata/android/en-US/images/phoneScreenshots/
-  Once the images are uploaded, delete this comment and use this block, one line per image:
+Captured on real Android hardware (landscape layout):
 
-  <p align="center">
-    <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1-home.png" width="30%" alt="Home screen">
-    <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2-library.png" width="30%" alt="Library">
-    <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3-media.png" width="30%" alt="Media Hub">
-  </p>
--->
+| Home · Game Artwork Backdrop | Apps · Animated Backdrop |
+| :---: | :---: |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1-home.png" alt="Home screen with full-bleed PSP game artwork backdrop" width="100%" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2-apps.png" alt="Apps carousel with icon-tinted ambient wash and wave backdrop" width="100%" /> |
 
-> Screenshots are being captured on real hardware and will be added here once they are ready.
+| Library | Media Hub · Music |
+| :---: | :---: |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3-library.png" alt="Unified app and game library grid" width="100%" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4-media-music.png" alt="Built-in Media Hub music player with split-pane Now Playing" width="100%" /> |
+
+| Control Center | Standby Screen (OLED) |
+| :---: | :---: |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5-control-center.png" alt="Control Center with quick system tiles, sliders and playback controls" width="100%" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6-standby.png" alt="Low-power OLED Standby Screen with clock and Now Playing" width="100%" /> |
+
+| Emulation · About Game | Settings |
+| :---: | :---: |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7-about-game.png" alt="Offline ROM metadata inspector showing publisher, region, core and save states" width="100%" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8-settings.png" alt="Launcher system settings screen" width="100%" /> |
 
 ---
 
