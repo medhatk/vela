@@ -36,15 +36,16 @@ internal fun TopBarTabIcon(
 
 private fun VelaTab.toRoundedIcon(): ImageVector = when (this) {
     VelaTab.GAMES -> Icons.Rounded.SportsEsports
-    is VelaTab.System -> when (systemId) {
-        EmulatedSystemId.PS1 -> Icons.Rounded.Album
-        EmulatedSystemId.N64 -> Icons.Rounded.VideogameAsset
-        EmulatedSystemId.GBA -> Icons.Rounded.Gamepad
-        EmulatedSystemId.PSP -> Icons.Rounded.StayCurrentLandscape
-        EmulatedSystemId.SNES -> Icons.Rounded.SportsEsports
-    }
-
+    is VelaTab.System -> systemId.toSystemTabIcon()
     VelaTab.APPS -> Icons.Rounded.Apps
     VelaTab.LIBRARY -> Icons.Rounded.GridView
     VelaTab.MEDIA -> Icons.Rounded.PermMedia
+}
+
+private fun EmulatedSystemId.toSystemTabIcon(): ImageVector = when (this) {
+    EmulatedSystemId.PS1 -> Icons.Rounded.Album
+    EmulatedSystemId.N64 -> Icons.Rounded.VideogameAsset
+    EmulatedSystemId.GBA -> Icons.Rounded.Gamepad
+    EmulatedSystemId.PSP -> Icons.Rounded.StayCurrentLandscape
+    EmulatedSystemId.SNES -> Icons.Rounded.SportsEsports
 }

@@ -135,16 +135,21 @@ internal object OnlineCoverArtMatcher {
         }
     }
 
-    private fun regionBonus(candidate: String): Int = when {
-        "(Beta" in candidate || "(Proto" in candidate || "(Demo" in candidate || "(Sample" in candidate -> -50
-        "(USA)" in candidate -> 30
-        "(USA, Europe)" in candidate -> 28
-        "(World)" in candidate -> 25
-        "(Europe)" in candidate -> 20
-        "(En" in candidate -> 15
-        "(Japan)" in candidate -> 8
-        else -> 0
-    }
+    private val REGION_BONUSES = listOf(
+        "(Beta" to -50,
+        "(Proto" to -50,
+        "(Demo" to -50,
+        "(Sample" to -50,
+        "(USA)" to 30,
+        "(USA, Europe)" to 28,
+        "(World)" to 25,
+        "(Europe)" to 20,
+        "(En" to 15,
+        "(Japan)" to 8,
+    )
+
+    private fun regionBonus(candidate: String): Int =
+        REGION_BONUSES.firstOrNull { (tag, _) -> tag in candidate }?.second ?: 0
 
     private fun normalizeTitle(raw: String): String = raw
         .replace(PAREN_TAG_REGEX, " ")

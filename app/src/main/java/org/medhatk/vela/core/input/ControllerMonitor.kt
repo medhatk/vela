@@ -45,7 +45,7 @@ class ControllerMonitor(context: Context) {
 
     fun refreshConnectedControllers(preferredId: Int? = null) {
         val manager = inputManager ?: return
-        val controllers = manager.inputDeviceIds
+        val controllers = manager.inputDeviceIds.toList()
             .mapNotNull { id -> manager.getInputDevice(id) }
             .filter(::isRealGameController)
 

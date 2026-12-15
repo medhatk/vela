@@ -46,7 +46,6 @@ object ControllerClassifier {
         "ps4",
         "ps3",
         "sixaxis",
-        "wireless controller",
         "sony interactive",
     )
 
@@ -88,13 +87,12 @@ object ControllerClassifier {
     )
 
     fun classify(vendorId: Int, productName: String): ControllerFamily {
-        val lower = productName.lowercase()
+        val lower = productName.trim().lowercase()
         return when {
-            PLAYSTATION_TOKENS.any { it in lower } -> ControllerFamily.PLAYSTATION
-            NINTENDO_TOKENS.any { it in lower } -> ControllerFamily.NINTENDO
-            vendorId == VID_SONY -> ControllerFamily.PLAYSTATION
-            vendorId == VID_NINTENDO -> ControllerFamily.NINTENDO
+            vendorId == VID_SONY || PLAYSTATION_TOKENS.any { it in lower } -> ControllerFamily.PLAYSTATION
+            vendorId == VID_NINTENDO || NINTENDO_TOKENS.any { it in lower } -> ControllerFamily.NINTENDO
             vendorId in XBOX_VENDORS || XBOX_HANDHELD_TOKENS.any { it in lower } -> ControllerFamily.XBOX
+            lower == "wireless controller" -> ControllerFamily.PLAYSTATION
             else -> ControllerFamily.GENERIC
         }
     }

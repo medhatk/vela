@@ -32,12 +32,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import org.medhatk.vela.R
 import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.core.ui.velaCardHalo
 import org.medhatk.vela.core.ui.velaPressScale
@@ -264,7 +262,7 @@ private fun StandbyTransportRow(
     ) {
         StandbyTransportIconButton(
             icon = Icons.Rounded.SkipPrevious,
-            contentDescription = stringResource(R.string.media_prev),
+            contentDescription = null,
             size = 46.dp,
             primary = false,
             lowPowerMode = lowPowerMode,
@@ -272,7 +270,7 @@ private fun StandbyTransportRow(
         )
         StandbyTransportIconButton(
             icon = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-            contentDescription = stringResource(if (isPlaying) R.string.media_pause else R.string.media_play),
+            contentDescription = null,
             size = 56.dp,
             primary = true,
             lowPowerMode = lowPowerMode,
@@ -280,7 +278,7 @@ private fun StandbyTransportRow(
         )
         StandbyTransportIconButton(
             icon = Icons.Rounded.SkipNext,
-            contentDescription = stringResource(R.string.media_next),
+            contentDescription = null,
             size = 46.dp,
             primary = false,
             lowPowerMode = lowPowerMode,
@@ -293,7 +291,7 @@ private fun StandbyTransportRow(
 @Composable
 private fun StandbyTransportIconButton(
     icon: ImageVector,
-    contentDescription: String,
+    contentDescription: String?,
     size: Dp,
     primary: Boolean,
     lowPowerMode: Boolean,

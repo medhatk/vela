@@ -482,22 +482,18 @@ private fun VelaLauncherRoot(
         safRepository = velaApp.safFileRepository,
         onDismissFileManager = { safTreeUriState.value = null },
     )
-    val promptCtx = ControllerPromptContext(activeController, uiState.settings.confirmSwapped)
-    CompositionLocalProvider(LocalVelaController provides promptCtx) {
-        VelaTheme(themeId = uiState.settings.themeId, reduceMotion = uiState.settings.reduceMotion) {
-            VelaRootStage(
-                uiState = uiState,
-                mediaState = mediaState,
-                controlSnapshot = controlSnapshotState.value,
-                extrasState = extrasOverlayState,
-                startupVisibleState = startupVisibleState,
-                launchingGameState = launchingGameState,
-                velaApp = velaApp,
-                homeViewModel = homeViewModel,
-                callbacks = callbacks,
-            )
-        }
-    }
+    VelaRootStage(
+        uiState = uiState,
+        mediaState = mediaState,
+        controlSnapshot = controlSnapshotState.value,
+        extrasState = extrasOverlayState,
+        activeController = activeController,
+        startupVisibleState = startupVisibleState,
+        launchingGameState = launchingGameState,
+        velaApp = velaApp,
+        homeViewModel = homeViewModel,
+        callbacks = callbacks,
+    )
 }
 
 @Suppress("LongParameterList")
@@ -507,41 +503,47 @@ private fun VelaRootStage(
     mediaState: org.medhatk.vela.ui.media.MediaHubUiState,
     controlSnapshot: SystemControlSnapshot,
     extrasState: HomeExtraOverlaysState,
+    activeController: org.medhatk.vela.core.input.ConnectedController,
     startupVisibleState: androidx.compose.runtime.MutableState<Boolean>,
     launchingGameState: androidx.compose.runtime.MutableState<GameLaunchTarget?>,
     velaApp: VelaApplication,
     homeViewModel: HomeViewModel,
     callbacks: org.medhatk.vela.ui.home.HomeCallbacks,
 ) {
-    Box(modifier = Modifier.fillMaxSize()) {
-        HomeScreen(
-            uiState = uiState,
-            mediaState = mediaState,
-            controlSnapshot = controlSnapshot,
-            extrasState = extrasState,
-            showStartupOverlay = startupVisibleState.value,
-            onStartupFinished = { startupVisibleState.value = false },
-            callbacks = callbacks,
-        )
-        launchingGameState.value?.let { target ->
-            GameLaunchSplash(
-                target = target,
-                isContentReady = true,
-                reduceMotion = uiState.settings.reduceMotion,
-                minDurationSec = 1.05f,
-                loadCardArtwork = callbacks.loadCardArtwork,
-                loadIcon = callbacks.loadIcon,
-                onPlayLaunchSound = { velaApp.soundEngine.play(VelaSoundId.LAUNCH) },
-                onFinished = {
-                    launchingGameState.value = null
-                    target.launchItem?.let { item ->
-                        homeViewModel.activateCard(
-                            card = HomeRowCard.AppCard(item, AppMetadata(item.key), isGameEffective = true),
-                            bypassGameSplash = true,
-                        )
-                    }
-                },
-            )
+    val promptCtx = ControllerPromptContext(activeController, uiState.settings.confirmSwapped)
+    CompositionLocalProvider(LocalVelaController provides promptCtx) {
+        VelaTheme(themeId = uiState.settings.themeId, reduceMotion = uiState.settings.reduceMotion) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                HomeScreen(
+                    uiState = uiState,
+                    mediaState = mediaState,
+                    controlSnapshot = controlSnapshot,
+                    extrasState = extrasState,
+                    showStartupOverlay = startupVisibleState.value,
+                    onStartupFinished = { startupVisibleState.value = false },
+                    callbacks = callbacks,
+                )
+                launchingGameState.value?.let { target ->
+                    GameLaunchSplash(
+                        target = target,
+                        isContentReady = true,
+                        reduceMotion = uiState.settings.reduceMotion,
+                        minDurationSec = 1.05f,
+                        loadCardArtwork = callbacks.loadCardArtwork,
+                        loadIcon = callbacks.loadIcon,
+                        onPlayLaunchSound = { velaApp.soundEngine.play(VelaSoundId.LAUNCH) },
+                        onFinished = {
+                            launchingGameState.value = null
+                            target.launchItem?.let { item ->
+                                homeViewModel.activateCard(
+                                    card = HomeRowCard.AppCard(item, AppMetadata(item.key), isGameEffective = true),
+                                    bypassGameSplash = true,
+                                )
+                            }
+                        },
+                    )
+                }
+            }
         }
     }
 }

@@ -75,12 +75,12 @@ internal object PmfH264Demuxer {
     }
 
     private fun skipGenericPes(bytes: ByteArray, pos: Int, end: Int): Int {
-        val pesLen = readBeShort(bytes, pos + 4)
+        val pesLen = ((bytes[pos + 4].toInt() and 0xFF) shl 8) or (bytes[pos + 5].toInt() and 0xFF)
         return if (pesLen > 0) (pos + 6 + pesLen).coerceAtMost(end) else pos + 4
     }
 
     private fun appendVideoPes(bytes: ByteArray, pos: Int, end: Int, out: ByteArrayOutputStream): Int {
-        val pesLen = readBeShort(bytes, pos + 4)
+        val pesLen = ((bytes[pos + 4].toInt() and 0xFF) shl 8) or (bytes[pos + 5].toInt() and 0xFF)
         val packetEnd = if (pesLen > 0) minOf(pos + 6 + pesLen, end) else end
         if (pos + 9 <= packetEnd && (bytes[pos + 6].toInt() and 0xC0) == 0x80) {
             val hdrDataLen = bytes[pos + 8].toInt() and 0xFF
@@ -93,31 +93,32 @@ internal object PmfH264Demuxer {
     }
 
     private fun splitH264NalUnits(annexB: ByteArray): DemuxedH264Stream? {
-        val nalOffsets = findAnnexBStartCodes(annexB)
-        if (nalOffsets.isEmpty()) return null
-        var sps: ByteArray? = null
-        var pps: ByteArray? = null
-        val frames = mutableListOf<H264Frame>()
-
-        for (i in nalOffsets.indices) {
-            val (codePos, codeLen) = nalOffsets[i]
-            val bodyStart = codePos + codeLen
-            val bodyEnd = if (i + 1 < nalOffsets.size) nalOffsets[i + 1].first else annexB.size
-            if (bodyStart < bodyEnd) {
-                val nalType = annexB[bodyStart].toInt() and 0x1F
-                val withPrefix = START_CODE_4 + annexB.copyOfRange(bodyStart, bodyEnd)
-                when (nalType) {
-                    7 -> if (sps == null) sps = withPrefix
-                    8 -> if (pps == null) pps = withPrefix
-                    5 -> frames.add(H264Frame(withPrefix, isKeyFrame = true))
-                    1 -> frames.add(H264Frame(withPrefix, isKeyFrame = false))
-                }
+        val nals = extractNalBodies(annexB)
+        val sps = nals.firstOrNull { (it[0].toInt() and 0x1F) == 7 }?.let { START_CODE_4 + it }
+        val pps = nals.firstOrNull { (it[0].toInt() and 0x1F) == 8 }?.let { START_CODE_4 + it }
+        val frames = nals.mapNotNull { body ->
+            when (body[0].toInt() and 0x1F) {
+                5 -> H264Frame(START_CODE_4 + body, isKeyFrame = true)
+                1 -> H264Frame(START_CODE_4 + body, isKeyFrame = false)
+                else -> null
             }
         }
         return if (sps != null && pps != null && frames.isNotEmpty()) {
             DemuxedH264Stream(sps = sps, pps = pps, frames = frames)
         } else {
             null
+        }
+    }
+
+    private fun extractNalBodies(annexB: ByteArray): List<ByteArray> {
+        val offsets = findAnnexBStartCodes(annexB)
+        return buildList {
+            for (i in offsets.indices) {
+                val (codePos, codeLen) = offsets[i]
+                val bodyStart = codePos + codeLen
+                val bodyEnd = if (i + 1 < offsets.size) offsets[i + 1].first else annexB.size
+                if (bodyStart < bodyEnd) add(annexB.copyOfRange(bodyStart, bodyEnd))
+            }
         }
     }
 
@@ -142,7 +143,4 @@ internal object PmfH264Demuxer {
 
     private fun isStartCode3(data: ByteArray, pos: Int): Boolean =
         data[pos] == 0.toByte() && data[pos + 1] == 0.toByte() && data[pos + 2] == 1.toByte()
-
-    private fun readBeShort(bytes: ByteArray, offset: Int): Int =
-        ((bytes[offset].toInt() and 0xFF) shl 8) or (bytes[offset + 1].toInt() and 0xFF)
 }

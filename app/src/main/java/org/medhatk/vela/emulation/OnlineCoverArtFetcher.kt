@@ -38,13 +38,10 @@ class OnlineCoverArtFetcher(private val context: Context) {
     fun fetchCoverToFileUri(game: EmulatedGame): String? {
         val target = File(coversDir, "${game.id}.png")
         if (target.isFile && target.length() > 100L) return Uri.fromFile(target).toString()
-
         val bytes = downloadDirectMatch(game)
             ?: downloadIndexedMatch(game, OnlineCoverArtMatcher.CATEGORY_BOXARTS)
             ?: downloadIndexedMatch(game, OnlineCoverArtMatcher.CATEGORY_TITLES)
-            ?: return null
-
-        return saveCoverBytes(target, bytes)
+        return bytes?.let { saveCoverBytes(target, it) }
     }
 
     private fun downloadDirectMatch(game: EmulatedGame): ByteArray? {
