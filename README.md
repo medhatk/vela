@@ -186,7 +186,7 @@ Released under the **GNU General Public License v3.0 or later** (`GPL-3.0-or-lat
   <a href="https://www.linkedin.com/in/medhat-karam"><img alt="LinkedIn" src="https://img.shields.io/badge/LinkedIn-Medhat%20Karam-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white"></a>
   <a href="https://www.instagram.com/medhatkaram7.7/"><img alt="Instagram" src="https://img.shields.io/badge/Instagram-medhatkaram7.7-E4405F?style=for-the-badge&logo=instagram&logoColor=white"></a>
   <a href="https://www.facebook.com/medhat.karam.549/"><img alt="Facebook" src="https://img.shields.io/badge/Facebook-Medhat%20Karam-1877F2?style=for-the-badge&logo=facebook&logoColor=white"></a>
-  <a href="https://portfolio-medhat-karam-qdsm.vercel.app"><img alt="Portfolio" src="https://img.shields.io/badge/Portfolio-Medhat%20Karam-000000?style=for-the-badge&logo=vercel&logoColor=white"></a>
+  <a href="https://portfolio-medhat-karam-qdsm.vercel.app/"><img alt="Portfolio" src="https://img.shields.io/badge/Portfolio-Medhat%20Karam-000000?style=for-the-badge&logo=vercel&logoColor=white"></a>
   <a href="mailto:medhatkaram76@outlook.com"><img alt="Email" src="https://img.shields.io/badge/Email-medhatkaram76%40outlook.com-0078D4?style=for-the-badge&logo=microsoftoutlook&logoColor=white"></a>
 </p>
 
