@@ -28,6 +28,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -166,15 +169,12 @@ private fun ControlCenterTopButton(onClick: () -> Unit) {
             .padding(horizontal = 13.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(modifier = Modifier.size(width = 20.dp, height = 16.dp)) {
-            val w = size.width
-            val h = size.height
-            val stroke = 1.8.dp.toPx()
-            drawLine(strokeColor, Offset(0f, h * 0.25f), Offset(w, h * 0.25f), strokeWidth = stroke)
-            drawCircle(strokeColor, radius = 2.6.dp.toPx(), center = Offset(w * 0.32f, h * 0.25f))
-            drawLine(strokeColor, Offset(0f, h * 0.75f), Offset(w, h * 0.75f), strokeWidth = stroke)
-            drawCircle(strokeColor, radius = 2.6.dp.toPx(), center = Offset(w * 0.70f, h * 0.75f))
-        }
+        Icon(
+            imageVector = Icons.Rounded.Tune,
+            contentDescription = null,
+            tint = strokeColor,
+            modifier = Modifier.size(21.dp),
+        )
     }
 }
 
@@ -259,9 +259,7 @@ private fun TopBarTabPill(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Canvas(modifier = Modifier.size(18.dp)) {
-            drawTopBarTabIcon(tab, fg)
-        }
+        TopBarTabIcon(tab = tab, tint = fg, size = 18.dp)
         AnimatedVisibility(visible = selected || alwaysShowLabel) {
             Text(
                 text = displayText,

@@ -130,7 +130,7 @@ fun VelaTouchPill(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (glyph != null) {
-            VelaGlyphBadge(glyph = glyph, size = 22.dp)
+            VelaGlyphBadge(glyph = glyph, size = 19.dp, tint = fg)
         }
         Text(
             text = label,
@@ -170,6 +170,6 @@ fun VelaIconPillButton(
             .padding(horizontal = 12.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        VelaGlyphBadge(glyph = glyph, size = 24.dp)
+        VelaGlyphBadge(glyph = glyph, size = 21.dp, tint = theme.ink.textPrimary)
     }
 }

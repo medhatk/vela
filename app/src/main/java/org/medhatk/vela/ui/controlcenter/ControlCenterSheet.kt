@@ -203,7 +203,7 @@ private fun ControlCenterHeader(onDismiss: () -> Unit) {
             )
         }
         VelaIconPillButton(
-            glyph = VelaActionGlyph.BACK,
+            glyph = VelaActionGlyph.CLOSE,
             contentDesc = stringResource(R.string.media_close),
             onClick = onDismiss,
         )

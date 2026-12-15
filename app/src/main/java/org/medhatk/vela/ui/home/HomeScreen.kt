@@ -385,7 +385,7 @@ private fun HomeFooterActions(
         }
         VelaTouchPill(
             label = stringResource(R.string.home_hint_themes),
-            glyph = VelaActionGlyph.VELA_MARK,
+            glyph = VelaActionGlyph.THEMES,
             onClick = callbacks.onToggleThemeStrip,
         )
         VelaTouchPill(

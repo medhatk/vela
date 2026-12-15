@@ -26,6 +26,9 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -357,10 +360,11 @@ private fun androidx.compose.foundation.layout.BoxScope.LibraryTileOverlays(
             .clickable(interactionSource = optInteraction, indication = null, onClick = onOptions),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = "⋯",
-            color = if (focused && !hasCustomArtwork) theme.ink.selectionInk else theme.ink.textPrimary,
-            style = VelaTheme.typography.label,
+        Icon(
+            imageVector = Icons.Rounded.MoreHoriz,
+            contentDescription = null,
+            tint = if (focused && !hasCustomArtwork) theme.ink.selectionInk else theme.ink.textPrimary,
+            modifier = Modifier.size(18.dp),
         )
     }
 }
