@@ -10,7 +10,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -162,8 +161,7 @@ private fun ControlCenterTopButton(onClick: () -> Unit) {
                 role = Role.Button
             }
             .clip(shape)
-            .background(theme.surface.panel.copy(alpha = 0.90f))
-            .border(1.dp, theme.surface.border, shape)
+            .background(theme.surface.panel.copy(alpha = 0.65f))
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 13.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
@@ -196,8 +194,7 @@ private fun NowPlayingTopPill(
             .widthIn(max = if (isWide) 220.dp else 150.dp)
             .velaPressScale(interaction)
             .clip(shape)
-            .background(theme.surface.panel.copy(alpha = 0.90f))
-            .border(1.dp, theme.surface.borderHighlight, shape)
+            .background(theme.surface.panel.copy(alpha = 0.68f))
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -230,12 +227,12 @@ private fun TopBarTabPill(
     val theme = VelaTheme.spec
     val duration = VelaMotionTokens.durationMillis(VelaMotionTokens.TAB_SWITCH_DURATION_MS, VelaTheme.reduceMotion)
     val bg by animateColorAsState(
-        targetValue = if (selected) theme.ink.pillFill else theme.surface.panel.copy(alpha = 0.55f),
+        targetValue = if (selected) theme.ink.pillFill else Color.Transparent,
         animationSpec = tween(durationMillis = duration, easing = VelaMotionTokens.EaseOut),
         label = "tabBg",
     )
     val fg by animateColorAsState(
-        targetValue = if (selected) theme.ink.pillInk else theme.ink.textPrimary,
+        targetValue = if (selected) theme.ink.pillInk else theme.ink.textPrimary.copy(alpha = 0.80f),
         animationSpec = tween(durationMillis = duration, easing = VelaMotionTokens.EaseOut),
         label = "tabFg",
     )
@@ -255,11 +252,6 @@ private fun TopBarTabPill(
             }
             .clip(shape)
             .background(bg)
-            .border(
-                width = 1.dp,
-                color = if (selected) theme.ink.selectionEdge.copy(alpha = 0.85f) else theme.surface.border,
-                shape = shape,
-            )
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = if (selected || alwaysShowLabel) 16.dp else 13.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

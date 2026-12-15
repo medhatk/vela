@@ -1,7 +1,6 @@
 package org.medhatk.vela.ui.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -79,8 +78,7 @@ private fun BiosFolderCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(theme.surface.panel)
-            .border(1.dp, theme.surface.border, shape)
+            .background(theme.surface.panel.copy(alpha = 0.72f))
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -107,8 +105,7 @@ private fun TouchControlsToggleCard(enabled: Boolean, onToggle: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(theme.surface.panel)
-            .border(1.dp, theme.surface.border, shape)
+            .background(theme.surface.panel.copy(alpha = 0.72f))
             .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
@@ -152,8 +149,7 @@ private fun EmulatorGraphicsCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(theme.surface.panel)
-            .border(1.dp, theme.surface.border, shape)
+            .background(theme.surface.panel.copy(alpha = 0.72f))
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -214,8 +210,7 @@ private fun SystemCoreCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(theme.surface.panel)
-            .border(1.dp, theme.surface.border, shape)
+            .background(theme.surface.panel.copy(alpha = 0.72f))
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

@@ -3,7 +3,6 @@ package org.medhatk.vela.core.ui
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -21,12 +20,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.medhatk.vela.core.theme.VelaMotionTokens
 import org.medhatk.vela.core.theme.VelaTheme
@@ -55,6 +60,44 @@ fun Modifier.velaPressScale(
 }
 
 /**
+ * Soft, frameless white luminous halo drawn behind cards for a calm floating aesthetic.
+ * Focused cards receive a gentle multi-ring aura; unfocused cards keep a whisper-soft edge glow.
+ */
+fun Modifier.velaCardHalo(
+    focused: Boolean,
+    cornerRadius: Dp = 16.dp,
+): Modifier = composed {
+    val theme = VelaTheme.spec
+    val haloColor = if (theme.isDark) Color.White else theme.ink.selectionEdge
+    val intensity by animateFloatAsState(
+        targetValue = if (focused) 1f else 0f,
+        animationSpec = tween(
+            durationMillis = VelaMotionTokens.durationMillis(180, VelaTheme.reduceMotion),
+            easing = VelaMotionTokens.EaseOut,
+        ),
+        label = "cardHalo",
+    )
+    this.drawBehind {
+        val baseRadius = cornerRadius.toPx()
+        val rings = listOf(
+            Triple(7.dp.toPx(), 0.055f, 0.015f),
+            Triple(3.5.dp.toPx(), 0.105f, 0.030f),
+            Triple(1.2.dp.toPx(), 0.19f, 0.060f),
+        )
+        rings.forEach { (spread, focusedAlpha, idleAlpha) ->
+            val alpha = idleAlpha + (focusedAlpha - idleAlpha) * intensity
+            val expand = spread * (0.45f + 0.55f * intensity)
+            drawRoundRect(
+                color = haloColor.copy(alpha = alpha),
+                topLeft = Offset(-expand, -expand),
+                size = Size(size.width + expand * 2f, size.height + expand * 2f),
+                cornerRadius = CornerRadius(baseRadius + expand),
+            )
+        }
+    }
+}
+
+/**
  * Generous >=46dp touch-friendly action pill that works equally well for thumbs and gamepad hints.
  */
 @Composable
@@ -68,9 +111,8 @@ fun VelaTouchPill(
     val theme = VelaTheme.spec
     val shape = RoundedCornerShape(22.dp)
     val interaction = remember { MutableInteractionSource() }
-    val bg = if (primary) theme.ink.pillFill else theme.surface.panel.copy(alpha = 0.90f)
+    val bg = if (primary) theme.ink.pillFill else theme.surface.panel.copy(alpha = 0.68f)
     val fg = if (primary) theme.ink.pillInk else theme.ink.textPrimary
-    val borderColor = if (primary) theme.ink.selectionEdge else theme.surface.border
 
     Row(
         modifier = modifier
@@ -82,7 +124,6 @@ fun VelaTouchPill(
             }
             .clip(shape)
             .background(bg)
-            .border(1.dp, borderColor, shape)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -124,8 +165,7 @@ fun VelaIconPillButton(
                 role = Role.Button
             }
             .clip(shape)
-            .background(theme.surface.panel.copy(alpha = 0.90f))
-            .border(1.dp, theme.surface.border, shape)
+            .background(theme.surface.panel.copy(alpha = 0.65f))
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,

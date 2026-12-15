@@ -2,7 +2,6 @@ package org.medhatk.vela.ui.search
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +43,7 @@ import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.core.ui.VelaActionGlyph
 import org.medhatk.vela.core.ui.VelaGlyphBadge
 import org.medhatk.vela.core.ui.VelaIconPillButton
+import org.medhatk.vela.core.ui.velaCardHalo
 import org.medhatk.vela.domain.LaunchItem
 import org.medhatk.vela.emulation.EmulatorCoreRegistry
 
@@ -180,9 +180,9 @@ private fun SearchInputBox(
 
     Row(
         modifier = modifier
+            .velaCardHalo(focused = true, cornerRadius = 14.dp)
             .clip(barShape)
-            .background(theme.surface.panel)
-            .border(1.5.dp, theme.ink.selectionEdge, barShape)
+            .background(theme.surface.panel.copy(alpha = 0.80f))
             .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -243,9 +243,9 @@ private fun SearchResultRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .velaCardHalo(focused = focused, cornerRadius = 12.dp)
             .clip(shape)
-            .background(if (focused) theme.ink.selectionFill else theme.surface.panel)
-            .border(1.dp, if (focused) theme.ink.selectionEdge else theme.surface.border, shape)
+            .background(if (focused) theme.ink.selectionFill else theme.surface.panel.copy(alpha = 0.72f))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

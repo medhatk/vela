@@ -3,7 +3,6 @@ package org.medhatk.vela.ui.library
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -54,6 +53,7 @@ import org.medhatk.vela.R
 import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.core.ui.VelaActionGlyph
 import org.medhatk.vela.core.ui.VelaGlyphBadge
+import org.medhatk.vela.core.ui.velaCardHalo
 import org.medhatk.vela.core.ui.velaPressScale
 import org.medhatk.vela.domain.HomeRowCard
 import org.medhatk.vela.domain.LaunchItem
@@ -162,8 +162,7 @@ private fun LibraryCategoryHeaderButton(header: LibraryHeaderState, onClick: () 
             .defaultMinSize(minHeight = 46.dp)
             .velaPressScale(interaction)
             .clip(RoundedCornerShape(16.dp))
-            .background(theme.surface.panel.copy(alpha = 0.85f))
-            .border(1.dp, theme.surface.border, RoundedCornerShape(16.dp))
+            .background(theme.surface.panel.copy(alpha = 0.68f))
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
@@ -197,8 +196,7 @@ private fun LibrarySortHeaderButton(label: String, onClick: () -> Unit) {
             .defaultMinSize(minHeight = 46.dp)
             .velaPressScale(interaction)
             .clip(RoundedCornerShape(16.dp))
-            .background(theme.surface.panel.copy(alpha = 0.85f))
-            .border(1.dp, theme.surface.border, RoundedCornerShape(16.dp))
+            .background(theme.surface.panel.copy(alpha = 0.68f))
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
@@ -233,13 +231,9 @@ private fun LibraryGridTile(
             .fillMaxWidth()
             .aspectRatio(1.25f)
             .velaPressScale(interaction)
+            .velaCardHalo(focused = focused, cornerRadius = 16.dp)
             .clip(shape)
-            .background(if (focused) theme.ink.selectionFill else theme.surface.panel.copy(alpha = 0.88f))
-            .border(
-                width = if (focused) 2.dp else 1.dp,
-                color = if (focused) theme.ink.selectionEdge else theme.surface.border,
-                shape = shape,
-            )
+            .background(if (focused) theme.ink.selectionFill else theme.surface.panel.copy(alpha = 0.72f))
             .combinedClickable(
                 interactionSource = interaction,
                 indication = null,

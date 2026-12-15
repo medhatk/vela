@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -332,24 +331,16 @@ private fun HomeFooter(
     val theme = VelaTheme.spec
     val selectedCard = uiState.cards.getOrNull(uiState.focusState.selectedIndex)
 
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(theme.surface.border),
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(theme.surface.footerBackground)
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            HomeFooterActions(uiState = uiState, selectedCard = selectedCard, callbacks = callbacks)
-        }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(theme.surface.footerBackground.copy(alpha = 0.55f))
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        HomeFooterActions(uiState = uiState, selectedCard = selectedCard, callbacks = callbacks)
     }
 }
 

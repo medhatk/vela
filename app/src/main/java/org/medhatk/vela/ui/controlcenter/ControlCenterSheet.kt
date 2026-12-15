@@ -10,7 +10,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -58,6 +57,7 @@ import org.medhatk.vela.core.theme.VelaMotionTokens
 import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.core.ui.VelaActionGlyph
 import org.medhatk.vela.core.ui.VelaIconPillButton
+import org.medhatk.vela.core.ui.velaCardHalo
 import org.medhatk.vela.core.ui.velaPressScale
 import org.medhatk.vela.data.SystemControlMath
 import org.medhatk.vela.data.SystemControlSnapshot
@@ -155,9 +155,9 @@ private fun ControlCenterPanelBody(
             .widthIn(max = 580.dp)
             .fillMaxWidth()
             .graphicsLayer { translationY = animatedDragY }
+            .velaCardHalo(focused = true, cornerRadius = 24.dp)
             .clip(shape)
-            .background(theme.surface.panelDeep.copy(alpha = 0.96f))
-            .border(1.dp, theme.surface.borderHighlight, shape)
+            .background(theme.surface.panelDeep.copy(alpha = 0.94f))
             .clickable(interactionSource = panelInteraction, indication = null) {}
             .pointerInput(callbacks.onDismiss) {
                 detectVerticalDragGestures(
@@ -302,8 +302,7 @@ private fun QuickActionTile(
     val theme = VelaTheme.spec
     val shape = RoundedCornerShape(16.dp)
     val interaction = remember { MutableInteractionSource() }
-    val bg = if (spec.accentTint) theme.ink.selectionFill else theme.surface.panel
-    val border = if (spec.accentTint) theme.ink.selectionEdge.copy(alpha = 0.65f) else theme.surface.border
+    val bg = if (spec.accentTint) theme.ink.selectionFill else theme.surface.panel.copy(alpha = 0.72f)
     val fg = if (spec.accentTint) theme.ink.selectionInk else theme.ink.textPrimary
 
     Row(
@@ -312,7 +311,6 @@ private fun QuickActionTile(
             .velaPressScale(interaction)
             .clip(shape)
             .background(bg)
-            .border(1.dp, border, shape)
             .clickable(interactionSource = interaction, indication = null, onClick = spec.onClick)
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -341,8 +339,7 @@ private fun ControlCenterSlidersCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(theme.surface.panel)
-            .border(1.dp, theme.surface.border, shape)
+            .background(theme.surface.panel.copy(alpha = 0.72f))
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -434,8 +431,7 @@ private fun ControlCenterMusicCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(theme.surface.panel)
-            .border(1.dp, theme.surface.border, shape)
+            .background(theme.surface.panel.copy(alpha = 0.72f))
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),

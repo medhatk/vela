@@ -1,7 +1,6 @@
 package org.medhatk.vela.ui.home
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.medhatk.vela.R
 import org.medhatk.vela.core.theme.VelaTheme
+import org.medhatk.vela.core.ui.velaCardHalo
 import org.medhatk.vela.core.ui.velaPressScale
 import org.medhatk.vela.domain.HomeRowCard
 import org.medhatk.vela.domain.LibrarySortMode
@@ -78,9 +78,9 @@ internal fun ItemOptionsSheet(
                 .padding(24.dp)
                 .widthIn(min = 300.dp, max = 420.dp)
                 .fillMaxWidth()
+                .velaCardHalo(focused = true, cornerRadius = 20.dp)
                 .clip(shape)
-                .background(theme.surface.panelDeep.copy(alpha = 0.97f))
-                .border(1.dp, theme.surface.borderHighlight, shape)
+                .background(theme.surface.panelDeep.copy(alpha = 0.95f))
                 .clickable(enabled = false) {}
                 .verticalScroll(rememberScrollState())
                 .padding(18.dp),
@@ -140,11 +140,6 @@ private fun OptionRow(
             .velaPressScale(interaction)
             .clip(rowShape)
             .background(bg)
-            .border(
-                width = 1.dp,
-                color = if (focused) theme.ink.selectionEdge else theme.surface.border,
-                shape = rowShape,
-            )
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.CenterStart,

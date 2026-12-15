@@ -11,7 +11,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -64,6 +63,7 @@ import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.core.ui.VelaActionGlyph
 import org.medhatk.vela.core.ui.VelaGlyphBadge
 import org.medhatk.vela.core.ui.VelaTouchPill
+import org.medhatk.vela.core.ui.velaCardHalo
 import org.medhatk.vela.core.ui.velaPressScale
 import org.medhatk.vela.domain.HomeRowCard
 import org.medhatk.vela.domain.LaunchItem
@@ -218,13 +218,9 @@ private fun HeroCardTile(
     onLongPress: () -> Unit,
 ) {
     val theme = VelaTheme.spec
-    val shape = RoundedCornerShape(if (layout.focused) 16.dp else 12.dp)
+    val corner = if (layout.focused) 16.dp else 12.dp
+    val shape = RoundedCornerShape(corner)
     val interaction = remember { MutableInteractionSource() }
-    val ringBorder = if (layout.focused) {
-        Modifier.border(2.dp, theme.ink.selectionEdge, shape)
-    } else {
-        Modifier.border(1.dp, theme.surface.border.copy(alpha = 0.65f), shape)
-    }
 
     val cardCd = when (card) {
         is HomeRowCard.AppCard -> card.item.label
@@ -241,10 +237,10 @@ private fun HeroCardTile(
                 role = Role.Button
             }
             .size(width = layout.width, height = layout.height)
-            .shadow(elevation = if (layout.focused) 12.dp else 4.dp, shape = shape, clip = false)
+            .velaCardHalo(focused = layout.focused, cornerRadius = corner)
+            .shadow(elevation = if (layout.focused) 10.dp else 3.dp, shape = shape, clip = false)
             .clip(shape)
             .background(Brush.linearGradient(listOf(theme.surface.cardPlaceholder, theme.surface.panelDeep)))
-            .then(ringBorder)
             .combinedClickable(
                 interactionSource = interaction,
                 indication = null,

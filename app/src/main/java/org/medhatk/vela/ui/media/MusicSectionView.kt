@@ -398,8 +398,7 @@ internal fun TransportButton(
             .defaultMinSize(minWidth = 48.dp, minHeight = 44.dp)
             .velaPressScale(interaction)
             .clip(shape)
-            .background(if (active) theme.ink.pillFill else theme.surface.panel)
-            .border(1.dp, if (active) theme.ink.selectionEdge else theme.surface.border, shape)
+            .background(if (active) theme.ink.pillFill else theme.surface.panel.copy(alpha = 0.72f))
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
