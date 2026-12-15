@@ -152,7 +152,7 @@ internal fun createHomeCallbacks(
         onMediaIntent = mediaHubViewModel::onIntent,
         onClickNowPlaying = openMusic,
         controlCenter = buildControlCenterCallbacks(velaApp, homeViewModel, mediaHubViewModel, controls, openMusic),
-        standby = buildStandbyCallbacks(velaApp, homeViewModel, mediaHubViewModel),
+        standby = buildStandbyCallbacks(velaApp, homeViewModel, mediaHubViewModel, openMusic),
         onSettingsIntent = { intent -> handleSettingsIntentWithAudio(velaApp, homeViewModel, intent) },
         onDismissSettings = { sound.play(VelaSoundId.SIDE_OUT); homeViewModel.onAction(VelaAction.Back) },
         onPlaySound = sound::play,
@@ -174,6 +174,7 @@ private fun buildStandbyCallbacks(
     velaApp: VelaApplication,
     homeViewModel: HomeViewModel,
     mediaHubViewModel: MediaHubViewModel,
+    openMusic: () -> Unit,
 ) = StandbyCallbacks(
     onWake = { homeViewModel.onAction(VelaAction.Back) },
     onToggleLowPower = { homeViewModel.onAction(VelaAction.ToggleStandbyLowPower) },
@@ -181,6 +182,12 @@ private fun buildStandbyCallbacks(
     onSkipPrevious = { dispatchPlaybackTransport(velaApp, mediaHubViewModel, MediaHubIntent.SkipPrevious) },
     onSkipNext = { dispatchPlaybackTransport(velaApp, mediaHubViewModel, MediaHubIntent.SkipNext) },
     onLockScreen = { VelaAccessibilityService.lockScreen() },
+    onSeekTo = { positionMs -> mediaHubViewModel.onIntent(MediaHubIntent.SeekMusicTo(positionMs)) },
+    onOpenMusic = {
+        homeViewModel.onAction(VelaAction.Back)
+        openMusic()
+    },
+    loadTrackArt = velaApp.mediaArtworkLoader::loadTrackArt,
 )
 
 private fun dispatchPlaybackTransport(

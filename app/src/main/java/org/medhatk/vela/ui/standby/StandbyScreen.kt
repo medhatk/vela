@@ -6,11 +6,10 @@ import android.content.ContextWrapper
 import android.text.format.DateFormat
 import android.view.WindowManager
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,9 +19,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.BatteryStd
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -36,19 +40,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import org.medhatk.vela.R
 import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.data.SystemStatusSnapshot
+import org.medhatk.vela.domain.AudioTrack
 import org.medhatk.vela.domain.ClockFormatMode
 import org.medhatk.vela.domain.NowPlayingState
 import org.medhatk.vela.ui.media.TransportButton
+
+private val STANDBY_SPLIT_BREAKPOINT = 680.dp
 
 data class StandbyUiState(
     val status: SystemStatusSnapshot,
@@ -65,6 +72,9 @@ data class StandbyCallbacks(
     val onSkipPrevious: () -> Unit,
     val onSkipNext: () -> Unit,
     val onLockScreen: () -> Unit = {},
+    val onSeekTo: (Long) -> Unit = {},
+    val onOpenMusic: () -> Unit = {},
+    val loadTrackArt: (AudioTrack) -> ImageBitmap? = { null },
 )
 
 @Composable
@@ -143,10 +153,10 @@ private fun StandbyContent(
             ),
         )
     }
-    val primaryInk = if (state.lowPowerMode) Color.White.copy(alpha = 0.56f) else theme.ink.textPrimary
-    val secondaryInk = if (state.lowPowerMode) Color.White.copy(alpha = 0.36f) else theme.ink.textSecondary
+    val primaryInk = if (state.lowPowerMode) Color.White.copy(alpha = 0.62f) else theme.ink.textPrimary
+    val secondaryInk = if (state.lowPowerMode) Color.White.copy(alpha = 0.38f) else theme.ink.textSecondary
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .then(bgModifier)
@@ -156,18 +166,25 @@ private fun StandbyContent(
                 onClick = callbacks.onWake,
             )
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(24.dp),
+            .padding(horizontal = 28.dp, vertical = 22.dp),
     ) {
-        StandbyClockCluster(
+        val hasTrack = state.nowPlaying.currentTrack != null
+        val wideSplit = maxWidth >= STANDBY_SPLIT_BREAKPOINT && hasTrack
+        val driftModifier = Modifier
+            .align(Alignment.Center)
+            .offset(x = shiftX.dp, y = shiftY.dp)
+            .padding(bottom = 44.dp)
+
+        StandbyMainStage(
             state = state,
             clockText = clockText,
             dateText = dateText,
             primaryInk = primaryInk,
             secondaryInk = secondaryInk,
+            hasTrack = hasTrack,
+            wideSplit = wideSplit,
             callbacks = callbacks,
-            modifier = Modifier
-                .align(Alignment.Center)
-                .offset(x = shiftX.dp, y = shiftY.dp),
+            modifier = driftModifier,
         )
         StandbyBottomBar(
             lowPowerMode = state.lowPowerMode,
@@ -181,23 +198,84 @@ private fun StandbyContent(
 
 @Suppress("LongParameterList")
 @Composable
-private fun StandbyClockCluster(
+private fun StandbyMainStage(
     state: StandbyUiState,
     clockText: String,
     dateText: String,
     primaryInk: Color,
     secondaryInk: Color,
+    hasTrack: Boolean,
+    wideSplit: Boolean,
     callbacks: StandbyCallbacks,
     modifier: Modifier = Modifier,
 ) {
-    val theme = VelaTheme.spec
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    if (wideSplit) {
+        Row(
+            modifier = modifier.widthIn(max = 900.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(44.dp),
+        ) {
+            StandbyClockInfo(
+                state = state,
+                clockText = clockText,
+                dateText = dateText,
+                primaryInk = primaryInk,
+                secondaryInk = secondaryInk,
+                wideLayout = true,
+                modifier = Modifier.weight(1f),
+            )
+            StandbyMusicCard(
+                nowPlaying = state.nowPlaying,
+                lowPowerMode = state.lowPowerMode,
+                wideLayout = true,
+                callbacks = callbacks,
+            )
+        }
+    } else {
+        Column(
+            modifier = modifier,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(22.dp),
+        ) {
+            StandbyClockInfo(
+                state = state,
+                clockText = clockText,
+                dateText = dateText,
+                primaryInk = primaryInk,
+                secondaryInk = secondaryInk,
+                wideLayout = false,
+            )
+            if (hasTrack) {
+                StandbyMusicCard(
+                    nowPlaying = state.nowPlaying,
+                    lowPowerMode = state.lowPowerMode,
+                    wideLayout = false,
+                    callbacks = callbacks,
+                )
+            }
+        }
+    }
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun StandbyClockInfo(
+    state: StandbyUiState,
+    clockText: String,
+    dateText: String,
+    primaryInk: Color,
+    secondaryInk: Color,
+    wideLayout: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val alignment = if (wideLayout) Alignment.Start else Alignment.CenterHorizontally
+    Column(modifier = modifier, horizontalAlignment = alignment) {
         Text(
             text = clockText,
             color = primaryInk,
             style = VelaTheme.typography.titleLarge.copy(
-                fontSize = 64.sp,
-                lineHeight = 70.sp,
+                fontSize = if (wideLayout) 74.sp else 64.sp,
+                lineHeight = if (wideLayout) 80.sp else 70.sp,
                 fontWeight = FontWeight.SemiBold,
                 fontFeatureSettings = "tnum",
             ),
@@ -205,74 +283,47 @@ private fun StandbyClockCluster(
         Spacer(modifier = Modifier.height(6.dp))
         Text(text = dateText, color = secondaryInk, style = VelaTheme.typography.titleLarge)
         if (state.status.batteryPercent >= 0) {
-            Spacer(modifier = Modifier.height(8.dp))
-            val batteryLabel = if (state.status.isCharging) {
-                stringResource(R.string.standby_charging, state.status.batteryPercent)
-            } else {
-                stringResource(R.string.standby_battery, state.status.batteryPercent)
-            }
-            Text(
-                text = batteryLabel,
-                color = if (state.status.isCharging && !state.lowPowerMode) theme.ink.ok else secondaryInk,
-                style = VelaTheme.typography.label,
-            )
-        }
-        state.nowPlaying.currentTrack?.let {
-            Spacer(modifier = Modifier.height(22.dp))
-            StandbyMusicControls(
-                nowPlaying = state.nowPlaying,
+            Spacer(modifier = Modifier.height(12.dp))
+            StandbyBatteryPill(
+                percent = state.status.batteryPercent,
+                isCharging = state.status.isCharging,
                 lowPowerMode = state.lowPowerMode,
-                callbacks = callbacks,
+                secondaryInk = secondaryInk,
             )
         }
     }
 }
 
 @Composable
-private fun StandbyMusicControls(
-    nowPlaying: NowPlayingState,
+private fun StandbyBatteryPill(
+    percent: Int,
+    isCharging: Boolean,
     lowPowerMode: Boolean,
-    callbacks: StandbyCallbacks,
+    secondaryInk: Color,
 ) {
-    val track = nowPlaying.currentTrack ?: return
     val theme = VelaTheme.spec
-    val shape = RoundedCornerShape(14.dp)
-    val panelBg = if (lowPowerMode) Color(0xFF0E0E10) else theme.surface.panel.copy(alpha = 0.85f)
-
+    val batteryLabel = stringResource(if (isCharging) R.string.standby_charging else R.string.standby_battery, percent)
+    val batteryTint = if (isCharging && !lowPowerMode) theme.ink.ok else secondaryInk
+    val pillBg = if (lowPowerMode) Color.White.copy(alpha = 0.06f) else theme.surface.panel.copy(alpha = 0.60f)
     Row(
         modifier = Modifier
-            .widthIn(max = 360.dp)
-            .clip(shape)
-            .background(panelBg)
-            .border(1.dp, theme.surface.border, shape)
-            .clickable(enabled = false) {}
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .clip(RoundedCornerShape(12.dp))
+            .background(pillBg)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = track.title,
-                color = if (lowPowerMode) Color.White.copy(alpha = 0.65f) else theme.ink.textPrimary,
-                style = VelaTheme.typography.label,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = track.artist,
-                color = if (lowPowerMode) Color.White.copy(alpha = 0.40f) else theme.ink.textSecondary,
-                style = VelaTheme.typography.badge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        TransportButton(label = "⏮", onClick = callbacks.onSkipPrevious)
-        TransportButton(
-            label = if (nowPlaying.isPlaying) "⏸" else "▶",
-            active = !lowPowerMode,
-            onClick = callbacks.onTogglePlayPause,
+        Icon(
+            imageVector = if (isCharging) Icons.Rounded.BatteryChargingFull else Icons.Rounded.BatteryStd,
+            contentDescription = null,
+            tint = batteryTint,
+            modifier = Modifier.size(16.dp),
         )
-        TransportButton(label = "⏭", onClick = callbacks.onSkipNext)
+        Text(
+            text = batteryLabel,
+            color = batteryTint,
+            style = VelaTheme.typography.label.copy(fontFeatureSettings = "tnum"),
+        )
     }
 }
 
