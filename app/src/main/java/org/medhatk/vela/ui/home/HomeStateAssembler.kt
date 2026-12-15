@@ -109,7 +109,7 @@ internal object HomeStateAssembler {
             ),
             categoryPicker = buildCategoryPicker(inputs, tab, activeCategory, visibleApps),
             categoryAssign = buildCategoryAssign(inputs),
-            searchState = buildSearchState(inputs.ui, visibleApps),
+            searchState = buildSearchState(inputs.ui, visibleApps, inputs.metadata),
             isControlCenterOpen = inputs.ui.isControlCenterOpen,
             isStandbyOpen = inputs.ui.isStandbyOpen,
             isSettingsOpen = inputs.ui.isSettingsOpen,
@@ -210,14 +210,22 @@ internal object HomeStateAssembler {
     private fun buildSearchState(
         ui: HomeInteractionState,
         visibleApps: List<LaunchItem>,
+        metadata: Map<String, AppMetadata>,
     ): SearchUiState? {
         if (!ui.isSearchOpen) return null
         val results = AppSearchFilter.filter(visibleApps, ui.searchQuery)
         val clamped = if (results.isEmpty()) 0 else ui.searchSelectedIndex.coerceIn(0, results.lastIndex)
+        val artworkByKey = buildMap {
+            for (item in results) {
+                val uri = metadata[item.key]?.customArtworkUri ?: item.emulatedGame?.coverArtworkUri
+                if (uri != null) put(item.key, uri)
+            }
+        }
         return SearchUiState(
             query = ui.searchQuery,
             results = results,
             selectedIndex = clamped,
+            artworkByKey = artworkByKey,
         )
     }
 

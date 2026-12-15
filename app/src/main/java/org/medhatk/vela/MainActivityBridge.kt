@@ -114,10 +114,11 @@ internal fun createHomeCallbacks(
         homeViewModel.selectTab(VelaTab.MEDIA)
         mediaHubViewModel.onIntent(MediaHubIntent.SelectSection(MediaSection.MUSIC))
     }
+    val loadCardArtwork: (String) -> ImageBitmap? = { uri -> ActivityImageLoader.loadCardArtwork(context, uri) }
     val sound = velaApp.soundEngine
     return HomeCallbacks(
         loadIcon = loadIcon,
-        loadCardArtwork = { uri -> ActivityImageLoader.loadCardArtwork(context, uri) },
+        loadCardArtwork = loadCardArtwork,
         loadGameAbout = velaApp.romMetadataReader::readAboutInfo,
         loadAccent = velaApp.accentExtractor::extractAccent,
         loadBackgroundBitmap = { uri -> ActivityImageLoader.loadBackdrop(context, uri) },
@@ -152,7 +153,7 @@ internal fun createHomeCallbacks(
         onToggleAssignCategory = { homeViewModel.onCategoryIntent(CategoryIntent.ToggleAssign(it)) },
         onCreateAndAssignCategory = { homeViewModel.onCategoryIntent(CategoryIntent.CreateAndAssign(it)) },
         onDismissCategoryAssign = { homeViewModel.onAction(VelaAction.Back) },
-        search = buildSearchCallbacks(loadIcon, homeViewModel),
+        search = buildSearchCallbacks(loadIcon, loadCardArtwork, homeViewModel),
         mediaArt = ActivityImageLoader.mediaArtCallbacks(velaApp),
         onMediaIntent = mediaHubViewModel::onIntent,
         onClickNowPlaying = openMusic,
@@ -232,6 +233,7 @@ private fun buildCategoryPickerCallbacks(homeViewModel: HomeViewModel) = Categor
 
 private fun buildSearchCallbacks(
     loadIcon: (LaunchItem) -> ImageBitmap?,
+    loadCardArtwork: (String) -> ImageBitmap?,
     homeViewModel: HomeViewModel,
 ) = SearchCallbacks(
     loadIcon = loadIcon,
@@ -240,6 +242,7 @@ private fun buildSearchCallbacks(
         homeViewModel.activateCard(HomeRowCard.AppCard(item, AppMetadata(item.key), item.isSystemGame))
     },
     onClose = { homeViewModel.onAction(VelaAction.Back) },
+    loadCardArtwork = loadCardArtwork,
 )
 
 private fun buildControlCenterCallbacks(

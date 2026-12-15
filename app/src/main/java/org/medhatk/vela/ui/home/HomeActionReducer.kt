@@ -30,6 +30,8 @@ internal data class HomeActionOutcome(
  */
 internal object HomeActionReducer {
 
+    private const val SEARCH_GRID_COLUMNS = 4
+
     fun reduce(
         current: HomeInteractionState,
         state: HomeUiState,
@@ -65,7 +67,12 @@ internal object HomeActionReducer {
     ): HomeActionOutcome = when (action) {
         is VelaAction.Move -> HomeActionOutcome(
             updated = current.copy(
-                searchSelectedIndex = stepListIndex(search.selectedIndex, search.results.size, action.direction),
+                searchSelectedIndex = stepGridIndex(
+                    currentIndex = search.selectedIndex,
+                    size = search.results.size,
+                    columns = SEARCH_GRID_COLUMNS,
+                    direction = action.direction,
+                ),
             ),
         )
 
@@ -328,3 +335,21 @@ private fun reduceGameAboutAction(
         current
     },
 )
+
+private fun stepGridIndex(
+    currentIndex: Int,
+    size: Int,
+    columns: Int,
+    direction: VelaAction.Direction,
+): Int {
+    if (size <= 0) return 0
+    val clamped = currentIndex.coerceIn(0, size - 1)
+    val delta = when (direction) {
+        VelaAction.Direction.LEFT -> -1
+        VelaAction.Direction.RIGHT -> 1
+        VelaAction.Direction.UP -> -columns
+        VelaAction.Direction.DOWN -> columns
+    }
+    val next = clamped + delta
+    return if (next in 0 until size) next else clamped
+}
