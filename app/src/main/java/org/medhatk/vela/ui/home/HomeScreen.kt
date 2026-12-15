@@ -1,5 +1,6 @@
 package org.medhatk.vela.ui.home
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -46,6 +47,7 @@ import org.medhatk.vela.core.backdrop.VelaBackdrop
 import org.medhatk.vela.core.input.VelaTab
 import org.medhatk.vela.core.theme.VelaMotionTokens
 import org.medhatk.vela.core.theme.VelaTheme
+import org.medhatk.vela.core.theme.VelaTransitions
 import org.medhatk.vela.core.ui.VelaActionGlyph
 import org.medhatk.vela.core.ui.VelaTouchPill
 import org.medhatk.vela.data.SystemControlSnapshot
@@ -303,54 +305,60 @@ private fun HomeTabContent(
     callbacks: HomeCallbacks,
 ) {
     val theme = VelaTheme.spec
-    when {
-        uiState.isLoading -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                CircularProgressIndicator(color = theme.ink.accent)
-                Text(
-                    text = stringResource(R.string.home_loading),
-                    color = theme.ink.textSecondary,
-                    style = VelaTheme.typography.body,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-            }
-        }
-
-        uiState.focusState.tab == VelaTab.MEDIA -> MediaHubScreen(
-            state = mediaState,
-            artCallbacks = callbacks.mediaArt,
-            onIntent = callbacks.onMediaIntent,
-        )
-
-        uiState.focusState.tab == VelaTab.LIBRARY -> LibraryScreen(
-            cards = uiState.cards,
-            selectedIndex = uiState.focusState.selectedIndex,
-            header = uiState.libraryHeader,
-            callbacks = callbacks,
-        )
-
-        uiState.cards.isEmpty() -> {
-            val activeTab = uiState.focusState.tab
-            if (activeTab is VelaTab.System) {
-                EmptySystemTabView(systemId = activeTab.systemId, onSettingsIntent = callbacks.onSettingsIntent)
-            } else {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    val reduceMotion = VelaTheme.reduceMotion
+    AnimatedContent(
+        targetState = uiState.focusState.tab,
+        transitionSpec = { VelaTransitions.tabContentTransform(reduceMotion) },
+        label = "homeTabContent",
+    ) { activeTab ->
+        when {
+            uiState.isLoading -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    CircularProgressIndicator(color = theme.ink.accent)
                     Text(
-                        text = stringResource(R.string.home_empty),
+                        text = stringResource(R.string.home_loading),
                         color = theme.ink.textSecondary,
                         style = VelaTheme.typography.body,
+                        modifier = Modifier.padding(top = 12.dp),
                     )
                 }
             }
-        }
 
-        else -> HeroCardRow(
-            cards = uiState.cards,
-            selectedIndex = uiState.focusState.selectedIndex,
-            isMoveMode = uiState.isMoveMode,
-            previewVideoUri = previewVideoUri,
-            callbacks = callbacks,
-        )
+            activeTab == VelaTab.MEDIA -> MediaHubScreen(
+                state = mediaState,
+                artCallbacks = callbacks.mediaArt,
+                onIntent = callbacks.onMediaIntent,
+            )
+
+            activeTab == VelaTab.LIBRARY -> LibraryScreen(
+                cards = uiState.cards,
+                selectedIndex = uiState.focusState.selectedIndex,
+                header = uiState.libraryHeader,
+                callbacks = callbacks,
+            )
+
+            uiState.cards.isEmpty() -> {
+                if (activeTab is VelaTab.System) {
+                    EmptySystemTabView(systemId = activeTab.systemId, onSettingsIntent = callbacks.onSettingsIntent)
+                } else {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = stringResource(R.string.home_empty),
+                            color = theme.ink.textSecondary,
+                            style = VelaTheme.typography.body,
+                        )
+                    }
+                }
+            }
+
+            else -> HeroCardRow(
+                cards = uiState.cards,
+                selectedIndex = uiState.focusState.selectedIndex,
+                isMoveMode = uiState.isMoveMode,
+                previewVideoUri = previewVideoUri,
+                callbacks = callbacks,
+            )
+        }
     }
 }
 

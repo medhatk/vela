@@ -1,5 +1,6 @@
 package org.medhatk.vela.ui.emulator
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +20,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.swordfish.libretrodroid.GLRetroView
 import com.swordfish.libretrodroid.GLRetroViewData
 import org.medhatk.vela.R
+import org.medhatk.vela.core.theme.VelaTransitions
 import org.medhatk.vela.core.ui.VelaActionGlyph
 import org.medhatk.vela.core.ui.VelaTouchPill
 import org.medhatk.vela.emulation.ControllerLayoutType
@@ -74,7 +76,11 @@ internal fun EmulatorPlayerHost(
                     editState = state.editState,
                     onOpenMenu = onOpenMenu,
                 )
-                if (state.isPausedMenuOpen && !state.editState.isEditMode && !state.showBootSplash) {
+                AnimatedVisibility(
+                    visible = state.isPausedMenuOpen && !state.editState.isEditMode && !state.showBootSplash,
+                    enter = VelaTransitions.modalEnter(state.reduceMotion),
+                    exit = VelaTransitions.modalExit(state.reduceMotion),
+                ) {
                     EmulatorPauseOverlay(state = state.pauseState, callbacks = pauseCallbacks)
                 }
             }

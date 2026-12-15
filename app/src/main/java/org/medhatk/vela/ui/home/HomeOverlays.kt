@@ -1,5 +1,6 @@
 package org.medhatk.vela.ui.home
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -7,6 +8,9 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import org.medhatk.vela.core.theme.AnimatedOverlaySlot
+import org.medhatk.vela.core.theme.VelaTheme
+import org.medhatk.vela.core.theme.VelaTransitions
 import org.medhatk.vela.data.SystemControlSnapshot
 import org.medhatk.vela.ui.controlcenter.ControlCenterCapabilities
 import org.medhatk.vela.ui.controlcenter.ControlCenterSheet
@@ -32,10 +36,10 @@ internal fun HomeOverlays(
     extrasState: HomeExtraOverlaysState,
     callbacks: HomeCallbacks,
 ) {
-    uiState.optionsSheet?.let { sheetState ->
+    AnimatedOverlaySlot(state = uiState.optionsSheet) { sheetState ->
         ItemOptionsSheet(sheetState, callbacks.onSelectOption, callbacks.onDismissOptions)
     }
-    uiState.aboutGameTarget?.let { target ->
+    AnimatedOverlaySlot(state = uiState.aboutGameTarget) { target ->
         GameAboutSheet(
             target = target,
             loadAboutInfo = callbacks.loadGameAbout,
@@ -43,10 +47,10 @@ internal fun HomeOverlays(
             onDismiss = callbacks.onDismissGameAbout,
         )
     }
-    uiState.categoryPicker?.let { pickerState ->
+    AnimatedOverlaySlot(state = uiState.categoryPicker) { pickerState ->
         CategoryPickerSheet(pickerState, callbacks.categoryPicker)
     }
-    uiState.categoryAssign?.let { assignState ->
+    AnimatedOverlaySlot(state = uiState.categoryAssign) { assignState ->
         CategoryAssignSheet(
             state = assignState,
             onToggleCategory = callbacks.onToggleAssignCategory,
@@ -54,7 +58,7 @@ internal fun HomeOverlays(
             onDismiss = callbacks.onDismissCategoryAssign,
         )
     }
-    uiState.searchState?.let { searchState ->
+    AnimatedOverlaySlot(state = uiState.searchState, fullScreen = true) { searchState ->
         Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             SearchScreen(searchState, callbacks.search)
         }
@@ -70,6 +74,7 @@ private fun HomeSystemOverlays(
     extrasState: HomeExtraOverlaysState,
     callbacks: HomeCallbacks,
 ) {
+    val reduceMotion = VelaTheme.reduceMotion
     val canSystemActions = extrasState.extrasStatus.accessibilityActive
     ControlCenterSheet(
         visible = uiState.isControlCenterOpen,
@@ -85,7 +90,11 @@ private fun HomeSystemOverlays(
         ),
         callbacks = callbacks.controlCenter,
     )
-    if (uiState.isSettingsOpen) {
+    AnimatedVisibility(
+        visible = uiState.isSettingsOpen,
+        enter = VelaTransitions.screenEnter(reduceMotion),
+        exit = VelaTransitions.screenExit(reduceMotion),
+    ) {
         SettingsScreen(
             settings = uiState.settings,
             extrasStatus = extrasState.extrasStatus,
@@ -94,16 +103,17 @@ private fun HomeSystemOverlays(
             onDismiss = callbacks.onDismissSettings,
         )
     }
-    val treeUri = extrasState.activeSafTreeUri
-    val safRepo = extrasState.safRepository
-    if (treeUri != null && safRepo != null) {
-        FileManagerSheet(
-            treeUri = treeUri,
-            repository = safRepo,
-            onDismiss = extrasState.onDismissFileManager,
-        )
+    val safTarget = extrasState.activeSafTreeUri?.let { uri ->
+        extrasState.safRepository?.let { repo -> uri to repo }
     }
-    if (uiState.isStandbyOpen) {
+    AnimatedOverlaySlot(state = safTarget, fullScreen = true) { (treeUri, safRepo) ->
+        FileManagerSheet(treeUri = treeUri, repository = safRepo, onDismiss = extrasState.onDismissFileManager)
+    }
+    AnimatedVisibility(
+        visible = uiState.isStandbyOpen,
+        enter = VelaTransitions.screenEnter(reduceMotion),
+        exit = VelaTransitions.screenExit(reduceMotion),
+    ) {
         StandbyScreen(
             state = StandbyUiState(
                 status = uiState.systemStatus,
@@ -122,7 +132,7 @@ private fun MediaFullscreenOverlays(
     mediaState: MediaHubUiState,
     callbacks: HomeCallbacks,
 ) {
-    mediaState.activePictureIndex?.let { index ->
+    AnimatedOverlaySlot(state = mediaState.activePictureIndex, fullScreen = true) { index ->
         PictureViewerOverlay(
             pictures = mediaState.pictures,
             activeIndex = index,
@@ -131,7 +141,7 @@ private fun MediaFullscreenOverlays(
             onIntent = callbacks.onMediaIntent,
         )
     }
-    mediaState.activeVideo?.let { video ->
+    AnimatedOverlaySlot(state = mediaState.activeVideo, fullScreen = true) { video ->
         VideoPlayerOverlay(
             video = video,
             resumePositionMs = mediaState.activeVideoResumeMs,

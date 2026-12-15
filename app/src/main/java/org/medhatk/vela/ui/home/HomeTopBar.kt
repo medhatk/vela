@@ -230,12 +230,12 @@ private fun TopBarTabPill(
     val idleTint = theme.ink.accent.copy(alpha = if (theme.isDark) 0.07f else 0.06f)
     val bg by animateColorAsState(
         targetValue = if (selected) selectedTint else idleTint,
-        animationSpec = tween(durationMillis = duration, easing = VelaMotionTokens.EaseOut),
+        animationSpec = tween(durationMillis = duration, easing = VelaMotionTokens.EaseDrawer),
         label = "tabBg",
     )
     val fg by animateColorAsState(
         targetValue = if (selected) theme.ink.textPrimary else theme.ink.textPrimary.copy(alpha = 0.76f),
-        animationSpec = tween(durationMillis = duration, easing = VelaMotionTokens.EaseOut),
+        animationSpec = tween(durationMillis = duration, easing = VelaMotionTokens.EaseDrawer),
         label = "tabFg",
     )
     val shape = RoundedCornerShape(22.dp)

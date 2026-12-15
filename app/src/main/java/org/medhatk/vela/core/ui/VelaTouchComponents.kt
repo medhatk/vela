@@ -36,21 +36,29 @@ import androidx.compose.ui.unit.dp
 import org.medhatk.vela.core.theme.VelaMotionTokens
 import org.medhatk.vela.core.theme.VelaTheme
 
-private const val PRESS_SCALE_DURATION_MS = 95
+private const val PRESS_DOWN_DURATION_MS = 75
 
 /**
- * Instant GPU-only tactile press feedback (`scale(0.97)` on pointer-down),
- * skipping layout/recomposition and respecting Reduce Motion.
+ * iOS-style two-phase GPU tactile press feedback: instantaneous press-down (`75 ms` to `0.96`)
+ * paired with a snappy spring rebound on release, respecting Reduce Motion.
  */
 fun Modifier.velaPressScale(
     interactionSource: MutableInteractionSource,
-    pressedScale: Float = 0.97f,
+    pressedScale: Float = 0.96f,
 ): Modifier = composed {
     val pressed by interactionSource.collectIsPressedAsState()
     val reduceMotion = VelaTheme.reduceMotion
+    val spec = if (pressed || reduceMotion) {
+        tween(
+            durationMillis = VelaMotionTokens.durationMillis(PRESS_DOWN_DURATION_MS, reduceMotion),
+            easing = VelaMotionTokens.EaseOut,
+        )
+    } else {
+        VelaMotionTokens.iosPressSpring()
+    }
     val scale by animateFloatAsState(
         targetValue = if (pressed && !reduceMotion) pressedScale else 1f,
-        animationSpec = tween(durationMillis = PRESS_SCALE_DURATION_MS, easing = VelaMotionTokens.EaseOut),
+        animationSpec = spec,
         label = "pressScale",
     )
     this.graphicsLayer {
@@ -68,13 +76,15 @@ fun Modifier.velaCardHalo(
     cornerRadius: Dp = 16.dp,
 ): Modifier = composed {
     val theme = VelaTheme.spec
+    val reduceMotion = VelaTheme.reduceMotion
     val haloColor = if (theme.isDark) Color.White else theme.ink.selectionEdge
     val intensity by animateFloatAsState(
         targetValue = if (focused) 1f else 0f,
-        animationSpec = tween(
-            durationMillis = VelaMotionTokens.durationMillis(180, VelaTheme.reduceMotion),
-            easing = VelaMotionTokens.EaseOut,
-        ),
+        animationSpec = if (reduceMotion) {
+            tween(durationMillis = VelaMotionTokens.durationMillis(140, true), easing = VelaMotionTokens.EaseOut)
+        } else {
+            VelaMotionTokens.fluidSpring(stiffness = 460f)
+        },
         label = "cardHalo",
     )
     this.drawBehind {

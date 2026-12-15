@@ -80,24 +80,27 @@ internal fun ControlCenterSheet(
     callbacks: ControlCenterCallbacks,
 ) {
     val reduceMotion = VelaTheme.reduceMotion
-    val openMs = VelaMotionTokens.durationMillis(OPEN_DURATION_MS, reduceMotion)
-    val closeMs = VelaMotionTokens.durationMillis(CLOSE_DURATION_MS, reduceMotion)
-    val scrimEnter = fadeIn(tween(openMs, easing = VelaMotionTokens.EaseOut))
+    val openMs = VelaMotionTokens.durationMillis(VelaMotionTokens.DRAWER_OPEN_DURATION_MS, reduceMotion)
+    val closeMs = VelaMotionTokens.durationMillis(VelaMotionTokens.DRAWER_CLOSE_DURATION_MS, reduceMotion)
+    val scrimEnter = fadeIn(tween(openMs, easing = VelaMotionTokens.EaseDrawer))
     val scrimExit = fadeOut(tween(closeMs, easing = VelaMotionTokens.EaseOut))
     val origin = TransformOrigin(0.5f, 0f)
-    val openFloatSpec = tween<Float>(openMs, easing = VelaMotionTokens.EaseDrawer)
     val closeFloatSpec = tween<Float>(closeMs, easing = VelaMotionTokens.EaseOut)
     val panelEnter = if (reduceMotion) {
         scrimEnter
     } else {
-        slideInVertically(tween(openMs, easing = VelaMotionTokens.EaseDrawer)) { -it / 4 } +
-            scaleIn(openFloatSpec, initialScale = 0.96f, transformOrigin = origin) +
+        slideInVertically(VelaMotionTokens.iosOffsetSpring(stiffness = 480f)) { -it / 5 } +
+            scaleIn(
+                animationSpec = VelaMotionTokens.iosSnappySpring(stiffness = 500f),
+                initialScale = 0.94f,
+                transformOrigin = origin,
+            ) +
             scrimEnter
     }
     val panelExit = if (reduceMotion) {
         scrimExit
     } else {
-        slideOutVertically(tween(closeMs, easing = VelaMotionTokens.EaseOut)) { -it / 4 } +
+        slideOutVertically(tween(closeMs, easing = VelaMotionTokens.EaseOut)) { -it / 5 } +
             scaleOut(closeFloatSpec, targetScale = 0.96f, transformOrigin = origin) +
             scrimExit
     }
@@ -106,7 +109,7 @@ internal fun ControlCenterSheet(
     LaunchedEffect(visible) { if (visible) dragAccum = 0f }
     val animatedDragY by animateFloatAsState(
         targetValue = dragAccum.coerceAtMost(0f),
-        animationSpec = VelaMotionTokens.fluidSpring(stiffness = 540f),
+        animationSpec = VelaMotionTokens.iosSnappySpring(stiffness = 580f),
         label = "ccDragY",
     )
 
@@ -486,7 +489,5 @@ private fun ControlCenterDragHandle() {
     }
 }
 
-private const val OPEN_DURATION_MS = 220
-private const val CLOSE_DURATION_MS = 160
 private const val DISMISS_SWIPE_PX = 72f
 private const val DRAG_FADE_RANGE_PX = 260f

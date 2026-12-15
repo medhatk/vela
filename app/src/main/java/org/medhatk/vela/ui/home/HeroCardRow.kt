@@ -191,7 +191,7 @@ private fun AnimatedHeroTileItem(
     index: Int,
 ) {
     val dpSpec = if (reduceMotion) snap() else VelaMotionTokens.dpSpring()
-    val liftSpec = if (reduceMotion) snap() else VelaMotionTokens.fluidSpring<Float>(stiffness = 520f)
+    val liftSpec = if (reduceMotion) snap() else VelaMotionTokens.iosSnappySpring<Float>(stiffness = 580f)
     val cardW by animateDpAsState(if (selected) metrics.heroW else metrics.smallW, dpSpec, label = "cardW")
     val cardH by animateDpAsState(if (selected) metrics.heroH else metrics.smallH, dpSpec, label = "cardH")
     val liftDp by animateFloatAsState(if (selected && isMoveMode) -10f else 0f, liftSpec, label = "liftY")
