@@ -26,6 +26,7 @@ import org.medhatk.vela.domain.VideoProgressRepository
 import org.medhatk.vela.emulation.BiosSyncManager
 import org.medhatk.vela.emulation.EmulatorSaveStorage
 import org.medhatk.vela.emulation.OnlineCoverArtFetcher
+import org.medhatk.vela.emulation.PspMediaAssetsExtractor
 import org.medhatk.vela.emulation.RomCoverExtractor
 import org.medhatk.vela.emulation.RomLibraryScanner
 import org.medhatk.vela.emulation.RomMetadataReader
@@ -97,6 +98,9 @@ class VelaApplication : Application() {
     lateinit var onlineCoverArtFetcher: OnlineCoverArtFetcher
         private set
 
+    lateinit var pspMediaExtractor: PspMediaAssetsExtractor
+        private set
+
     lateinit var emulatorSaveStorage: EmulatorSaveStorage
         private set
 
@@ -135,6 +139,7 @@ class VelaApplication : Application() {
         biosSyncManager = BiosSyncManager(this)
         romCoverExtractor = RomCoverExtractor(this)
         onlineCoverArtFetcher = OnlineCoverArtFetcher(this)
+        pspMediaExtractor = PspMediaAssetsExtractor(this)
         romLibraryScanner = RomLibraryScanner(this, romCoverExtractor)
         emulatorSaveStorage = EmulatorSaveStorage(this)
         touchLayoutStorage = TouchLayoutStorage(this)

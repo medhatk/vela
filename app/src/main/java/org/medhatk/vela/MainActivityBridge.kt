@@ -122,6 +122,7 @@ internal fun createHomeCallbacks(
         loadIcon = loadIcon,
         loadCardArtwork = loadCardArtwork,
         loadGameAbout = velaApp.romMetadataReader::readAboutInfo,
+        loadGameMedia = velaApp.pspMediaExtractor::extractMedia,
         loadAccent = velaApp.accentExtractor::extractAccent,
         loadBackgroundBitmap = { ActivityImageLoader.loadBackdrop(context, it) },
         onSelectTab = { sound.play(VelaSoundId.SWIPE); homeViewModel.selectTab(it) },

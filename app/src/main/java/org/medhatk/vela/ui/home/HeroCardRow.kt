@@ -114,6 +114,7 @@ internal fun HeroCardRow(
     selectedIndex: Int,
     isMoveMode: Boolean,
     callbacks: HomeCallbacks,
+    previewVideoUri: String? = null,
 ) {
     val listState = rememberLazyListState()
     val reduceMotion = VelaTheme.reduceMotion
@@ -148,6 +149,7 @@ internal fun HeroCardRow(
                         card = card,
                         selected = index == selectedIndex,
                         isMoveMode = isMoveMode,
+                        previewVideoUri = if (index == selectedIndex) previewVideoUri else null,
                         metrics = metrics,
                         reduceMotion = reduceMotion,
                         callbacks = callbacks,
@@ -182,6 +184,7 @@ private fun AnimatedHeroTileItem(
     card: HomeRowCard,
     selected: Boolean,
     isMoveMode: Boolean,
+    previewVideoUri: String?,
     metrics: HeroViewportMetrics,
     reduceMotion: Boolean,
     callbacks: HomeCallbacks,
@@ -196,6 +199,7 @@ private fun AnimatedHeroTileItem(
     HeroCardTile(
         card = card,
         layout = HeroCardLayout(cardW, cardH, selected, liftDp),
+        previewVideoUri = previewVideoUri,
         loadIcon = callbacks.loadIcon,
         loadCardArtwork = callbacks.loadCardArtwork,
         onTap = { if (selected) callbacks.onActivateCard(card) else callbacks.onSelectIndex(index) },
@@ -212,6 +216,7 @@ private fun AnimatedHeroTileItem(
 private fun HeroCardTile(
     card: HomeRowCard,
     layout: HeroCardLayout,
+    previewVideoUri: String?,
     loadIcon: (LaunchItem) -> ImageBitmap?,
     loadCardArtwork: (String) -> ImageBitmap?,
     onTap: () -> Unit,
@@ -249,7 +254,13 @@ private fun HeroCardTile(
             ),
     ) {
         when (card) {
-            is HomeRowCard.AppCard -> AppCardArtwork(card, layout.focused, loadIcon, loadCardArtwork)
+            is HomeRowCard.AppCard -> {
+                AppCardArtwork(card, layout.focused, loadIcon, loadCardArtwork)
+                if (layout.focused && previewVideoUri != null) {
+                    CardVideoPreview(videoUri = previewVideoUri, modifier = Modifier.fillMaxSize())
+                }
+            }
+
             is HomeRowCard.LibraryShortcutCard -> LibraryCardArtwork(card.totalCount, layout.focused)
         }
     }

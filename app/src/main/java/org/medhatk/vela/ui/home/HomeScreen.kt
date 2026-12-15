@@ -1,5 +1,6 @@
 package org.medhatk.vela.ui.home
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -76,6 +77,11 @@ fun HomeScreen(
     }
 
     val selectedCard = uiState.cards.getOrNull(uiState.focusState.selectedIndex) as? HomeRowCard.AppCard
+    val selectedGameMedia = rememberSelectedGameMedia(
+        uiState = uiState,
+        selectedCard = selectedCard,
+        loadGameMedia = callbacks.loadGameMedia,
+    )
     LaunchedEffect(uiState.settings.enableGamePreviews, selectedCard?.cardKey) {
         if (uiState.settings.enableGamePreviews && selectedCard?.isGameEffective == true) {
             delay(GAME_PREVIEW_DWELL_MS)
@@ -84,16 +90,24 @@ fun HomeScreen(
     }
 
     val accentTint = rememberSelectedAccentTint(uiState = uiState, loadAccent = callbacks.loadAccent)
-    val effectiveBackdropUri = uiState.activeCategoryBackgroundUri ?: uiState.settings.launcherWallpaperUri
+    val effectiveBackdropUri = selectedGameMedia.backdropUri
+        ?: uiState.activeCategoryBackgroundUri
+        ?: uiState.settings.launcherWallpaperUri
+    val activePreviewVideoUri = resolveActivePreviewVideoUri(selectedGameMedia, uiState, mediaState, showStartupOverlay)
 
     Box(modifier = Modifier.fillMaxSize()) {
         VelaBackdrop()
-        CategoryBackgroundLayer(uri = effectiveBackdropUri, loadBitmap = callbacks.loadBackgroundBitmap)
+        CategoryBackgroundLayer(
+            uri = effectiveBackdropUri,
+            isGameBackdrop = selectedGameMedia.backdropUri != null,
+            loadBitmap = callbacks.loadBackgroundBitmap,
+        )
         SelectedAccentWash(accent = accentTint)
         HomeScaffoldBody(
             uiState = uiState,
             mediaState = mediaState,
             nowPlaying = extrasState.mergedNowPlaying,
+            previewVideoUri = activePreviewVideoUri,
             snackbarHostState = snackbarHostState,
             callbacks = callbacks,
         )
@@ -131,11 +145,13 @@ private fun rememberSelectedAccentTint(
     return accentTint
 }
 
+@Suppress("LongParameterList")
 @Composable
 private fun HomeScaffoldBody(
     uiState: HomeUiState,
     mediaState: MediaHubUiState,
     nowPlaying: org.medhatk.vela.domain.NowPlayingState,
+    previewVideoUri: String?,
     snackbarHostState: SnackbarHostState,
     callbacks: HomeCallbacks,
 ) {
@@ -151,7 +167,12 @@ private fun HomeScaffoldBody(
         ) {
             SwipeableTopBar(uiState = uiState, nowPlaying = nowPlaying, callbacks = callbacks)
             Box(modifier = Modifier.weight(1f)) {
-                HomeTabContent(uiState = uiState, mediaState = mediaState, callbacks = callbacks)
+                HomeTabContent(
+                    uiState = uiState,
+                    mediaState = mediaState,
+                    previewVideoUri = previewVideoUri,
+                    callbacks = callbacks,
+                )
             }
             HomeFooter(uiState = uiState, callbacks = callbacks)
         }
@@ -161,25 +182,42 @@ private fun HomeScaffoldBody(
 @Composable
 private fun CategoryBackgroundLayer(
     uri: String?,
+    isGameBackdrop: Boolean,
     loadBitmap: (String) -> ImageBitmap?,
 ) {
-    if (uri == null) return
-    val bitmap by produceState<ImageBitmap?>(initialValue = null, key1 = uri) {
-        value = withContext(Dispatchers.IO) { loadBitmap(uri) }
-    }
-    bitmap?.let { img ->
-        Box(modifier = Modifier.fillMaxSize()) {
-            Image(
-                bitmap = img,
-                contentDescription = stringResource(R.string.home_category_bg_cd),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(VelaTheme.spec.backdrop.top.copy(alpha = 0.52f)),
-            )
+    val fadeMs = VelaMotionTokens.durationMillis(VelaMotionTokens.BACKDROP_FADE_MS, VelaTheme.reduceMotion)
+    val backdropTop = VelaTheme.spec.backdrop.top
+    Crossfade(
+        targetState = uri,
+        animationSpec = tween(durationMillis = fadeMs, easing = VelaMotionTokens.EaseOut),
+        label = "homeBackdropCrossfade",
+    ) { activeUri ->
+        if (activeUri != null) {
+            val bitmap by produceState<ImageBitmap?>(initialValue = null, key1 = activeUri) {
+                value = withContext(Dispatchers.IO) { loadBitmap(activeUri) }
+            }
+            bitmap?.let { img ->
+                Box(modifier = Modifier.fillMaxSize()) {
+                    Image(
+                        bitmap = img,
+                        contentDescription = stringResource(R.string.home_category_bg_cd),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    val scrim = if (isGameBackdrop) {
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.Black.copy(alpha = 0.44f),
+                                Color.Black.copy(alpha = 0.24f),
+                                Color.Black.copy(alpha = 0.62f),
+                            ),
+                        )
+                    } else {
+                        Brush.verticalGradient(listOf(backdropTop.copy(alpha = 0.52f), backdropTop.copy(alpha = 0.52f)))
+                    }
+                    Box(modifier = Modifier.fillMaxSize().background(scrim))
+                }
+            }
         }
     }
 }
@@ -261,6 +299,7 @@ private fun SwipeableTopBar(
 private fun HomeTabContent(
     uiState: HomeUiState,
     mediaState: MediaHubUiState,
+    previewVideoUri: String?,
     callbacks: HomeCallbacks,
 ) {
     val theme = VelaTheme.spec
@@ -309,6 +348,7 @@ private fun HomeTabContent(
             cards = uiState.cards,
             selectedIndex = uiState.focusState.selectedIndex,
             isMoveMode = uiState.isMoveMode,
+            previewVideoUri = previewVideoUri,
             callbacks = callbacks,
         )
     }

@@ -9,6 +9,7 @@ import org.medhatk.vela.domain.EmulatedGame
 import org.medhatk.vela.domain.HomeRowCard
 import org.medhatk.vela.domain.LaunchItem
 import org.medhatk.vela.domain.NowPlayingState
+import org.medhatk.vela.emulation.PspGameMedia
 import org.medhatk.vela.emulation.RomAboutInfo
 import org.medhatk.vela.extras.SafFileRepository
 import org.medhatk.vela.ui.controlcenter.ControlCenterCallbacks
@@ -32,6 +33,7 @@ data class HomeCallbacks(
     val loadIcon: (LaunchItem) -> ImageBitmap?,
     val loadCardArtwork: (String) -> ImageBitmap? = { null },
     val loadGameAbout: (EmulatedGame) -> RomAboutInfo? = { null },
+    val loadGameMedia: (EmulatedGame) -> PspGameMedia = { PspGameMedia() },
     val loadAccent: (LaunchItem) -> Color?,
     val loadBackgroundBitmap: (String) -> ImageBitmap?,
     val onSelectTab: (VelaTab) -> Unit,
