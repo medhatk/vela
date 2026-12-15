@@ -89,6 +89,7 @@ private fun HomeSystemOverlays(
         SettingsScreen(
             settings = uiState.settings,
             extrasStatus = extrasState.extrasStatus,
+            initialPage = uiState.initialSettingsPage,
             onIntent = callbacks.onSettingsIntent,
             onDismiss = callbacks.onDismissSettings,
         )

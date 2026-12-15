@@ -30,6 +30,7 @@ import org.medhatk.vela.R
 import org.medhatk.vela.core.AppLocaleHelper
 import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.core.theme.VelaThemeRegistry
+import org.medhatk.vela.core.ui.velaCardHalo
 import org.medhatk.vela.domain.BatteryDisplayMode
 import org.medhatk.vela.domain.ClockFormatMode
 import org.medhatk.vela.domain.LauncherSettings
@@ -145,20 +146,20 @@ internal fun ThemeSettingsPage(
         ) {
             VelaThemeRegistry.all.forEach { spec ->
                 val selected = spec.id == settings.themeId
-                val shape = RoundedCornerShape(10.dp)
+                val shape = RoundedCornerShape(12.dp)
                 Row(
                     modifier = Modifier
+                        .velaCardHalo(focused = selected, cornerRadius = 12.dp)
                         .clip(shape)
-                        .background(if (selected) theme.ink.selectionFill else theme.surface.panel)
-                        .border(1.dp, if (selected) theme.ink.selectionEdge else theme.surface.border, shape)
+                        .background(if (selected) theme.ink.selectionFill else theme.surface.panel.copy(alpha = 0.78f))
                         .clickable { onIntent(SettingsIntent.SelectTheme(spec.id)) }
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(16.dp)
+                            .size(18.dp)
                             .clip(CircleShape)
                             .background(spec.backdrop.top)
                             .border(1.5.dp, spec.ink.accent, CircleShape),

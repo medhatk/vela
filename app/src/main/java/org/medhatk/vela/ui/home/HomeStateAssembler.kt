@@ -16,6 +16,7 @@ import org.medhatk.vela.ui.library.CategoryAssignState
 import org.medhatk.vela.ui.library.CategoryPickerState
 import org.medhatk.vela.ui.library.LibraryHeaderState
 import org.medhatk.vela.ui.search.SearchUiState
+import org.medhatk.vela.ui.settings.SettingsPage
 
 data class GameAboutTarget(
     val game: EmulatedGame,
@@ -30,7 +31,6 @@ internal data class HomeInteractionState(
     val isOptionsOpen: Boolean = false,
     val selectedOptionIndex: Int = 0,
     val aboutGameTarget: GameAboutTarget? = null,
-    val showThemeStrip: Boolean = false,
     val isCategoryPickerOpen: Boolean = false,
     val assignTargetItemKey: String? = null,
     val isSearchOpen: Boolean = false,
@@ -39,6 +39,7 @@ internal data class HomeInteractionState(
     val isControlCenterOpen: Boolean = false,
     val isStandbyOpen: Boolean = false,
     val isSettingsOpen: Boolean = false,
+    val initialSettingsPage: SettingsPage = SettingsPage.SYSTEM,
     val homeResetCount: Long = 0L,
 )
 
@@ -99,7 +100,6 @@ internal object HomeStateAssembler {
             isMoveMode = inputs.ui.isMoveMode && selectedCard != null,
             optionsSheet = buildOptionsSheet(inputs.ui, selectedCard, tab, inputs.settings),
             aboutGameTarget = inputs.ui.aboutGameTarget,
-            showThemeStrip = inputs.ui.showThemeStrip,
             activeCategoryName = activeCategory?.name,
             activeCategoryBackgroundUri = activeCategory?.backgroundUri,
             libraryHeader = LibraryHeaderState(
@@ -113,6 +113,7 @@ internal object HomeStateAssembler {
             isControlCenterOpen = inputs.ui.isControlCenterOpen,
             isStandbyOpen = inputs.ui.isStandbyOpen,
             isSettingsOpen = inputs.ui.isSettingsOpen,
+            initialSettingsPage = inputs.ui.initialSettingsPage,
             homeResetCount = inputs.ui.homeResetCount,
         )
     }

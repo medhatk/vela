@@ -132,11 +132,6 @@ internal fun createHomeCallbacks(
         onDismissOptions = { sound.play(VelaSoundId.CLOSE); homeViewModel.onAction(VelaAction.Back) },
         onDismissGameAbout = { sound.play(VelaSoundId.CLOSE); homeViewModel.onAction(VelaAction.Back) },
         onExitMoveMode = { homeViewModel.onAction(VelaAction.Back) },
-        onSelectTheme = {
-            sound.play(VelaSoundId.TOGGLE)
-            homeViewModel.onSettingsIntent(SettingsIntent.SelectTheme(it))
-        },
-        onToggleThemeStrip = { homeViewModel.onAction(VelaAction.QuickSettings) },
         onDismissError = homeViewModel::clearLaunchError,
         onOpenCategories = { sound.play(VelaSoundId.OPEN); homeViewModel.onAction(VelaAction.Categories) },
         onToggleLibrarySort = {
@@ -257,10 +252,7 @@ private fun buildControlCenterCallbacks(
     onSetVolume = controls.onSetVolume,
     onSetBrightness = controls.onSetBrightness,
     onOpenSystemPanel = controls.onOpenSystemPanel,
-    onOpenThemes = {
-        homeViewModel.onAction(VelaAction.Back)
-        homeViewModel.onAction(VelaAction.QuickSettings)
-    },
+    onOpenThemes = { homeViewModel.onAction(VelaAction.QuickSettings) },
     onOpenMusic = {
         homeViewModel.onAction(VelaAction.Back)
         openMusic()

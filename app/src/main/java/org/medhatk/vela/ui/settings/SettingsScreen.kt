@@ -38,11 +38,12 @@ import org.medhatk.vela.ui.media.TransportButton
 internal fun SettingsScreen(
     settings: LauncherSettings,
     extrasStatus: ExtrasStatus,
+    initialPage: SettingsPage = SettingsPage.SYSTEM,
     onIntent: (SettingsIntent) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val theme = VelaTheme.spec
-    var selectedPage by remember { mutableStateOf(SettingsPage.SYSTEM) }
+    var selectedPage by remember(initialPage) { mutableStateOf(initialPage) }
 
     Box(
         modifier = Modifier

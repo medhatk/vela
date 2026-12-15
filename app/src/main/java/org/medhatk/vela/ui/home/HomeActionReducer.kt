@@ -8,6 +8,7 @@ import org.medhatk.vela.domain.AppMetadata
 import org.medhatk.vela.domain.HomeCatalogBuilder
 import org.medhatk.vela.domain.HomeRowCard
 import org.medhatk.vela.ui.search.SearchUiState
+import org.medhatk.vela.ui.settings.SettingsPage
 
 internal sealed interface HomeActionSideEffect {
     data class ActivateCard(val card: HomeRowCard) : HomeActionSideEffect
@@ -210,11 +211,16 @@ internal object HomeActionReducer {
         )
 
         VelaAction.QuickSettings -> HomeActionOutcome(
-            updated = current.copy(showThemeStrip = !current.showThemeStrip),
+            updated = current.copy(
+                isSettingsOpen = true,
+                initialSettingsPage = SettingsPage.THEME,
+                isControlCenterOpen = false,
+                isMoveMode = false,
+            ),
         )
 
         VelaAction.ControlCenter -> HomeActionOutcome(
-            updated = current.copy(isControlCenterOpen = true, isMoveMode = false, showThemeStrip = false),
+            updated = current.copy(isControlCenterOpen = true, isMoveMode = false),
         )
 
         VelaAction.Standby -> HomeActionOutcome(
@@ -222,16 +228,15 @@ internal object HomeActionReducer {
                 isStandbyOpen = true,
                 isControlCenterOpen = false,
                 isMoveMode = false,
-                showThemeStrip = false,
             ),
         )
 
         VelaAction.Settings -> HomeActionOutcome(
             updated = current.copy(
                 isSettingsOpen = true,
+                initialSettingsPage = SettingsPage.SYSTEM,
                 isControlCenterOpen = false,
                 isMoveMode = false,
-                showThemeStrip = false,
             ),
         )
 
@@ -319,7 +324,19 @@ private fun reduceControlCenterAction(
     )
 
     VelaAction.Settings -> HomeActionOutcome(
-        updated = current.copy(isControlCenterOpen = false, isSettingsOpen = true),
+        updated = current.copy(
+            isControlCenterOpen = false,
+            isSettingsOpen = true,
+            initialSettingsPage = SettingsPage.SYSTEM,
+        ),
+    )
+
+    VelaAction.QuickSettings -> HomeActionOutcome(
+        updated = current.copy(
+            isControlCenterOpen = false,
+            isSettingsOpen = true,
+            initialSettingsPage = SettingsPage.THEME,
+        ),
     )
 
     else -> HomeActionOutcome(updated = current)

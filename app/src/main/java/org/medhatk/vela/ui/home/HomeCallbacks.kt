@@ -5,7 +5,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import org.medhatk.vela.core.audio.VelaSoundId
 import org.medhatk.vela.core.input.VelaTab
-import org.medhatk.vela.core.theme.VelaThemeId
 import org.medhatk.vela.domain.EmulatedGame
 import org.medhatk.vela.domain.HomeRowCard
 import org.medhatk.vela.domain.LaunchItem
@@ -43,8 +42,6 @@ data class HomeCallbacks(
     val onDismissOptions: () -> Unit,
     val onDismissGameAbout: () -> Unit = {},
     val onExitMoveMode: () -> Unit,
-    val onSelectTheme: (VelaThemeId) -> Unit,
-    val onToggleThemeStrip: () -> Unit,
     val onDismissError: () -> Unit,
     val onOpenCategories: () -> Unit,
     val onToggleLibrarySort: () -> Unit,

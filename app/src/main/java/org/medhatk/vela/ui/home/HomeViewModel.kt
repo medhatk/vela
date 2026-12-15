@@ -36,6 +36,7 @@ import org.medhatk.vela.ui.library.CategoryPickerState
 import org.medhatk.vela.ui.library.LibraryHeaderState
 import org.medhatk.vela.ui.search.SearchUiState
 import org.medhatk.vela.ui.settings.SettingsIntent
+import org.medhatk.vela.ui.settings.SettingsPage
 
 sealed interface HomeExternalEvent {
     data class OpenAppInfo(val packageName: String) : HomeExternalEvent
@@ -78,7 +79,6 @@ data class HomeUiState(
     val isMoveMode: Boolean = false,
     val optionsSheet: OptionsSheetState? = null,
     val aboutGameTarget: GameAboutTarget? = null,
-    val showThemeStrip: Boolean = false,
     val activeCategoryName: String? = null,
     val activeCategoryBackgroundUri: String? = null,
     val libraryHeader: LibraryHeaderState = LibraryHeaderState(null, 0, LibrarySortMode.NAME),
@@ -88,6 +88,7 @@ data class HomeUiState(
     val isControlCenterOpen: Boolean = false,
     val isStandbyOpen: Boolean = false,
     val isSettingsOpen: Boolean = false,
+    val initialSettingsPage: SettingsPage = SettingsPage.SYSTEM,
     val homeResetCount: Long = 0L,
 )
 

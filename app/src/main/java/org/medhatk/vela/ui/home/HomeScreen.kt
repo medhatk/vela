@@ -1,6 +1,5 @@
 package org.medhatk.vela.ui.home
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -151,12 +150,6 @@ private fun HomeScaffoldBody(
                 .windowInsetsPadding(WindowInsets.safeDrawing),
         ) {
             SwipeableTopBar(uiState = uiState, nowPlaying = nowPlaying, callbacks = callbacks)
-            AnimatedVisibility(visible = uiState.showThemeStrip) {
-                ThemeSwatchStrip(
-                    selectedThemeId = uiState.settings.themeId,
-                    onSelectTheme = callbacks.onSelectTheme,
-                )
-            }
             Box(modifier = Modifier.weight(1f)) {
                 HomeTabContent(uiState = uiState, mediaState = mediaState, callbacks = callbacks)
             }
