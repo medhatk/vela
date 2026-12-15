@@ -226,13 +226,15 @@ private fun TopBarTabPill(
 ) {
     val theme = VelaTheme.spec
     val duration = VelaMotionTokens.durationMillis(VelaMotionTokens.TAB_SWITCH_DURATION_MS, VelaTheme.reduceMotion)
+    val selectedTint = theme.ink.accent.copy(alpha = if (theme.isDark) 0.26f else 0.20f)
+    val idleTint = theme.ink.accent.copy(alpha = if (theme.isDark) 0.07f else 0.06f)
     val bg by animateColorAsState(
-        targetValue = if (selected) theme.ink.pillFill else Color.Transparent,
+        targetValue = if (selected) selectedTint else idleTint,
         animationSpec = tween(durationMillis = duration, easing = VelaMotionTokens.EaseOut),
         label = "tabBg",
     )
     val fg by animateColorAsState(
-        targetValue = if (selected) theme.ink.pillInk else theme.ink.textPrimary.copy(alpha = 0.80f),
+        targetValue = if (selected) theme.ink.textPrimary else theme.ink.textPrimary.copy(alpha = 0.76f),
         animationSpec = tween(durationMillis = duration, easing = VelaMotionTokens.EaseOut),
         label = "tabFg",
     )
