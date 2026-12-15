@@ -62,4 +62,19 @@ for ABI in arm64-v8a armeabi-v7a; do
      "${JNI_OUT}/${ABI}/libmgba_libretro_android.so"
 done
 
-echo "Built PCSX-ReARMed, Mupen64Plus-Next GLES3, and mGBA cores into ${JNI_OUT}"
+if [ ! -d "${WORK_DIR}/ppsspp" ]; then
+  git clone --depth=1 --recurse-submodules https://github.com/hrydgard/ppsspp.git "${WORK_DIR}/ppsspp"
+fi
+
+for ABI in arm64-v8a armeabi-v7a; do
+  BUILD_DIR="${WORK_DIR}/ppsspp-build-${ABI}"
+  cmake -S "${WORK_DIR}/ppsspp" -B "${BUILD_DIR}" \
+    -DCMAKE_TOOLCHAIN_FILE="${ANDROID_NDK_HOME}/build/cmake/android.toolchain.cmake" \
+    -DANDROID_ABI="${ABI}" -DANDROID_PLATFORM=android-26 \
+    -DLIBRETRO=ON -DUSING_GLES2=ON -DCMAKE_BUILD_TYPE=Release
+  cmake --build "${BUILD_DIR}" --target ppsspp_libretro -j"$(nproc)"
+  cp "${BUILD_DIR}/lib/ppsspp_libretro.so" \
+     "${JNI_OUT}/${ABI}/libppsspp_libretro_android.so"
+done
+
+echo "Built PCSX-ReARMed, Mupen64Plus-Next GLES3, mGBA, and PPSSPP cores into ${JNI_OUT}"

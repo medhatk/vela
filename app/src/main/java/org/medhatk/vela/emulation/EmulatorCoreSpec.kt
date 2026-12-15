@@ -8,6 +8,7 @@ enum class EmulatedSystemId(val code: String) {
     PS1("ps1"),
     N64("n64"),
     GBA("gba"),
+    PSP("psp"),
     ;
 
     companion object {
@@ -19,6 +20,7 @@ enum class ControllerLayoutType {
     DUAL_SHOULDER_4FACE,
     N64_ANALOG_C_CLUSTER,
     GBA_SHOULDER_2FACE,
+    PSP_ANALOG_DPAD_4FACE,
 }
 
 data class EmulatorCoreSpec(
@@ -111,7 +113,28 @@ object EmulatorCoreRegistry {
         ),
     )
 
-    val allCores: List<EmulatorCoreSpec> = listOf(PS1_CORE, N64_CORE, GBA_CORE)
+    val PSP_CORE = EmulatorCoreSpec(
+        systemId = EmulatedSystemId.PSP,
+        shortBadge = "PSP",
+        displayName = "PSP (Handheld Console)",
+        coreLibraryName = "libppsspp_libretro_android.so",
+        coreDisplayName = "PPSSPP",
+        coreLicense = "GPL-2.0-or-later",
+        coreAuthors = "Henrik Rydgård, PPSSPP Team, Libretro",
+        supportedExtensions = setOf("iso", "cso", "chd", "pbp"),
+        recommendedBiosFiles = emptyList(),
+        supportsHleBios = true,
+        controllerLayout = ControllerLayoutType.PSP_ANALOG_DPAD_4FACE,
+        defaultVariables = mapOf(
+            "ppsspp_backend" to "opengl",
+            "ppsspp_internal_resolution" to "960x544",
+            "ppsspp_fast_memory" to "enabled",
+            "ppsspp_auto_frameskip" to "disabled",
+            "ppsspp_enable_wlan" to "disabled",
+        ),
+    )
+
+    val allCores: List<EmulatorCoreSpec> = listOf(PS1_CORE, N64_CORE, GBA_CORE, PSP_CORE)
 
     private val bySystemMap: Map<EmulatedSystemId, EmulatorCoreSpec> = allCores.associateBy { it.systemId }
     private val regionTagRegex = Regex("""\s*(\([^)]*\)|\[[^\]]*\])""")

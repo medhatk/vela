@@ -12,7 +12,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,11 +24,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -117,12 +119,22 @@ private fun TopBarTabsStrip(
     onSelectTab: (VelaTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier.horizontalScroll(rememberScrollState()),
+    val tabs = VelaTab.entries
+    val listState = rememberLazyListState()
+    val reduceMotion = VelaTheme.reduceMotion
+    LaunchedEffect(activeTab) {
+        val idx = tabs.indexOf(activeTab)
+        if (idx >= 0) {
+            if (reduceMotion) listState.scrollToItem(idx) else listState.animateScrollToItem(idx)
+        }
+    }
+    LazyRow(
+        state = listState,
+        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        VelaTab.entries.forEach { tab ->
+        items(items = tabs, key = { it.storageKey }) { tab ->
             val isSelected = tab == activeTab
             val suffix = if (isSelected && (tab == VelaTab.GAMES || tab == VelaTab.LIBRARY)) {
                 activeCategoryName

@@ -36,6 +36,39 @@ class BiosSyncManager(private val context: Context) {
         systemDirectory.listFiles()?.forEach { file -> if (file.isFile) file.delete() }
     }
 
+    /**
+     * Extracts bundled open-source runtime assets (e.g., PPSSPP replacement fonts & compat.ini)
+     * into `emulation/system/` on first launch for cores that need them.
+     */
+    fun ensureBundledCoreAssets(systemId: EmulatedSystemId) {
+        if (systemId != EmulatedSystemId.PSP) return
+        val targetRoot = File(systemDirectory, "PPSSPP")
+        if (File(targetRoot, "compat.ini").isFile && File(targetRoot, "ppge_atlas.zim").isFile) return
+        copyAssetTree(assetPath = "ppsspp", targetDir = targetRoot)
+    }
+
+    private fun copyAssetTree(assetPath: String, targetDir: File) {
+        val children = runCatching { context.assets.list(assetPath).orEmpty() }.getOrDefault(emptyArray())
+        if (children.isEmpty()) return
+        targetDir.mkdirs()
+        children.forEach { name ->
+            val childAsset = "$assetPath/$name"
+            val subChildren = runCatching { context.assets.list(childAsset).orEmpty() }.getOrDefault(emptyArray())
+            if (subChildren.isNotEmpty()) {
+                copyAssetTree(childAsset, File(targetDir, name))
+            } else {
+                val dst = File(targetDir, name)
+                if (!dst.isFile || dst.length() == 0L) {
+                    runCatching {
+                        context.assets.open(childAsset).use { input ->
+                            dst.outputStream().use { output -> input.copyTo(output) }
+                        }
+                    }.onFailure { Log.w(TAG, "Failed extracting asset $childAsset", it) }
+                }
+            }
+        }
+    }
+
     fun syncFromSafFolder(folderUriString: String?): Int {
         val treeUri = folderUriString?.takeIf { it.isNotBlank() }?.let { runCatching { Uri.parse(it) }.getOrNull() }
         val treeDocId = treeUri?.let { runCatching { DocumentsContract.getTreeDocumentId(it) }.getOrNull() }

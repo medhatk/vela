@@ -69,6 +69,7 @@ internal fun TouchGamepadOverlay(
                 ControllerLayoutType.DUAL_SHOULDER_4FACE -> Ps1TouchControls(input = input)
                 ControllerLayoutType.N64_ANALOG_C_CLUSTER -> N64TouchControls(input = input)
                 ControllerLayoutType.GBA_SHOULDER_2FACE -> GbaTouchControls(input = input)
+                ControllerLayoutType.PSP_ANALOG_DPAD_4FACE -> PspTouchControls(input = input)
             }
         }
     }
@@ -166,9 +167,9 @@ private fun ShoulderCluster(
 internal fun TouchDpad(
     onAxisChange: (Float, Float) -> Unit,
     modifier: Modifier = Modifier,
+    sizeDp: Dp = 156.dp,
 ) {
     var activeDir by remember { mutableStateOf(Offset.Zero) }
-    val sizeDp = 156.dp
 
     Box(
         modifier = modifier
@@ -197,26 +198,27 @@ internal fun TouchDpad(
             },
         contentAlignment = Alignment.Center,
     ) {
-        DpadVisualCross(activeDir = activeDir)
+        DpadVisualCross(activeDir = activeDir, crossSize = sizeDp * 0.84f)
     }
 }
 
 @Composable
-private fun DpadVisualCross(activeDir: Offset) {
+private fun DpadVisualCross(activeDir: Offset, crossSize: Dp) {
     val activeBg = Color.White.copy(alpha = 0.42f)
     val idleBg = Color.White.copy(alpha = 0.14f)
+    val armSize = (crossSize * 0.32f).coerceAtLeast(32.dp)
     val arms = listOf(
         Triple("▲", activeDir.y < -0.5f, Alignment.TopCenter),
         Triple("▼", activeDir.y > 0.5f, Alignment.BottomCenter),
         Triple("◀", activeDir.x < -0.5f, Alignment.CenterStart),
         Triple("▶", activeDir.x > 0.5f, Alignment.CenterEnd),
     )
-    Box(modifier = Modifier.size(132.dp)) {
+    Box(modifier = Modifier.size(crossSize)) {
         arms.forEach { (label, lit, alignment) ->
             Box(
                 modifier = Modifier
                     .align(alignment)
-                    .size(42.dp)
+                    .size(armSize)
                     .clip(RoundedCornerShape(10.dp))
                     .background(if (lit) activeBg else idleBg),
                 contentAlignment = Alignment.Center,
@@ -228,7 +230,7 @@ private fun DpadVisualCross(activeDir: Offset) {
 }
 
 @Composable
-private fun FaceButtonsCluster(
+internal fun FaceButtonsCluster(
     onKeyEvent: (Int, Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {

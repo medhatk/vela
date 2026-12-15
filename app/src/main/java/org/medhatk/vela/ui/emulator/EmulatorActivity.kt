@@ -165,6 +165,7 @@ class EmulatorActivity : ComponentActivity() {
             showTouchControls = settings.showTouchControls
             populatedSlots = listOf(1, 2, 3).filter { velaApp.emulatorSaveStorage.hasState(game.id, it) }.toSet()
             val data = withContext(Dispatchers.IO) {
+                velaApp.biosSyncManager.ensureBundledCoreAssets(game.systemId)
                 velaApp.biosSyncManager.syncFromSafFolder(settings.biosFolderUri)
                 val vfs = velaApp.romLibraryScanner.openVirtualFiles(game)
                 if (vfs.isEmpty()) return@withContext null

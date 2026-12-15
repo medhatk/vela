@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.hypot
@@ -92,12 +93,13 @@ private fun N64LeftTriggers(onKeyEvent: (Int, Int) -> Unit, modifier: Modifier =
 }
 
 @Composable
-private fun VirtualAnalogStick(
+internal fun VirtualAnalogStick(
     onAxisChange: (Float, Float) -> Unit,
     modifier: Modifier = Modifier,
+    ringSize: Dp = 156.dp,
 ) {
     var thumbOffset by remember { mutableStateOf(Offset.Zero) }
-    val ringSize = 156.dp
+    val knobSize = (ringSize * 0.37f).coerceAtLeast(44.dp)
 
     Box(
         modifier = modifier
@@ -129,7 +131,7 @@ private fun VirtualAnalogStick(
     ) {
         Box(
             modifier = Modifier
-                .size(58.dp)
+                .size(knobSize)
                 .graphicsLayer {
                     translationX = thumbOffset.x
                     translationY = thumbOffset.y
