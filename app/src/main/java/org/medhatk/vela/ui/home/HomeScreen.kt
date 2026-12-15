@@ -6,7 +6,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -335,64 +333,80 @@ private fun HomeFooter(
         modifier = Modifier
             .fillMaxWidth()
             .background(theme.surface.footerBackground.copy(alpha = 0.55f))
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(horizontal = 24.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        HomeFooterActions(uiState = uiState, selectedCard = selectedCard, callbacks = callbacks)
+        HomeFooterStartGroup(uiState = uiState, callbacks = callbacks)
+        HomeFooterEndGroup(uiState = uiState, selectedCard = selectedCard, callbacks = callbacks)
     }
 }
 
 @Composable
-private fun HomeFooterActions(
+private fun HomeFooterStartGroup(
+    uiState: HomeUiState,
+    callbacks: HomeCallbacks,
+) {
+    val tab = uiState.focusState.tab
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (uiState.isMoveMode) {
+            VelaTouchPill(label = "◀", onClick = callbacks.onMoveLeft)
+            VelaTouchPill(label = "▶", onClick = callbacks.onMoveRight)
+        } else {
+            if (tab == VelaTab.GAMES || tab == VelaTab.LIBRARY) {
+                VelaTouchPill(
+                    label = stringResource(R.string.home_hint_categories),
+                    glyph = VelaActionGlyph.CATEGORIES,
+                    onClick = callbacks.onOpenCategories,
+                )
+            }
+            VelaTouchPill(
+                label = stringResource(R.string.settings_title),
+                glyph = VelaActionGlyph.SETTINGS,
+                onClick = callbacks.onOpenSettings,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeFooterEndGroup(
     uiState: HomeUiState,
     selectedCard: HomeRowCard?,
     callbacks: HomeCallbacks,
 ) {
     val tab = uiState.focusState.tab
-    if (uiState.isMoveMode) {
-        VelaTouchPill(label = "◀", onClick = callbacks.onMoveLeft)
-        VelaTouchPill(label = "▶", onClick = callbacks.onMoveRight)
-        VelaTouchPill(
-            label = stringResource(R.string.home_hint_done),
-            glyph = VelaActionGlyph.CONFIRM,
-            primary = true,
-            onClick = callbacks.onExitMoveMode,
-        )
-    } else {
-        if (selectedCard != null && tab != VelaTab.MEDIA) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (uiState.isMoveMode) {
             VelaTouchPill(
-                label = stringResource(R.string.home_hint_launch),
+                label = stringResource(R.string.home_hint_done),
                 glyph = VelaActionGlyph.CONFIRM,
                 primary = true,
-                onClick = { callbacks.onActivateCard(selectedCard) },
+                onClick = callbacks.onExitMoveMode,
             )
+        } else {
+            if (selectedCard is HomeRowCard.AppCard && tab != VelaTab.MEDIA) {
+                VelaTouchPill(
+                    label = stringResource(R.string.home_hint_options),
+                    glyph = VelaActionGlyph.OPTIONS,
+                    onClick = callbacks.onOpenOptions,
+                )
+            }
+            if (selectedCard != null && tab != VelaTab.MEDIA) {
+                VelaTouchPill(
+                    label = stringResource(R.string.home_hint_launch),
+                    glyph = VelaActionGlyph.CONFIRM,
+                    primary = true,
+                    onClick = { callbacks.onActivateCard(selectedCard) },
+                )
+            }
         }
-        if (selectedCard is HomeRowCard.AppCard && tab != VelaTab.MEDIA) {
-            VelaTouchPill(
-                label = stringResource(R.string.home_hint_options),
-                glyph = VelaActionGlyph.OPTIONS,
-                onClick = callbacks.onOpenOptions,
-            )
-        }
-        if (tab == VelaTab.GAMES || tab == VelaTab.LIBRARY) {
-            VelaTouchPill(
-                label = stringResource(R.string.home_hint_categories),
-                glyph = VelaActionGlyph.CATEGORIES,
-                onClick = callbacks.onOpenCategories,
-            )
-        }
-        VelaTouchPill(
-            label = stringResource(R.string.home_hint_themes),
-            glyph = VelaActionGlyph.THEMES,
-            onClick = callbacks.onToggleThemeStrip,
-        )
-        VelaTouchPill(
-            label = stringResource(R.string.settings_title),
-            glyph = VelaActionGlyph.SETTINGS,
-            onClick = callbacks.onOpenSettings,
-        )
     }
 }
 
