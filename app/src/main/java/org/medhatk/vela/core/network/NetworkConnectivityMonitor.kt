@@ -43,7 +43,8 @@ class NetworkConnectivityMonitor(context: Context) {
             val wasOnline = _isOnline.value
             val wasValidated = lastValidated.getAndSet(validated)
             _isOnline.value = hasInternet
-            if (hasInternet && (!wasOnline || (!wasValidated && validated))) {
+            val becameReady = !wasOnline || (!wasValidated && validated)
+            if (hasInternet && becameReady) {
                 _onlinePulse.value = _onlinePulse.value + 1
             }
         }

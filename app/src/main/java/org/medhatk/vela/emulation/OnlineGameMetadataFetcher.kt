@@ -167,17 +167,22 @@ private sealed interface RdbLoadResult {
     data object NetworkError : RdbLoadResult
 }
 
-private fun encodeMetadataJson(meta: OnlineGameMetadata): String = JSONObject().apply {
-    meta.canonicalTitle?.let { put("canonicalTitle", it) }
-    meta.developer?.let { put("developer", it) }
-    meta.publisher?.let { put("publisher", it) }
-    meta.genre?.let { put("genre", it) }
-    meta.franchise?.let { put("franchise", it) }
-    meta.releaseYear?.let { put("releaseYear", it) }
-    meta.maxPlayers?.let { put("maxPlayers", it) }
-    meta.serial?.let { put("serial", it) }
-    meta.region?.let { put("region", it) }
-}.toString()
+private fun encodeMetadataJson(meta: OnlineGameMetadata): String {
+    val entries = listOf(
+        "canonicalTitle" to meta.canonicalTitle,
+        "developer" to meta.developer,
+        "publisher" to meta.publisher,
+        "genre" to meta.genre,
+        "franchise" to meta.franchise,
+        "releaseYear" to meta.releaseYear,
+        "maxPlayers" to meta.maxPlayers,
+        "serial" to meta.serial,
+        "region" to meta.region,
+    )
+    return JSONObject().apply {
+        entries.forEach { (key, value) -> if (value != null) put(key, value) }
+    }.toString()
+}
 
 private fun decodeMetadataJson(raw: String): OnlineGameMetadata {
     val obj = JSONObject(raw)

@@ -64,11 +64,11 @@ internal object LibretroRdbParser {
         val metadataOffset = readBigEndianLong(header, 8)
         val limit = if (metadataOffset > RDB_HEADER_SIZE) metadataOffset else Long.MAX_VALUE
         val records = ArrayList<RdbGameRecord>(512)
-        while (reader.position < limit) {
+        var keepReading = true
+        while (reader.position < limit && keepReading) {
             val tag = reader.readByte()
-            if (tag < 0 || tag == 0xC0) break
-            val rec = reader.readRecordMap(tag) ?: break
-            records.add(rec)
+            val rec = if (tag >= 0 && tag != 0xC0) reader.readRecordMap(tag) else null
+            if (rec != null) records.add(rec) else keepReading = false
         }
         return records
     }
@@ -111,16 +111,26 @@ private fun readBigEndianLong(bytes: ByteArray, offset: Int): Long {
     return value
 }
 
-internal fun fixedRdbSkipBytes(tag: Int): Int? = when {
-    tag in 0x00..0x7F || tag in 0xE0..0xFF -> 0
-    tag == 0xC0 || tag == 0xC2 || tag == 0xC3 -> 0
-    tag == 0xCC || tag == 0xD0 -> 1
-    tag == 0xCD || tag == 0xD1 || tag == 0xD4 -> 2
-    tag == 0xD5 -> 3
-    tag == 0xCA || tag == 0xCE || tag == 0xD2 -> 4
-    tag == 0xD6 -> 5
-    tag == 0xCB || tag == 0xCF || tag == 0xD3 -> 8
-    tag == 0xD7 -> 9
-    tag == 0xD8 -> 17
-    else -> null
-}
+private val FIXED_SKIP_TABLE: Map<Int, Int> = mapOf(
+    0xC0 to 0,
+    0xC2 to 0,
+    0xC3 to 0,
+    0xCC to 1,
+    0xD0 to 1,
+    0xCD to 2,
+    0xD1 to 2,
+    0xD4 to 2,
+    0xD5 to 3,
+    0xCA to 4,
+    0xCE to 4,
+    0xD2 to 4,
+    0xD6 to 5,
+    0xCB to 8,
+    0xCF to 8,
+    0xD3 to 8,
+    0xD7 to 9,
+    0xD8 to 17,
+)
+
+internal fun fixedRdbSkipBytes(tag: Int): Int? =
+    if (tag in 0x00..0x7F || tag in 0xE0..0xFF) 0 else FIXED_SKIP_TABLE[tag]
