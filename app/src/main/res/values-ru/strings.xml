@@ -199,4 +199,7 @@
     <string name="game_about_saves_only">%1$d / 3 быстрых сохранения</string>
     <string name="game_about_saves_with_sram">%1$d / 3 слота · Карта памяти</string>
     <string name="game_about_no_embedded">В этом формате файла нет встроенных метаданных</string>
+    <string name="media_music_folders">Папки</string>
+    <string name="media_back_folders">Папки</string>
+    <string name="media_music_play_all">Играть все</string>
 </resources>

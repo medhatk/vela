@@ -197,4 +197,7 @@
     <string name="game_about_saves_only">%1$d / 3 ステートセーブ</string>
     <string name="game_about_saves_with_sram">%1$d / 3 ステート · メモリーカード</string>
     <string name="game_about_no_embedded">このファイル形式に埋め込みメタデータはありません</string>
+    <string name="media_music_folders">フォルダー</string>
+    <string name="media_back_folders">フォルダー</string>
+    <string name="media_music_play_all">すべて再生</string>
 </resources>

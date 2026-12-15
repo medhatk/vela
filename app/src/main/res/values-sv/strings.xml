@@ -197,4 +197,7 @@
     <string name="game_about_saves_only">%1$d / 3 sparningar</string>
     <string name="game_about_saves_with_sram">%1$d / 3 lägen · Minneskort</string>
     <string name="game_about_no_embedded">Ingen inbäddad metadata hittades i detta filformat</string>
+    <string name="media_music_folders">Mappar</string>
+    <string name="media_back_folders">Mappar</string>
+    <string name="media_music_play_all">Spela alla</string>
 </resources>

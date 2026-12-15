@@ -31,6 +31,24 @@ object MediaHelpers {
             .sortedBy { it.name.lowercase() }
     }
 
+    fun groupByFolder(tracks: List<AudioTrack>): List<AudioFolder> {
+        if (tracks.isEmpty()) return emptyList()
+        return tracks
+            .groupBy { track -> track.folderPath?.trimEnd('/')?.takeIf(String::isNotBlank) ?: UNKNOWN_FOLDER }
+            .map { (folderKey, folderTracks) ->
+                val sortedTracks = folderTracks.sortedBy { it.title.lowercase() }
+                val folderName = folderKey.substringAfterLast('/').ifBlank { folderKey }
+                AudioFolder(
+                    folderKey = folderKey,
+                    name = folderName,
+                    pathDisplay = folderKey,
+                    trackCount = sortedTracks.size,
+                    tracks = sortedTracks,
+                )
+            }
+            .sortedBy { it.name.lowercase() }
+    }
+
     fun formatDuration(millis: Long): String {
         val totalSeconds = (millis.coerceAtLeast(0L) / 1_000L)
         val hours = totalSeconds / 3_600L
@@ -67,5 +85,6 @@ object MediaHelpers {
 
     const val UNKNOWN_ALBUM = "Unknown album"
     const val UNKNOWN_ARTIST = "Unknown artist"
+    const val UNKNOWN_FOLDER = "Music"
     const val SEEK_STEP_MS = 10_000L
 }

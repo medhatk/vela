@@ -197,4 +197,7 @@
     <string name="game_about_saves_only">%1$d / 3 save states</string>
     <string name="game_about_saves_with_sram">%1$d / 3 states · Geheugenkaart</string>
     <string name="game_about_no_embedded">Geen ingebedde metagegevens gevonden in dit bestandsformaat</string>
+    <string name="media_music_folders">Mappen</string>
+    <string name="media_back_folders">Mappen</string>
+    <string name="media_music_play_all">Alles afspelen</string>
 </resources>

@@ -197,4 +197,7 @@
     <string name="game_about_saves_only">%1$d / 3 stati salvati</string>
     <string name="game_about_saves_with_sram">%1$d / 3 stati · Memory card</string>
     <string name="game_about_no_embedded">Nessun metadato integrato trovato in questo formato</string>
+    <string name="media_music_folders">Cartelle</string>
+    <string name="media_back_folders">Cartelle</string>
+    <string name="media_music_play_all">Riproduci tutto</string>
 </resources>

@@ -203,4 +203,7 @@
     <string name="game_about_saves_only">%1$d / 3 save states</string>
     <string name="game_about_saves_with_sram">%1$d / 3 states · Memory card</string>
     <string name="game_about_no_embedded">No embedded header metadata found in this file format</string>
+    <string name="media_music_folders">Folders</string>
+    <string name="media_back_folders">Folders</string>
+    <string name="media_music_play_all">Play all</string>
 </resources>

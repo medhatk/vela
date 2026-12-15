@@ -197,4 +197,7 @@
     <string name="game_about_saves_only">%1$d / 3 sauvegardes rapides</string>
     <string name="game_about_saves_with_sram">%1$d / 3 états · Carte mémoire</string>
     <string name="game_about_no_embedded">Aucune métadonnée intégrée trouvée dans ce format</string>
+    <string name="media_music_folders">Dossiers</string>
+    <string name="media_back_folders">Dossiers</string>
+    <string name="media_music_play_all">Tout lire</string>
 </resources>

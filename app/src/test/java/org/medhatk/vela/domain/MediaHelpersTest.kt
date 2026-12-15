@@ -24,6 +24,20 @@ class MediaHelpersTest {
     }
 
     @Test
+    fun groupByFolder_groupsByNormalizedPathAndExtractsFolderName() {
+        val tracks = listOf(
+            sampleTrack(1, "Track B", "A", "Alb", 1, folderPath = "/storage/emulated/0/Music/OST/"),
+            sampleTrack(2, "Track A", "A", "Alb", 1, folderPath = "/storage/emulated/0/Music/OST"),
+            sampleTrack(3, "Track C", "B", "Alb", 2, folderPath = null),
+        )
+        val folders = MediaHelpers.groupByFolder(tracks)
+        assertEquals(2, folders.size)
+        assertEquals("Music", folders[0].name)
+        assertEquals("OST", folders[1].name)
+        assertEquals(listOf("Track A", "Track B"), folders[1].tracks.map { it.title })
+    }
+
+    @Test
     fun formatDuration_formatsMinutesAndHoursAndClampsNegative() {
         assertEquals("0:00", MediaHelpers.formatDuration(-500L))
         assertEquals("0:09", MediaHelpers.formatDuration(9_000L))
@@ -64,6 +78,7 @@ class MediaHelpersTest {
         artist: String,
         album: String,
         albumId: Long,
+        folderPath: String? = null,
     ): AudioTrack = AudioTrack(
         id = id,
         title = title,
@@ -73,6 +88,6 @@ class MediaHelpersTest {
         durationMs = 180_000L,
         contentUri = "content://media/audio/$id",
         albumArtUri = null,
-        folderPath = null,
+        folderPath = folderPath,
     )
 }

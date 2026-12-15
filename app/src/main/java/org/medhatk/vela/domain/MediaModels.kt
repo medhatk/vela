@@ -29,6 +29,14 @@ data class AudioAlbum(
     val tracks: List<AudioTrack>,
 )
 
+data class AudioFolder(
+    val folderKey: String,
+    val name: String,
+    val pathDisplay: String,
+    val trackCount: Int,
+    val tracks: List<AudioTrack>,
+)
+
 data class PictureItem(
     val id: Long,
     val displayName: String,

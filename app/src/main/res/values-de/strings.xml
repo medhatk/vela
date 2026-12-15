@@ -197,4 +197,7 @@
     <string name="game_about_saves_only">%1$d / 3 Speicherstände</string>
     <string name="game_about_saves_with_sram">%1$d / 3 Stände · Speicherkarte</string>
     <string name="game_about_no_embedded">Keine eingebetteten Metadaten in diesem Dateiformat</string>
+    <string name="media_music_folders">Ordner</string>
+    <string name="media_back_folders">Ordner</string>
+    <string name="media_music_play_all">Alle abspielen</string>
 </resources>

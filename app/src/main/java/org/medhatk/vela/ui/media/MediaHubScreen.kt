@@ -1,7 +1,6 @@
 package org.medhatk.vela.ui.media
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -111,8 +110,7 @@ private fun MediaPermissionCard(
                 .padding(20.dp)
                 .widthIn(max = 380.dp)
                 .clip(shape)
-                .background(theme.surface.panel)
-                .border(1.dp, theme.surface.border, shape)
+                .background(theme.surface.panel.copy(alpha = 0.78f))
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -150,20 +148,24 @@ internal fun SectionChip(
     val interaction = androidx.compose.runtime.remember {
         androidx.compose.foundation.interaction.MutableInteractionSource()
     }
+    val bg = if (selected) {
+        theme.ink.accent.copy(alpha = if (theme.isDark) 0.26f else 0.20f)
+    } else {
+        theme.ink.accent.copy(alpha = if (theme.isDark) 0.07f else 0.06f)
+    }
     Box(
         modifier = Modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 44.dp)
             .velaPressScale(interaction)
             .clip(shape)
-            .background(if (selected) theme.ink.pillFill else theme.surface.panel)
-            .border(1.dp, if (selected) theme.ink.selectionEdge else theme.surface.border, shape)
+            .background(bg)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            color = if (selected) theme.ink.pillInk else theme.ink.textSecondary,
+            color = if (selected) theme.ink.textPrimary else theme.ink.textPrimary.copy(alpha = 0.76f),
             style = VelaTheme.typography.label,
         )
     }

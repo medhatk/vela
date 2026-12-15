@@ -59,12 +59,20 @@ class MediaStoreRepository(
             val albumIdCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
             val durCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
             val dataCol = cursor.getColumnIndex(MediaStore.Audio.Media.DATA)
+            val relCol = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                cursor.getColumnIndex(MediaStore.Audio.Media.RELATIVE_PATH)
+            } else {
+                -1
+            }
 
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idCol)
                 val albumId = cursor.getLong(albumIdCol)
                 val contentUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
                 val rawPath = if (dataCol >= 0) cursor.getString(dataCol) else null
+                val relPath = if (relCol >= 0) cursor.getString(relCol) else null
+                val resolvedFolder = rawPath?.let { File(it).parent }?.takeIf(String::isNotBlank)
+                    ?: relPath?.trimEnd('/')?.takeIf(String::isNotBlank)
                 results.add(
                     AudioTrack(
                         id = id,
@@ -75,7 +83,7 @@ class MediaStoreRepository(
                         durationMs = cursor.getLong(durCol).coerceAtLeast(0L),
                         contentUri = contentUri.toString(),
                         albumArtUri = ContentUris.withAppendedId(ALBUM_ART_BASE_URI, albumId).toString(),
-                        folderPath = rawPath?.let { File(it).parent },
+                        folderPath = resolvedFolder,
                     ),
                 )
             }
@@ -183,6 +191,7 @@ class MediaStoreRepository(
             MediaStore.Audio.Media.ALBUM_ID,
             MediaStore.Audio.Media.DURATION,
             MediaStore.Audio.Media.DATA,
+            MediaStore.Audio.Media.RELATIVE_PATH,
         )
     } else {
         arrayOf(

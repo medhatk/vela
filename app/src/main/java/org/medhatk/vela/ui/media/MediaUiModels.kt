@@ -2,6 +2,7 @@ package org.medhatk.vela.ui.media
 
 import androidx.compose.ui.graphics.ImageBitmap
 import org.medhatk.vela.domain.AudioAlbum
+import org.medhatk.vela.domain.AudioFolder
 import org.medhatk.vela.domain.AudioTrack
 import org.medhatk.vela.domain.MediaSection
 import org.medhatk.vela.domain.NowPlayingState
@@ -12,6 +13,7 @@ import org.medhatk.vela.domain.VideoProgress
 enum class MusicSubTab {
     TRACKS,
     ALBUMS,
+    FOLDERS,
 }
 
 data class MediaPermissionStatus(
@@ -34,6 +36,8 @@ data class MediaHubUiState(
     val tracks: List<AudioTrack> = emptyList(),
     val albums: List<AudioAlbum> = emptyList(),
     val selectedAlbumId: Long? = null,
+    val folders: List<AudioFolder> = emptyList(),
+    val selectedFolderKey: String? = null,
     val nowPlaying: NowPlayingState = NowPlayingState(),
     val pictures: List<PictureItem> = emptyList(),
     val activePictureIndex: Int? = null,
@@ -54,6 +58,7 @@ sealed interface MediaHubIntent {
     data class RequestPermission(val section: MediaSection) : MediaHubIntent
     data class SelectMusicSubTab(val subTab: MusicSubTab) : MediaHubIntent
     data class SelectAlbum(val albumId: Long?) : MediaHubIntent
+    data class SelectFolder(val folderKey: String?) : MediaHubIntent
     data class PlayTracks(val tracks: List<AudioTrack>, val startIndex: Int) : MediaHubIntent
     data object TogglePlayPause : MediaHubIntent
     data object SkipNext : MediaHubIntent

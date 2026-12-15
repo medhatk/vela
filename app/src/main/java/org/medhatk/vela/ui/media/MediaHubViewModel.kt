@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.medhatk.vela.core.input.VelaAction
 import org.medhatk.vela.domain.AudioAlbum
+import org.medhatk.vela.domain.AudioFolder
 import org.medhatk.vela.domain.AudioTrack
 import org.medhatk.vela.domain.LauncherSettingsRepository
 import org.medhatk.vela.domain.MediaHelpers
@@ -33,6 +34,8 @@ private data class MediaInternalState(
     val tracks: List<AudioTrack> = emptyList(),
     val albums: List<AudioAlbum> = emptyList(),
     val selectedAlbumId: Long? = null,
+    val folders: List<AudioFolder> = emptyList(),
+    val selectedFolderKey: String? = null,
     val pictures: List<PictureItem> = emptyList(),
     val activePictureIndex: Int? = null,
     val videos: List<VideoItem> = emptyList(),
@@ -64,6 +67,8 @@ class MediaHubViewModel(
             tracks = state.tracks,
             albums = state.albums,
             selectedAlbumId = state.selectedAlbumId,
+            folders = state.folders,
+            selectedFolderKey = state.selectedFolderKey,
             nowPlaying = nowPlaying,
             pictures = state.pictures,
             activePictureIndex = state.activePictureIndex,
@@ -96,7 +101,12 @@ class MediaHubViewModel(
                 MediaSection.MUSIC -> {
                     val tracks = mediaRepository.loadAudioTracks()
                     internal.update {
-                        it.copy(tracks = tracks, albums = MediaHelpers.groupByAlbum(tracks), isLoading = false)
+                        it.copy(
+                            tracks = tracks,
+                            albums = MediaHelpers.groupByAlbum(tracks),
+                            folders = MediaHelpers.groupByFolder(tracks),
+                            isLoading = false,
+                        )
                     }
                 }
 
@@ -118,16 +128,19 @@ class MediaHubViewModel(
         if (handledPlayback) return
         when (intent) {
             is MediaHubIntent.SelectSection -> {
-                internal.update { it.copy(selectedSection = intent.section, selectedAlbumId = null) }
+                internal.update {
+                    it.copy(selectedSection = intent.section, selectedAlbumId = null, selectedFolderKey = null)
+                }
                 refreshSection(intent.section)
             }
 
             is MediaHubIntent.RequestPermission -> _permissionRequests.tryEmit(intent.section)
             is MediaHubIntent.SelectMusicSubTab -> internal.update {
-                it.copy(musicSubTab = intent.subTab, selectedAlbumId = null)
+                it.copy(musicSubTab = intent.subTab, selectedAlbumId = null, selectedFolderKey = null)
             }
 
             is MediaHubIntent.SelectAlbum -> internal.update { it.copy(selectedAlbumId = intent.albumId) }
+            is MediaHubIntent.SelectFolder -> internal.update { it.copy(selectedFolderKey = intent.folderKey) }
             is MediaHubIntent.SetLauncherWallpaper -> viewModelScope.launch {
                 settingsRepository.update { it.copy(launcherWallpaperUri = intent.uri) }
             }
@@ -138,11 +151,13 @@ class MediaHubViewModel(
 
     fun handleBackAction(): Boolean {
         val cur = internal.value
-        val consumed = cur.activeVideo != null || cur.activePictureIndex != null || cur.selectedAlbumId != null
+        val hasMusicDrillDown = cur.selectedAlbumId != null || cur.selectedFolderKey != null
+        val consumed = cur.activeVideo != null || cur.activePictureIndex != null || hasMusicDrillDown
         when {
             cur.activeVideo != null -> internal.update { it.copy(activeVideo = null) }
             cur.activePictureIndex != null -> internal.update { it.copy(activePictureIndex = null) }
             cur.selectedAlbumId != null -> internal.update { it.copy(selectedAlbumId = null) }
+            cur.selectedFolderKey != null -> internal.update { it.copy(selectedFolderKey = null) }
         }
         return consumed
     }
