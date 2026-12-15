@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -155,23 +155,26 @@ private fun HomeScaffoldBody(
 ) {
     Scaffold(
         containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .windowInsetsPadding(WindowInsets.safeDrawing),
+                .padding(innerPadding),
         ) {
-            SwipeableTopBar(uiState = uiState, nowPlaying = nowPlaying, callbacks = callbacks)
-            Box(modifier = Modifier.weight(1f)) {
-                HomeTabContent(
-                    uiState = uiState,
-                    mediaState = mediaState,
-                    callbacks = callbacks,
-                )
+            val compact = maxHeight < COMPACT_HEIGHT_BREAKPOINT
+            Column(modifier = Modifier.fillMaxSize()) {
+                SwipeableTopBar(uiState = uiState, nowPlaying = nowPlaying, compact = compact, callbacks = callbacks)
+                Box(modifier = Modifier.weight(1f)) {
+                    HomeTabContent(
+                        uiState = uiState,
+                        mediaState = mediaState,
+                        callbacks = callbacks,
+                    )
+                }
+                HomeFooter(uiState = uiState, compact = compact, callbacks = callbacks)
             }
-            HomeFooter(uiState = uiState, callbacks = callbacks)
         }
     }
 }
@@ -245,6 +248,7 @@ private fun SelectedAccentWash(accent: Color?) {
 private fun SwipeableTopBar(
     uiState: HomeUiState,
     nowPlaying: org.medhatk.vela.domain.NowPlayingState,
+    compact: Boolean,
     callbacks: HomeCallbacks,
 ) {
     var dragX by remember { mutableFloatStateOf(0f) }
@@ -263,6 +267,7 @@ private fun SwipeableTopBar(
         onOpenControlCenter = callbacks.onOpenControlCenter,
         onOpenSearch = callbacks.onOpenSearch,
         onOpenSettings = callbacks.onOpenSettings,
+        compact = compact,
         modifier = Modifier.pointerInput(currentTab) {
             detectDragGestures(
                 onDragStart = {
@@ -358,6 +363,7 @@ private fun HomeTabContent(
 @Composable
 private fun HomeFooter(
     uiState: HomeUiState,
+    compact: Boolean,
     callbacks: HomeCallbacks,
 ) {
     val theme = VelaTheme.spec
@@ -367,39 +373,45 @@ private fun HomeFooter(
         modifier = Modifier
             .fillMaxWidth()
             .background(theme.surface.footerBackground.copy(alpha = 0.55f))
-            .padding(horizontal = 24.dp, vertical = 10.dp),
+            .padding(
+                horizontal = if (compact) 16.dp else 24.dp,
+                vertical = if (compact) 6.dp else 10.dp,
+            ),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        HomeFooterStartGroup(uiState = uiState, callbacks = callbacks)
-        HomeFooterEndGroup(uiState = uiState, selectedCard = selectedCard, callbacks = callbacks)
+        HomeFooterStartGroup(uiState = uiState, compact = compact, callbacks = callbacks)
+        HomeFooterEndGroup(uiState = uiState, selectedCard = selectedCard, compact = compact, callbacks = callbacks)
     }
 }
 
 @Composable
 private fun HomeFooterStartGroup(
     uiState: HomeUiState,
+    compact: Boolean,
     callbacks: HomeCallbacks,
 ) {
     val tab = uiState.focusState.tab
     Row(
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (uiState.isMoveMode) {
-            VelaTouchPill(label = "◀", onClick = callbacks.onMoveLeft)
-            VelaTouchPill(label = "▶", onClick = callbacks.onMoveRight)
+            VelaTouchPill(label = "◀", compact = compact, onClick = callbacks.onMoveLeft)
+            VelaTouchPill(label = "▶", compact = compact, onClick = callbacks.onMoveRight)
         } else {
             if (tab == VelaTab.GAMES || tab == VelaTab.LIBRARY) {
                 VelaTouchPill(
                     label = stringResource(R.string.home_hint_categories),
                     glyph = VelaActionGlyph.CATEGORIES,
+                    compact = compact,
                     onClick = callbacks.onOpenCategories,
                 )
             }
             VelaTouchPill(
                 label = stringResource(R.string.settings_title),
                 glyph = VelaActionGlyph.SETTINGS,
+                compact = compact,
                 onClick = callbacks.onOpenSettings,
             )
         }
@@ -410,11 +422,12 @@ private fun HomeFooterStartGroup(
 private fun HomeFooterEndGroup(
     uiState: HomeUiState,
     selectedCard: HomeRowCard?,
+    compact: Boolean,
     callbacks: HomeCallbacks,
 ) {
     val tab = uiState.focusState.tab
     Row(
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (uiState.isMoveMode) {
@@ -422,6 +435,7 @@ private fun HomeFooterEndGroup(
                 label = stringResource(R.string.home_hint_done),
                 glyph = VelaActionGlyph.CONFIRM,
                 primary = true,
+                compact = compact,
                 onClick = callbacks.onExitMoveMode,
             )
         } else {
@@ -429,6 +443,7 @@ private fun HomeFooterEndGroup(
                 VelaTouchPill(
                     label = stringResource(R.string.home_hint_options),
                     glyph = VelaActionGlyph.OPTIONS,
+                    compact = compact,
                     onClick = callbacks.onOpenOptions,
                 )
             }
@@ -437,6 +452,7 @@ private fun HomeFooterEndGroup(
                     label = stringResource(R.string.home_hint_launch),
                     glyph = VelaActionGlyph.CONFIRM,
                     primary = true,
+                    compact = compact,
                     onClick = { callbacks.onActivateCard(selectedCard) },
                 )
             }
@@ -488,3 +504,4 @@ private fun EmptySystemTabView(
 private const val TAB_SWIPE_THRESHOLD_PX = 96f
 private const val CONTROL_CENTER_SWIPE_PX = 64f
 private const val GAME_PREVIEW_DWELL_MS = 900L
+private val COMPACT_HEIGHT_BREAKPOINT = 500.dp

@@ -15,6 +15,7 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,8 +34,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,6 +55,7 @@ import org.medhatk.vela.R
 import org.medhatk.vela.core.theme.VelaMotionTokens
 import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.core.ui.VelaActionGlyph
+import org.medhatk.vela.core.ui.VelaControlSlider
 import org.medhatk.vela.core.ui.VelaIconPillButton
 import org.medhatk.vela.core.ui.velaCardHalo
 import org.medhatk.vela.core.ui.velaPressScale
@@ -116,7 +116,7 @@ internal fun ControlCenterSheet(
     AnimatedVisibility(visible = visible, enter = scrimEnter, exit = scrimExit) {
         val dragFraction = (-animatedDragY / DRAG_FADE_RANGE_PX).coerceIn(0f, 0.7f)
         val backdropInteraction = remember { MutableInteractionSource() }
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = (0.56f * (1f - dragFraction)).coerceAtLeast(0.05f)))
@@ -124,9 +124,11 @@ internal fun ControlCenterSheet(
                 .windowInsetsPadding(WindowInsets.safeDrawing),
             contentAlignment = Alignment.TopCenter,
         ) {
+            val isCompactLandscape = maxWidth >= 600.dp && maxHeight < 500.dp
             ControlCenterPanelBody(
                 state = state,
                 callbacks = callbacks,
+                isCompactLandscape = isCompactLandscape,
                 animatedDragY = animatedDragY,
                 onDragChange = { delta -> dragAccum = (dragAccum + delta).coerceAtMost(0f) },
                 onDragFinish = {
@@ -143,22 +145,26 @@ internal fun ControlCenterSheet(
 private fun ControlCenterPanelBody(
     state: ControlCenterState,
     callbacks: ControlCenterCallbacks,
+    isCompactLandscape: Boolean,
     animatedDragY: Float,
     onDragChange: (Float) -> Unit,
     onDragFinish: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val theme = VelaTheme.spec
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(if (isCompactLandscape) 20.dp else 24.dp)
     val panelInteraction = remember { MutableInteractionSource() }
 
     Column(
         modifier = modifier
-            .padding(horizontal = 20.dp, vertical = 12.dp)
-            .widthIn(max = 580.dp)
+            .padding(
+                horizontal = if (isCompactLandscape) 16.dp else 20.dp,
+                vertical = if (isCompactLandscape) 8.dp else 12.dp,
+            )
+            .widthIn(max = if (isCompactLandscape) 780.dp else 580.dp)
             .fillMaxWidth()
             .graphicsLayer { translationY = animatedDragY }
-            .velaCardHalo(focused = true, cornerRadius = 24.dp)
+            .velaCardHalo(focused = true, cornerRadius = if (isCompactLandscape) 20.dp else 24.dp)
             .clip(shape)
             .background(theme.surface.panelDeep.copy(alpha = 0.94f))
             .clickable(interactionSource = panelInteraction, indication = null) {}
@@ -170,19 +176,44 @@ private fun ControlCenterPanelBody(
                 )
             }
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(
+                horizontal = if (isCompactLandscape) 16.dp else 18.dp,
+                vertical = if (isCompactLandscape) 10.dp else 16.dp,
+            ),
+        verticalArrangement = Arrangement.spacedBy(if (isCompactLandscape) 8.dp else 12.dp),
     ) {
-        ControlCenterHeader(onDismiss = callbacks.onDismiss)
-        ControlCenterQuickTiles(capabilities = state.capabilities, callbacks = callbacks)
-        ControlCenterSlidersCard(snapshot = state.snapshot, callbacks = callbacks)
-        ControlCenterMusicCard(nowPlaying = state.nowPlaying, callbacks = callbacks)
+        ControlCenterHeader(compact = isCompactLandscape, onDismiss = callbacks.onDismiss)
+        if (isCompactLandscape) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Column(
+                    modifier = Modifier.weight(1.15f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    ControlCenterQuickTiles(capabilities = state.capabilities, callbacks = callbacks, compact = true)
+                }
+                Column(
+                    modifier = Modifier.weight(0.85f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    ControlCenterSlidersCard(snapshot = state.snapshot, callbacks = callbacks, compact = true)
+                    ControlCenterMusicCard(nowPlaying = state.nowPlaying, callbacks = callbacks)
+                }
+            }
+        } else {
+            ControlCenterQuickTiles(capabilities = state.capabilities, callbacks = callbacks, compact = false)
+            ControlCenterSlidersCard(snapshot = state.snapshot, callbacks = callbacks, compact = false)
+            ControlCenterMusicCard(nowPlaying = state.nowPlaying, callbacks = callbacks)
+        }
         ControlCenterDragHandle()
     }
 }
 
 @Composable
-private fun ControlCenterHeader(onDismiss: () -> Unit) {
+private fun ControlCenterHeader(compact: Boolean, onDismiss: () -> Unit) {
     val theme = VelaTheme.spec
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -202,12 +233,13 @@ private fun ControlCenterHeader(onDismiss: () -> Unit) {
             Text(
                 text = stringResource(R.string.control_center_title),
                 color = theme.ink.textPrimary,
-                style = VelaTheme.typography.titleLarge,
+                style = if (compact) VelaTheme.typography.titleMedium else VelaTheme.typography.titleLarge,
             )
         }
         VelaIconPillButton(
             glyph = VelaActionGlyph.CLOSE,
             contentDesc = stringResource(R.string.media_close),
+            compact = compact,
             onClick = onDismiss,
         )
     }
@@ -217,6 +249,7 @@ private fun ControlCenterHeader(onDismiss: () -> Unit) {
 private fun ControlCenterQuickTiles(
     capabilities: ControlCenterCapabilities,
     callbacks: ControlCenterCallbacks,
+    compact: Boolean,
 ) {
     val connectivityRow = listOf(
         QuickTileSpec(QuickTileIcon.WIFI, R.string.control_center_wifi) {
@@ -229,10 +262,10 @@ private fun ControlCenterQuickTiles(
             callbacks.onOpenSystemPanel(SystemPanelTarget.VOLUME)
         },
     )
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        UniformTileRow(tiles = connectivityRow)
+    Column(verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp)) {
+        UniformTileRow(tiles = connectivityRow, compact = compact)
         buildSecondaryQuickTileRows(capabilities, callbacks).forEach { row ->
-            UniformTileRow(tiles = row)
+            UniformTileRow(tiles = row, compact = compact)
         }
     }
 }
@@ -279,14 +312,14 @@ private fun buildSecondaryQuickTileRows(
 }
 
 @Composable
-private fun UniformTileRow(tiles: List<QuickTileSpec>) {
+private fun UniformTileRow(tiles: List<QuickTileSpec>, compact: Boolean = false) {
     if (tiles.isEmpty()) return
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
     ) {
         tiles.forEach { tile ->
-            QuickActionTile(spec = tile, modifier = Modifier.weight(1f))
+            QuickActionTile(spec = tile, compact = compact, modifier = Modifier.weight(1f))
         }
     }
 }
@@ -294,26 +327,34 @@ private fun UniformTileRow(tiles: List<QuickTileSpec>) {
 @Composable
 private fun QuickActionTile(
     spec: QuickTileSpec,
+    compact: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val theme = VelaTheme.spec
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(if (compact) 12.dp else 16.dp)
     val interaction = remember { MutableInteractionSource() }
     val bg = if (spec.accentTint) theme.ink.selectionFill else theme.surface.panel.copy(alpha = 0.72f)
     val fg = if (spec.accentTint) theme.ink.selectionInk else theme.ink.textPrimary
 
     Row(
         modifier = modifier
-            .defaultMinSize(minHeight = 56.dp)
+            .defaultMinSize(minHeight = if (compact) 40.dp else 56.dp)
             .velaPressScale(interaction)
             .clip(shape)
             .background(bg)
             .clickable(interactionSource = interaction, indication = null, onClick = spec.onClick)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(
+                horizontal = if (compact) 10.dp else 12.dp,
+                vertical = if (compact) 8.dp else 12.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 7.dp else 10.dp),
     ) {
-        QuickTileGlyph(icon = spec.icon, tint = if (spec.accentTint) fg else theme.ink.accent, size = 19.dp)
+        QuickTileGlyph(
+            icon = spec.icon,
+            tint = if (spec.accentTint) fg else theme.ink.accent,
+            size = if (compact) 16.dp else 19.dp,
+        )
         Text(
             text = stringResource(spec.labelRes),
             color = fg,
@@ -328,17 +369,21 @@ private fun QuickActionTile(
 private fun ControlCenterSlidersCard(
     snapshot: SystemControlSnapshot,
     callbacks: ControlCenterCallbacks,
+    compact: Boolean = false,
 ) {
     val theme = VelaTheme.spec
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(if (compact) 14.dp else 16.dp)
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
             .background(theme.surface.panel.copy(alpha = 0.72f))
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(
+                horizontal = if (compact) 12.dp else 14.dp,
+                vertical = if (compact) 8.dp else 12.dp,
+            ),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
     ) {
         LabeledSlider(
             icon = QuickTileIcon.SOUND,
@@ -401,16 +446,12 @@ private fun LabeledSlider(
             )
         }
         Spacer(modifier = Modifier.height(2.dp))
-        Slider(
+        VelaControlSlider(
             value = value.coerceIn(valueRange.start, valueRange.endInclusive),
             valueRange = valueRange,
             onValueChange = onValueChange,
-            colors = SliderDefaults.colors(
-                thumbColor = theme.ink.accent,
-                activeTrackColor = theme.ink.accent,
-                inactiveTrackColor = theme.surface.border,
-            ),
-            modifier = Modifier.height(40.dp),
+            activeColor = theme.ink.accent,
+            trackColor = theme.surface.border,
         )
     }
 }

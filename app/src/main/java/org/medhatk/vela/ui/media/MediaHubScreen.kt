@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,42 +35,46 @@ internal fun MediaHubScreen(
     artCallbacks: MediaArtCallbacks,
     onIntent: (MediaHubIntent) -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        MediaSectionBar(
-            selected = state.selectedSection,
-            onSelect = { onIntent(MediaHubIntent.SelectSection(it)) },
-        )
-        val granted = state.permissions.isGranted(state.selectedSection)
-        Box(modifier = Modifier.weight(1f)) {
-            when {
-                !granted -> MediaPermissionCard(
-                    section = state.selectedSection,
-                    onRequest = { onIntent(MediaHubIntent.RequestPermission(state.selectedSection)) },
-                )
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val compact = maxHeight < 380.dp
+        Column(modifier = Modifier.fillMaxSize()) {
+            MediaSectionBar(
+                selected = state.selectedSection,
+                compact = compact,
+                onSelect = { onIntent(MediaHubIntent.SelectSection(it)) },
+            )
+            val granted = state.permissions.isGranted(state.selectedSection)
+            Box(modifier = Modifier.weight(1f)) {
+                when {
+                    !granted -> MediaPermissionCard(
+                        section = state.selectedSection,
+                        onRequest = { onIntent(MediaHubIntent.RequestPermission(state.selectedSection)) },
+                    )
 
-                state.isLoading -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = VelaTheme.spec.ink.accent)
+                    state.isLoading -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = VelaTheme.spec.ink.accent)
+                    }
+
+                    state.selectedSection == MediaSection.MUSIC -> MusicSectionView(
+                        state = state,
+                        artCallbacks = artCallbacks,
+                        onIntent = onIntent,
+                    )
+
+                    state.selectedSection == MediaSection.PICTURES -> PicturesSectionView(
+                        pictures = state.pictures,
+                        launcherWallpaperUri = state.launcherWallpaperUri,
+                        loadThumb = artCallbacks.loadPictureThumb,
+                        onOpenPicture = { onIntent(MediaHubIntent.OpenPicture(it)) },
+                    )
+
+                    else -> VideosSectionView(
+                        videos = state.videos,
+                        progressByUri = state.videoProgressByUri,
+                        loadThumb = artCallbacks.loadVideoThumb,
+                        onOpenVideo = { onIntent(MediaHubIntent.OpenVideo(it)) },
+                    )
                 }
-
-                state.selectedSection == MediaSection.MUSIC -> MusicSectionView(
-                    state = state,
-                    artCallbacks = artCallbacks,
-                    onIntent = onIntent,
-                )
-
-                state.selectedSection == MediaSection.PICTURES -> PicturesSectionView(
-                    pictures = state.pictures,
-                    launcherWallpaperUri = state.launcherWallpaperUri,
-                    loadThumb = artCallbacks.loadPictureThumb,
-                    onOpenPicture = { onIntent(MediaHubIntent.OpenPicture(it)) },
-                )
-
-                else -> VideosSectionView(
-                    videos = state.videos,
-                    progressByUri = state.videoProgressByUri,
-                    loadThumb = artCallbacks.loadVideoThumb,
-                    onOpenVideo = { onIntent(MediaHubIntent.OpenVideo(it)) },
-                )
             }
         }
     }
@@ -78,18 +83,23 @@ internal fun MediaHubScreen(
 @Composable
 private fun MediaSectionBar(
     selected: MediaSection,
+    compact: Boolean,
     onSelect: (MediaSection) -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(
+                horizontal = if (compact) 14.dp else 16.dp,
+                vertical = if (compact) 4.dp else 6.dp,
+            ),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         MediaSection.entries.forEach { section ->
             SectionChip(
                 label = sectionTitle(section),
                 selected = section == selected,
+                compact = compact,
                 onClick = { onSelect(section) },
             )
         }
@@ -142,9 +152,10 @@ internal fun SectionChip(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
+    compact: Boolean = false,
 ) {
     val theme = VelaTheme.spec
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(if (compact) 16.dp else 20.dp)
     val interaction = androidx.compose.runtime.remember {
         androidx.compose.foundation.interaction.MutableInteractionSource()
     }
@@ -155,12 +166,15 @@ internal fun SectionChip(
     }
     Box(
         modifier = Modifier
-            .defaultMinSize(minWidth = 48.dp, minHeight = 44.dp)
+            .defaultMinSize(minWidth = if (compact) 40.dp else 48.dp, minHeight = if (compact) 34.dp else 44.dp)
             .velaPressScale(interaction)
             .clip(shape)
             .background(bg)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(
+                horizontal = if (compact) 12.dp else 16.dp,
+                vertical = if (compact) 6.dp else 10.dp,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Text(

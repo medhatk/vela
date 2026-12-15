@@ -77,9 +77,28 @@ private data class HeroViewportMetrics(
     val detailsGap: Dp,
     val horizontalPad: Dp,
     val cardGap: Dp,
+    val rowExtraHeight: Dp,
+    val compact: Boolean,
 )
 
 private fun computeHeroMetrics(maxWidth: Dp, maxHeight: Dp): HeroViewportMetrics = when {
+    maxHeight < 380.dp -> {
+        val heroH = (maxHeight * 0.44f).coerceIn(88.dp, 128.dp)
+        val smallH = (heroH * 0.72f).coerceAtLeast(66.dp)
+        HeroViewportMetrics(
+            heroW = heroH * CARD_ASPECT,
+            heroH = heroH,
+            smallW = smallH * CARD_ASPECT,
+            smallH = smallH,
+            topPadding = 6.dp,
+            detailsGap = 8.dp,
+            horizontalPad = 16.dp,
+            cardGap = 10.dp,
+            rowExtraHeight = 14.dp,
+            compact = true,
+        )
+    }
+
     maxWidth >= 840.dp -> {
         val heroW = (maxWidth * 0.30f).coerceIn(240.dp, 340.dp)
         val smallW = (maxWidth * 0.19f).coerceIn(156.dp, 216.dp)
@@ -92,19 +111,27 @@ private fun computeHeroMetrics(maxWidth: Dp, maxHeight: Dp): HeroViewportMetrics
             detailsGap = 24.dp,
             horizontalPad = 28.dp,
             cardGap = 16.dp,
+            rowExtraHeight = 24.dp,
+            compact = false,
         )
     }
 
     maxWidth > maxHeight -> {
         val heroW = (maxWidth * 0.30f).coerceIn(184.dp, 280.dp)
         val smallW = (maxWidth * 0.19f).coerceIn(120.dp, 184.dp)
-        HeroViewportMetrics(heroW, heroW / CARD_ASPECT, smallW, smallW / CARD_ASPECT, 14.dp, 18.dp, 20.dp, 12.dp)
+        HeroViewportMetrics(
+            heroW, heroW / CARD_ASPECT, smallW, smallW / CARD_ASPECT,
+            14.dp, 18.dp, 20.dp, 12.dp, 24.dp, false,
+        )
     }
 
     else -> {
         val heroW = (maxWidth * 0.68f).coerceIn(220.dp, 300.dp)
         val smallW = (maxWidth * 0.44f).coerceIn(144.dp, 192.dp)
-        HeroViewportMetrics(heroW, heroW / CARD_ASPECT, smallW, smallW / CARD_ASPECT, 28.dp, 22.dp, 20.dp, 12.dp)
+        HeroViewportMetrics(
+            heroW, heroW / CARD_ASPECT, smallW, smallW / CARD_ASPECT,
+            28.dp, 22.dp, 20.dp, 12.dp, 24.dp, false,
+        )
     }
 }
 
@@ -138,7 +165,7 @@ internal fun HeroCardRow(
                 state = listState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(metrics.heroH + 24.dp),
+                    .height(metrics.heroH + metrics.rowExtraHeight),
                 contentPadding = PaddingValues(horizontal = metrics.horizontalPad),
                 horizontalArrangement = Arrangement.spacedBy(metrics.cardGap),
                 verticalAlignment = Alignment.Top,
@@ -162,6 +189,7 @@ internal fun HeroCardRow(
                     card = selected,
                     isMoveMode = isMoveMode,
                     horizontalPad = metrics.horizontalPad,
+                    compact = metrics.compact,
                     callbacks = callbacks,
                 )
             }
@@ -399,6 +427,7 @@ private fun SelectedCardDetails(
     card: HomeRowCard,
     isMoveMode: Boolean,
     horizontalPad: Dp,
+    compact: Boolean,
     callbacks: HomeCallbacks,
 ) {
     val theme = VelaTheme.spec
@@ -406,7 +435,7 @@ private fun SelectedCardDetails(
 
     Column(
         modifier = Modifier.padding(horizontal = horizontalPad),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 12.dp),
     ) {
         AnimatedContent(
             targetState = card,
@@ -416,7 +445,7 @@ private fun SelectedCardDetails(
             },
             label = "selectedTitle",
         ) { current ->
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)) {
                 val title = when (current) {
                     is HomeRowCard.AppCard -> current.item.label
                     is HomeRowCard.LibraryShortcutCard -> stringResource(R.string.tab_library)
@@ -424,14 +453,14 @@ private fun SelectedCardDetails(
                 Text(
                     text = title,
                     color = theme.ink.textPrimary,
-                    style = VelaTheme.typography.headline,
-                    maxLines = 2,
+                    style = if (compact) VelaTheme.typography.titleLarge else VelaTheme.typography.headline,
+                    maxLines = if (compact) 1 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 SelectedCardBadges(card = current, isMoveMode = isMoveMode)
             }
         }
-        SelectedCardQuickActions(card = card, isMoveMode = isMoveMode, callbacks = callbacks)
+        SelectedCardQuickActions(card = card, isMoveMode = isMoveMode, compact = compact, callbacks = callbacks)
     }
 }
 
@@ -439,19 +468,21 @@ private fun SelectedCardDetails(
 private fun SelectedCardQuickActions(
     card: HomeRowCard,
     isMoveMode: Boolean,
+    compact: Boolean,
     callbacks: HomeCallbacks,
 ) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (isMoveMode) {
-            VelaTouchPill(label = "◀", onClick = callbacks.onMoveLeft)
-            VelaTouchPill(label = "▶", onClick = callbacks.onMoveRight)
+            VelaTouchPill(label = "◀", compact = compact, onClick = callbacks.onMoveLeft)
+            VelaTouchPill(label = "▶", compact = compact, onClick = callbacks.onMoveRight)
             VelaTouchPill(
                 label = stringResource(R.string.home_hint_done),
                 glyph = VelaActionGlyph.CONFIRM,
                 primary = true,
+                compact = compact,
                 onClick = callbacks.onExitMoveMode,
             )
         } else {
@@ -463,12 +494,14 @@ private fun SelectedCardQuickActions(
                 label = primaryLabel,
                 glyph = VelaActionGlyph.CONFIRM,
                 primary = true,
+                compact = compact,
                 onClick = { callbacks.onActivateCard(card) },
             )
             if (card is HomeRowCard.AppCard) {
                 VelaTouchPill(
                     label = stringResource(R.string.home_hint_options),
                     glyph = VelaActionGlyph.OPTIONS,
+                    compact = compact,
                     onClick = callbacks.onOpenOptions,
                 )
             }

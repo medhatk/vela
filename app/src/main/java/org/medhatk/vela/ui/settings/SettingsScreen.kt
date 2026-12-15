@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -45,34 +46,36 @@ internal fun SettingsScreen(
     val theme = VelaTheme.spec
     var selectedPage by remember(initialPage) { mutableStateOf(initialPage) }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(theme.backdrop.top.copy(alpha = 0.96f))
             .windowInsetsPadding(WindowInsets.safeDrawing),
         contentAlignment = Alignment.TopCenter,
     ) {
+        val compact = maxHeight < 500.dp
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 840.dp)
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(
+                    horizontal = if (compact) 14.dp else 20.dp,
+                    vertical = if (compact) 8.dp else 20.dp,
+                ),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 14.dp),
         ) {
-            SettingsHeaderRow(onDismiss = onDismiss)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                SettingsPage.entries.forEach { page ->
-                    SectionChip(
-                        label = pageLabel(page),
-                        selected = page == selectedPage,
-                        onClick = { selectedPage = page },
-                    )
-                }
+            if (compact) {
+                SettingsCompactTopBar(
+                    selectedPage = selectedPage,
+                    onSelectPage = { selectedPage = it },
+                    onDismiss = onDismiss,
+                )
+            } else {
+                SettingsHeaderRow(onDismiss = onDismiss)
+                SettingsPageTabsRow(
+                    selectedPage = selectedPage,
+                    onSelectPage = { selectedPage = it },
+                )
             }
             Box(
                 modifier = Modifier
@@ -82,18 +85,84 @@ internal fun SettingsScreen(
                     .background(theme.surface.panelDeep.copy(alpha = 0.72f))
                     .border(1.dp, theme.surface.border, RoundedCornerShape(16.dp))
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
+                    .padding(if (compact) 12.dp else 16.dp),
             ) {
-                when (selectedPage) {
-                    SettingsPage.SYSTEM -> SystemSettingsPage(settings, extrasStatus, onIntent)
-                    SettingsPage.LAUNCHER -> LauncherSettingsPage(settings, onIntent)
-                    SettingsPage.EMULATION -> EmulationSettingsPage(settings, extrasStatus.emulation, onIntent)
-                    SettingsPage.THEME -> ThemeSettingsPage(settings, onIntent)
-                    SettingsPage.LANGUAGE -> LanguageSettingsPage(settings, onIntent)
-                    SettingsPage.ABOUT -> AboutSettingsPage()
-                }
+                SettingsPageBody(selectedPage, settings, extrasStatus, onIntent)
             }
         }
+    }
+}
+
+@Composable
+private fun SettingsCompactTopBar(
+    selectedPage: SettingsPage,
+    onSelectPage: (SettingsPage) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.settings_title),
+            color = VelaTheme.spec.ink.textPrimary,
+            style = VelaTheme.typography.titleMedium,
+        )
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            SettingsPage.entries.forEach { page ->
+                SectionChip(
+                    label = pageLabel(page),
+                    selected = page == selectedPage,
+                    compact = true,
+                    onClick = { onSelectPage(page) },
+                )
+            }
+        }
+        TransportButton(label = stringResource(R.string.media_close), onClick = onDismiss)
+    }
+}
+
+@Composable
+private fun SettingsPageTabsRow(
+    selectedPage: SettingsPage,
+    onSelectPage: (SettingsPage) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        SettingsPage.entries.forEach { page ->
+            SectionChip(
+                label = pageLabel(page),
+                selected = page == selectedPage,
+                onClick = { onSelectPage(page) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsPageBody(
+    selectedPage: SettingsPage,
+    settings: LauncherSettings,
+    extrasStatus: ExtrasStatus,
+    onIntent: (SettingsIntent) -> Unit,
+) {
+    when (selectedPage) {
+        SettingsPage.SYSTEM -> SystemSettingsPage(settings, extrasStatus, onIntent)
+        SettingsPage.LAUNCHER -> LauncherSettingsPage(settings, onIntent)
+        SettingsPage.EMULATION -> EmulationSettingsPage(settings, extrasStatus.emulation, onIntent)
+        SettingsPage.THEME -> ThemeSettingsPage(settings, onIntent)
+        SettingsPage.LANGUAGE -> LanguageSettingsPage(settings, onIntent)
+        SettingsPage.ABOUT -> AboutSettingsPage()
     }
 }
 

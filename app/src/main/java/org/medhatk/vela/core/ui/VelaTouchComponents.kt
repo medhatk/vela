@@ -4,13 +4,20 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,12 +33,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.medhatk.vela.core.theme.VelaMotionTokens
 import org.medhatk.vela.core.theme.VelaTheme
@@ -107,6 +117,22 @@ fun Modifier.velaCardHalo(
     }
 }
 
+private data class TouchPillDimensions(
+    val corner: Dp,
+    val minW: Dp,
+    val minH: Dp,
+    val hPad: Dp,
+    val vPad: Dp,
+    val gap: Dp,
+    val glyphSize: Dp,
+)
+
+private fun touchPillDimensions(compact: Boolean): TouchPillDimensions = if (compact) {
+    TouchPillDimensions(17.dp, 40.dp, 34.dp, 12.dp, 6.dp, 6.dp, 16.dp)
+} else {
+    TouchPillDimensions(22.dp, 48.dp, 46.dp, 16.dp, 10.dp, 8.dp, 19.dp)
+}
+
 /**
  * Generous >=46dp touch-friendly action pill that works equally well for thumbs and gamepad hints.
  */
@@ -117,16 +143,18 @@ fun VelaTouchPill(
     modifier: Modifier = Modifier,
     glyph: VelaActionGlyph? = null,
     primary: Boolean = false,
+    compact: Boolean = false,
 ) {
     val theme = VelaTheme.spec
-    val shape = RoundedCornerShape(22.dp)
+    val dims = touchPillDimensions(compact)
+    val shape = RoundedCornerShape(dims.corner)
     val interaction = remember { MutableInteractionSource() }
     val bg = if (primary) theme.ink.pillFill else theme.surface.panel.copy(alpha = 0.68f)
     val fg = if (primary) theme.ink.pillInk else theme.ink.textPrimary
 
     Row(
         modifier = modifier
-            .defaultMinSize(minWidth = 48.dp, minHeight = 46.dp)
+            .defaultMinSize(minWidth = dims.minW, minHeight = dims.minH)
             .velaPressScale(interaction)
             .semantics(mergeDescendants = true) {
                 contentDescription = label
@@ -135,12 +163,12 @@ fun VelaTouchPill(
             .clip(shape)
             .background(bg)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = dims.hPad, vertical = dims.vPad),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(dims.gap),
     ) {
         if (glyph != null) {
-            VelaGlyphBadge(glyph = glyph, size = 19.dp, tint = fg)
+            VelaGlyphBadge(glyph = glyph, size = dims.glyphSize, tint = fg)
         }
         Text(
             text = label,
@@ -161,14 +189,15 @@ fun VelaIconPillButton(
     contentDesc: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     val theme = VelaTheme.spec
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(if (compact) 12.dp else 16.dp)
     val interaction = remember { MutableInteractionSource() }
 
     Box(
         modifier = modifier
-            .defaultMinSize(minWidth = 48.dp, minHeight = 46.dp)
+            .defaultMinSize(minWidth = if (compact) 36.dp else 48.dp, minHeight = if (compact) 34.dp else 46.dp)
             .velaPressScale(interaction)
             .semantics(mergeDescendants = true) {
                 contentDescription = contentDesc
@@ -177,9 +206,75 @@ fun VelaIconPillButton(
             .clip(shape)
             .background(theme.surface.panel.copy(alpha = 0.65f))
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(
+                horizontal = if (compact) 8.dp else 12.dp,
+                vertical = if (compact) 6.dp else 10.dp,
+            ),
         contentAlignment = Alignment.Center,
     ) {
-        VelaGlyphBadge(glyph = glyph, size = 21.dp, tint = theme.ink.textPrimary)
+        VelaGlyphBadge(glyph = glyph, size = if (compact) 17.dp else 21.dp, tint = theme.ink.textPrimary)
+    }
+}
+
+/**
+ * RTL-safe compact horizontal slider for volume and brightness controls.
+ */
+@Composable
+fun VelaControlSlider(
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    onValueChange: (Float) -> Unit,
+    activeColor: Color,
+    trackColor: Color,
+) {
+    val span = (valueRange.endInclusive - valueRange.start).coerceAtLeast(0.0001f)
+    val fraction = ((value - valueRange.start) / span).coerceIn(0f, 1f)
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(28.dp)
+            .pointerInput(valueRange, isRtl) {
+                detectTapGestures { offset ->
+                    val raw = (offset.x / size.width.toFloat()).coerceIn(0f, 1f)
+                    val f = if (isRtl) 1f - raw else raw
+                    onValueChange(valueRange.start + f * span)
+                }
+            }
+            .pointerInput(valueRange, isRtl) {
+                detectHorizontalDragGestures { change, _ ->
+                    change.consume()
+                    val raw = (change.position.x / size.width.toFloat()).coerceIn(0f, 1f)
+                    val f = if (isRtl) 1f - raw else raw
+                    onValueChange(valueRange.start + f * span)
+                }
+            },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        val trackHeight = 6.dp
+        val thumbSize = 16.dp
+        val usableWidth = (maxWidth - thumbSize).coerceAtLeast(1.dp)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(trackHeight)
+                .clip(CircleShape)
+                .background(trackColor),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(fraction = fraction.coerceAtLeast(0.02f))
+                .height(trackHeight)
+                .clip(CircleShape)
+                .background(activeColor),
+        )
+        Box(
+            modifier = Modifier
+                .padding(start = usableWidth * fraction)
+                .size(thumbSize)
+                .clip(CircleShape)
+                .background(activeColor),
+        )
     }
 }

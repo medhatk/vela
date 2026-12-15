@@ -5,15 +5,19 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -67,25 +71,27 @@ internal fun ItemOptionsSheet(
     val theme = VelaTheme.spec
     val shape = RoundedCornerShape(20.dp)
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.56f))
-            .clickable(onClick = onDismiss),
+            .clickable(onClick = onDismiss)
+            .windowInsetsPadding(WindowInsets.safeDrawing),
         contentAlignment = Alignment.Center,
     ) {
+        val isCompactLandscape = maxWidth >= 600.dp && maxHeight < 500.dp
         Column(
             modifier = Modifier
-                .padding(24.dp)
-                .widthIn(min = 300.dp, max = 420.dp)
+                .padding(if (isCompactLandscape) 12.dp else 24.dp)
+                .widthIn(min = 300.dp, max = if (isCompactLandscape) 640.dp else 420.dp)
                 .fillMaxWidth()
                 .velaCardHalo(focused = true, cornerRadius = 20.dp)
                 .clip(shape)
                 .background(theme.surface.panelDeep.copy(alpha = 0.95f))
                 .clickable(enabled = false) {}
                 .verticalScroll(rememberScrollState())
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(if (isCompactLandscape) 14.dp else 18.dp),
+            verticalArrangement = Arrangement.spacedBy(if (isCompactLandscape) 6.dp else 8.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -95,7 +101,11 @@ internal fun ItemOptionsSheet(
                 Text(
                     text = state.card.item.label,
                     color = theme.ink.textPrimary,
-                    style = VelaTheme.typography.titleLarge,
+                    style = if (isCompactLandscape) {
+                        VelaTheme.typography.titleMedium
+                    } else {
+                        VelaTheme.typography.titleLarge
+                    },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).padding(end = 12.dp),
@@ -103,25 +113,64 @@ internal fun ItemOptionsSheet(
                 TransportButton(label = stringResource(R.string.media_close), onClick = onDismiss)
             }
             Spacer(modifier = Modifier.height(2.dp))
-            state.options.forEachIndexed { index, option ->
-                val focused = index == state.selectedOptionIndex
-                OptionRow(
-                    label = optionLabel(option, state),
-                    focused = focused,
-                    isDestructive = option == ItemOptionAction.UNINSTALL ||
-                        option == ItemOptionAction.REMOVE_EMULATED_GAME,
-                    onClick = { onSelectOption(option) },
-                )
-            }
+            OptionsSheetItems(
+                state = state,
+                isCompactLandscape = isCompactLandscape,
+                onSelectOption = onSelectOption,
+            )
         }
     }
 }
+
+@Composable
+private fun OptionsSheetItems(
+    state: OptionsSheetState,
+    isCompactLandscape: Boolean,
+    onSelectOption: (ItemOptionAction) -> Unit,
+) {
+    if (isCompactLandscape && state.options.size > 4) {
+        state.options.chunked(2).forEachIndexed { rowIdx, pair ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                pair.forEachIndexed { colIdx, option ->
+                    val idx = rowIdx * 2 + colIdx
+                    OptionRow(
+                        label = optionLabel(option, state),
+                        focused = idx == state.selectedOptionIndex,
+                        isDestructive = isDestructiveOption(option),
+                        compact = true,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onSelectOption(option) },
+                    )
+                }
+                if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
+            }
+        }
+    } else {
+        state.options.forEachIndexed { index, option ->
+            OptionRow(
+                label = optionLabel(option, state),
+                focused = index == state.selectedOptionIndex,
+                isDestructive = isDestructiveOption(option),
+                compact = isCompactLandscape,
+                onClick = { onSelectOption(option) },
+            )
+        }
+    }
+}
+
+private fun isDestructiveOption(option: ItemOptionAction): Boolean =
+    option == ItemOptionAction.UNINSTALL || option == ItemOptionAction.REMOVE_EMULATED_GAME
 
 @Composable
 private fun OptionRow(
     label: String,
     focused: Boolean,
     isDestructive: Boolean,
+    compact: Boolean = false,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val theme = VelaTheme.spec
@@ -135,20 +184,25 @@ private fun OptionRow(
     }
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 48.dp)
+            .defaultMinSize(minHeight = if (compact) 38.dp else 48.dp)
             .velaPressScale(interaction)
             .clip(rowShape)
             .background(bg)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(
+                horizontal = if (compact) 12.dp else 16.dp,
+                vertical = if (compact) 8.dp else 12.dp,
+            ),
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(
             text = label,
             color = fg,
-            style = VelaTheme.typography.titleMedium,
+            style = if (compact) VelaTheme.typography.label else VelaTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
