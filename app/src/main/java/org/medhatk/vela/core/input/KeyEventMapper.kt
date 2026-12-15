@@ -39,6 +39,7 @@ object KeyEventMapper {
         KeyEvent.KEYCODE_RIGHT_BRACKET to VelaAction.TabNext,
         KeyEvent.KEYCODE_BUTTON_SELECT to VelaAction.Categories,
         KeyEvent.KEYCODE_BUTTON_START to VelaAction.QuickSettings,
+        KeyEvent.KEYCODE_BUTTON_MODE to VelaAction.ControlCenter,
     )
 
     fun mapKeyCode(

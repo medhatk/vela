@@ -55,9 +55,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.medhatk.vela.R
+import org.medhatk.vela.core.input.ControllerClassifier
 import org.medhatk.vela.core.input.VelaTab
 import org.medhatk.vela.core.theme.VelaMotionTokens
 import org.medhatk.vela.core.theme.VelaTheme
+import org.medhatk.vela.core.ui.ControllerPillCap
+import org.medhatk.vela.core.ui.LocalVelaController
 import org.medhatk.vela.core.ui.VelaActionGlyph
 import org.medhatk.vela.core.ui.VelaIconPillButton
 import org.medhatk.vela.core.ui.velaPressScale
@@ -124,27 +127,37 @@ private fun TopBarTabsStrip(
     val tabs = VelaTab.entries
     val listState = rememberLazyListState()
     val reduceMotion = VelaTheme.reduceMotion
+    val controller = LocalVelaController.current.controller
+    val (leftShoulder, rightShoulder) = ControllerClassifier.shoulderLabels(controller.family)
     LaunchedEffect(activeTab) {
         val idx = tabs.indexOf(activeTab)
         if (idx >= 0) {
             if (reduceMotion) listState.scrollToItem(idx) else listState.animateScrollToItem(idx)
         }
     }
-    LazyRow(
-        state = listState,
+    Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        items(items = tabs, key = { it.storageKey }) { tab ->
-            val isSelected = tab == activeTab
-            val suffix = if (isSelected && (tab == VelaTab.GAMES || tab == VelaTab.LIBRARY)) {
-                activeCategoryName
-            } else {
-                null
+        if (controller.isConnected) ControllerPillCap(label = leftShoulder)
+        LazyRow(
+            state = listState,
+            modifier = Modifier.weight(1f, fill = false),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            items(items = tabs, key = { it.storageKey }) { tab ->
+                val isSelected = tab == activeTab
+                val suffix = if (isSelected && (tab == VelaTab.GAMES || tab == VelaTab.LIBRARY)) {
+                    activeCategoryName
+                } else {
+                    null
+                }
+                TopBarTabPill(tab, suffix, isSelected, alwaysShowLabel = isWide, onClick = { onSelectTab(tab) })
             }
-            TopBarTabPill(tab, suffix, isSelected, alwaysShowLabel = isWide, onClick = { onSelectTab(tab) })
         }
+        if (controller.isConnected) ControllerPillCap(label = rightShoulder)
     }
 }
 

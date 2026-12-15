@@ -10,12 +10,14 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.swordfish.libretrodroid.GLRetroView
 import com.swordfish.libretrodroid.GLRetroViewData
@@ -30,6 +32,8 @@ import org.medhatk.vela.VelaApplication
 import org.medhatk.vela.core.audio.VelaSoundId
 import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.core.theme.VelaThemeId
+import org.medhatk.vela.core.ui.ControllerPromptContext
+import org.medhatk.vela.core.ui.LocalVelaController
 import org.medhatk.vela.domain.EmulatedGame
 import org.medhatk.vela.emulation.ConsoleTouchLayout
 import org.medhatk.vela.emulation.EmulatedSystemId
@@ -58,6 +62,7 @@ class EmulatorActivity : ComponentActivity() {
     private var touchLayout by mutableStateOf(ConsoleTouchLayout())
     private var fastForward by mutableStateOf(false)
     private var showTouchControls by mutableStateOf(true)
+    private var touchControlsManuallyOverridden by mutableStateOf(false)
     private var graphicsQuality by mutableStateOf(EmulatorGraphicsQuality.BALANCED)
     private var shaderPreset by mutableStateOf(EmulatorShaderPreset.DEFAULT)
     private var themeId by mutableStateOf(VelaThemeId.VELA_DEEP)
@@ -90,23 +95,32 @@ class EmulatorActivity : ComponentActivity() {
             }
         })
         prepareSession()
+        val velaApp = application as VelaApplication
         setContent {
-            VelaTheme(themeId = themeId, reduceMotion = reduceMotion) {
-                EmulatorPlayerHost(
-                    state = buildPlayerContent(),
-                    onAttachRetroView = ::attachRetroView,
-                    touchInput = buildTouchInput { retroView },
-                    onOpenMenu = { togglePauseMenu() },
-                    pauseCallbacks = buildPauseCallbacks(),
-                    bootSplashCallbacks = EmulatorBootSplashCallbacks(
-                        loadCardArtwork = { uri -> ActivityImageLoader.loadCardArtwork(this, uri) },
-                        onPlayLaunchSound = { (application as VelaApplication).soundEngine.play(VelaSoundId.LAUNCH) },
-                        onFinished = {
-                            isBootSplashVisible = false
-                            retroView?.audioEnabled = !isPausedMenuOpen && !isEditingLayout
-                        },
-                    ),
-                )
+            val activeController by velaApp.controllerMonitor.activeController.collectAsStateWithLifecycle()
+            val effectiveShowTouch = if (touchControlsManuallyOverridden) {
+                showTouchControls
+            } else {
+                showTouchControls && !activeController.isConnected
+            }
+            CompositionLocalProvider(LocalVelaController provides ControllerPromptContext(activeController)) {
+                VelaTheme(themeId = themeId, reduceMotion = reduceMotion) {
+                    EmulatorPlayerHost(
+                        state = buildPlayerContent(effectiveShowTouch),
+                        onAttachRetroView = ::attachRetroView,
+                        touchInput = buildTouchInput { retroView },
+                        onOpenMenu = { togglePauseMenu() },
+                        pauseCallbacks = buildPauseCallbacks(),
+                        bootSplashCallbacks = EmulatorBootSplashCallbacks(
+                            loadCardArtwork = { uri -> ActivityImageLoader.loadCardArtwork(this, uri) },
+                            onPlayLaunchSound = { velaApp.soundEngine.play(VelaSoundId.LAUNCH) },
+                            onFinished = {
+                                isBootSplashVisible = false
+                                retroView?.audioEnabled = !isPausedMenuOpen && !isEditingLayout
+                            },
+                        ),
+                    )
+                }
             }
         }
     }
@@ -124,6 +138,7 @@ class EmulatorActivity : ComponentActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        (application as VelaApplication).controllerMonitor.onInputDeviceSeen(event?.device)
         if (isBootSplashVisible) return super.onKeyDown(keyCode, event)
         val handled = when {
             isMenuToggleKey(keyCode) -> {
@@ -142,12 +157,14 @@ class EmulatorActivity : ComponentActivity() {
             event != null && retroView?.onKeyUp(keyCode, event) == true) ||
             super.onKeyUp(keyCode, event)
 
-    override fun onGenericMotionEvent(event: MotionEvent?): Boolean =
-        (!isPausedMenuOpen && !isEditingLayout && !isBootSplashVisible &&
+    override fun onGenericMotionEvent(event: MotionEvent?): Boolean {
+        (application as VelaApplication).controllerMonitor.onInputDeviceSeen(event?.device)
+        return (!isPausedMenuOpen && !isEditingLayout && !isBootSplashVisible &&
             event != null && retroView?.onGenericMotionEvent(event) == true) ||
             super.onGenericMotionEvent(event)
+    }
 
-    private fun buildPlayerContent(): EmulatorPlayerContent = EmulatorPlayerContent(
+    private fun buildPlayerContent(effectiveShowTouch: Boolean): EmulatorPlayerContent = EmulatorPlayerContent(
         controllerLayout = coreSpec.controllerLayout,
         preparedData = preparedData,
         errorMessage = errorMessage,
@@ -178,7 +195,7 @@ class EmulatorActivity : ComponentActivity() {
             gameTitle = game.title,
             coreSubtitle = "${coreSpec.shortBadge} · ${coreSpec.coreDisplayName}",
             fastForward = fastForward,
-            showTouchControls = showTouchControls,
+            showTouchControls = effectiveShowTouch,
             graphicsQuality = graphicsQuality,
             resolutionHint = EmulatorGraphicsResolver.resolutionHint(game.systemId, graphicsQuality),
             shaderPreset = shaderPreset,
@@ -274,6 +291,7 @@ class EmulatorActivity : ComponentActivity() {
                 if (!isPausedMenuOpen && !isEditingLayout) retroView?.frameSpeed = if (fastForward) 2 else 1
             },
             onToggleTouchControls = {
+                touchControlsManuallyOverridden = true
                 showTouchControls = !showTouchControls
                 lifecycleScope.launch { settings.update { it.copy(showTouchControls = showTouchControls) } }
             },
@@ -366,7 +384,9 @@ private fun applyQualityVariables(
 }
 
 private fun isMenuToggleKey(keyCode: Int): Boolean =
-    keyCode == KeyEvent.KEYCODE_BUTTON_MODE || keyCode == KeyEvent.KEYCODE_ESCAPE
+    keyCode == KeyEvent.KEYCODE_BUTTON_MODE ||
+        keyCode == KeyEvent.KEYCODE_MENU ||
+        keyCode == KeyEvent.KEYCODE_ESCAPE
 
 private fun scanPopulatedSlots(velaApp: VelaApplication, gameId: String): Set<Int> =
     listOf(1, 2, 3).filter { velaApp.emulatorSaveStorage.hasState(gameId, it) }.toSet()

@@ -57,7 +57,7 @@ fun VelaGlyphBadge(
 ) {
     if (glyph == VelaActionGlyph.VELA_MARK) {
         VelaBrandMark(modifier = modifier, size = size, tint = tint)
-    } else {
+    } else if (!ControllerPromptGlyph(glyph = glyph, size = size, modifier = modifier)) {
         Icon(
             imageVector = glyph.toRoundedVector(),
             contentDescription = null,

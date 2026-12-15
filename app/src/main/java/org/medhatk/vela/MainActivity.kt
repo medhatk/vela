@@ -22,6 +22,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -38,6 +39,8 @@ import org.medhatk.vela.core.input.RepeatDirectionController
 import org.medhatk.vela.core.input.VelaAction
 import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.core.theme.VelaThemeRegistry
+import org.medhatk.vela.core.ui.ControllerPromptContext
+import org.medhatk.vela.core.ui.LocalVelaController
 import org.medhatk.vela.data.SystemControlSnapshot
 import org.medhatk.vela.domain.AppMetadata
 import org.medhatk.vela.domain.HomeRowCard
@@ -210,6 +213,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        (application as VelaApplication).controllerMonitor.onInputDeviceSeen(event.device)
         val state = homeViewModel.uiState.value
         val textOverlayOpen = state.searchState != null ||
             state.categoryPicker != null ||
@@ -242,6 +246,7 @@ class MainActivity : ComponentActivity() {
         if (!isJoystick || event.action != MotionEvent.ACTION_MOVE) {
             return super.onGenericMotionEvent(event)
         }
+        (application as VelaApplication).controllerMonitor.onInputDeviceSeen(event.device)
         val now = SystemClock.uptimeMillis()
         val dt = if (lastMotionTimeMs == 0L) 16L else (now - lastMotionTimeMs).coerceAtLeast(0L)
         lastMotionTimeMs = now
@@ -379,6 +384,8 @@ class MainActivity : ComponentActivity() {
         val TEXT_OVERLAY_NAV_KEYS = setOf(
             KeyEvent.KEYCODE_DPAD_UP,
             KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_DPAD_LEFT,
+            KeyEvent.KEYCODE_DPAD_RIGHT,
             KeyEvent.KEYCODE_DPAD_CENTER,
             KeyEvent.KEYCODE_ENTER,
             KeyEvent.KEYCODE_NUMPAD_ENTER,
@@ -434,6 +441,7 @@ private fun VelaLauncherRoot(
     val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
     val mediaState by mediaHubViewModel.uiState.collectAsStateWithLifecycle()
     val externalNowPlaying by velaApp.externalMediaMonitor.externalNowPlaying.collectAsStateWithLifecycle()
+    val activeController by velaApp.controllerMonitor.activeController.collectAsStateWithLifecycle()
     val emuGames by velaApp.emulatedGameRepository.games.collectAsStateWithLifecycle(emptyList())
     val emuFolders by velaApp.emulatedGameRepository.folders.collectAsStateWithLifecycle(emptyMap())
     val themeSpec = VelaThemeRegistry.byId(uiState.settings.themeId)
@@ -474,18 +482,21 @@ private fun VelaLauncherRoot(
         safRepository = velaApp.safFileRepository,
         onDismissFileManager = { safTreeUriState.value = null },
     )
-    VelaTheme(themeId = uiState.settings.themeId, reduceMotion = uiState.settings.reduceMotion) {
-        VelaRootStage(
-            uiState = uiState,
-            mediaState = mediaState,
-            controlSnapshot = controlSnapshotState.value,
-            extrasState = extrasOverlayState,
-            startupVisibleState = startupVisibleState,
-            launchingGameState = launchingGameState,
-            velaApp = velaApp,
-            homeViewModel = homeViewModel,
-            callbacks = callbacks,
-        )
+    val promptCtx = ControllerPromptContext(activeController, uiState.settings.confirmSwapped)
+    CompositionLocalProvider(LocalVelaController provides promptCtx) {
+        VelaTheme(themeId = uiState.settings.themeId, reduceMotion = uiState.settings.reduceMotion) {
+            VelaRootStage(
+                uiState = uiState,
+                mediaState = mediaState,
+                controlSnapshot = controlSnapshotState.value,
+                extrasState = extrasOverlayState,
+                startupVisibleState = startupVisibleState,
+                launchingGameState = launchingGameState,
+                velaApp = velaApp,
+                homeViewModel = homeViewModel,
+                callbacks = callbacks,
+            )
+        }
     }
 }
 
