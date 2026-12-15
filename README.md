@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/vela-icon.png" alt="Vela Launcher Icon" width="128" height="128" />
+</p>
+
 # Vela
 
 **Vela** (`org.medhatk.vela`) is a free, open-source Android launcher built natively in Kotlin and Jetpack Compose, bringing console-style navigation, animated backdrops, a built-in Media Hub, Control Center, and Standby Screen to Android phones, tablets, and handhelds (`minSdk 26` / Android 8.0+).

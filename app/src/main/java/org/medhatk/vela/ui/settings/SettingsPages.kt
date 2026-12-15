@@ -1,5 +1,6 @@
 package org.medhatk.vela.ui.settings
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.medhatk.vela.BuildConfig
@@ -236,16 +238,30 @@ internal fun AboutSettingsPage() {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text = "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}",
-            color = theme.ink.textPrimary,
-            style = VelaTheme.typography.titleLarge,
-        )
-        Text(
-            text = stringResource(R.string.settings_about_license),
-            color = theme.ink.accent,
-            style = VelaTheme.typography.label,
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Image(
+                painter = painterResource(R.drawable.ic_vela_brand),
+                contentDescription = stringResource(R.string.app_name),
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(13.dp)),
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}",
+                    color = theme.ink.textPrimary,
+                    style = VelaTheme.typography.titleLarge,
+                )
+                Text(
+                    text = stringResource(R.string.settings_about_license),
+                    color = theme.ink.accent,
+                    style = VelaTheme.typography.label,
+                )
+            }
+        }
         Text(
             text = stringResource(R.string.settings_about_privacy),
             color = theme.ink.textPrimary,
