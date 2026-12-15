@@ -35,6 +35,14 @@ internal fun HomeOverlays(
     uiState.optionsSheet?.let { sheetState ->
         ItemOptionsSheet(sheetState, callbacks.onSelectOption, callbacks.onDismissOptions)
     }
+    uiState.aboutGameTarget?.let { target ->
+        GameAboutSheet(
+            target = target,
+            loadAboutInfo = callbacks.loadGameAbout,
+            loadCardArtwork = callbacks.loadCardArtwork,
+            onDismiss = callbacks.onDismissGameAbout,
+        )
+    }
     uiState.categoryPicker?.let { pickerState ->
         CategoryPickerSheet(pickerState, callbacks.categoryPicker)
     }

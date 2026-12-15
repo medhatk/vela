@@ -118,6 +118,7 @@ internal fun createHomeCallbacks(
     return HomeCallbacks(
         loadIcon = loadIcon,
         loadCardArtwork = { uri -> ActivityImageLoader.loadCardArtwork(context, uri) },
+        loadGameAbout = velaApp.romMetadataReader::readAboutInfo,
         loadAccent = velaApp.accentExtractor::extractAccent,
         loadBackgroundBitmap = { uri -> ActivityImageLoader.loadBackdrop(context, uri) },
         onSelectTab = { sound.play(VelaSoundId.SWIPE); homeViewModel.selectTab(it) },
@@ -129,6 +130,7 @@ internal fun createHomeCallbacks(
         onOpenOptions = { sound.play(VelaSoundId.OPEN); homeViewModel.onAction(VelaAction.Options) },
         onSelectOption = { sound.play(VelaSoundId.SELECT); homeViewModel.executeOption(it) },
         onDismissOptions = { sound.play(VelaSoundId.CLOSE); homeViewModel.onAction(VelaAction.Back) },
+        onDismissGameAbout = { sound.play(VelaSoundId.CLOSE); homeViewModel.onAction(VelaAction.Back) },
         onExitMoveMode = { homeViewModel.onAction(VelaAction.Back) },
         onSelectTheme = { themeId ->
             sound.play(VelaSoundId.TOGGLE)

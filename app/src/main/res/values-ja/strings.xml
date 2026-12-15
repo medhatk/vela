@@ -183,4 +183,18 @@
     <string name="emu_layout_size_up">サイズ +</string>
     <string name="emu_layout_opacity_down">透明度 −</string>
     <string name="emu_layout_opacity_up">透明度 +</string>
+    <string name="option_game_about">ゲーム情報</string>
+    <string name="game_about_title">ゲーム情報</string>
+    <string name="game_about_internal_title">内部タイトル</string>
+    <string name="game_about_serial">ディスク / ゲームID</string>
+    <string name="game_about_region">リージョン</string>
+    <string name="game_about_version">バージョン</string>
+    <string name="game_about_format">形式</string>
+    <string name="game_about_file">ファイル</string>
+    <string name="game_about_size">サイズ</string>
+    <string name="game_about_core">内蔵コア</string>
+    <string name="game_about_saves">セーブ</string>
+    <string name="game_about_saves_only">%1$d / 3 ステートセーブ</string>
+    <string name="game_about_saves_with_sram">%1$d / 3 ステート · メモリーカード</string>
+    <string name="game_about_no_embedded">このファイル形式に埋め込みメタデータはありません</string>
 </resources>

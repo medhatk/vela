@@ -76,6 +76,7 @@ data class HomeUiState(
     val focusState: FocusState = FocusState(),
     val isMoveMode: Boolean = false,
     val optionsSheet: OptionsSheetState? = null,
+    val aboutGameTarget: GameAboutTarget? = null,
     val showThemeStrip: Boolean = false,
     val activeCategoryName: String? = null,
     val activeCategoryBackgroundUri: String? = null,
@@ -203,6 +204,7 @@ class HomeViewModel(
                 focusState = current.focusState.copy(tab = tab, selectedIndex = remembered, lastWrapped = false),
                 isMoveMode = false,
                 isOptionsOpen = false,
+                aboutGameTarget = null,
                 isCategoryPickerOpen = false,
                 assignTargetItemKey = null,
                 isSearchOpen = false,
@@ -265,6 +267,11 @@ class HomeViewModel(
             ItemOptionAction.CHANGE_CARD_IMAGE -> _externalEvents.tryEmit(
                 HomeExternalEvent.PickAppArtwork(card.item.key),
             )
+
+            ItemOptionAction.GAME_ABOUT -> card.item.emulatedGame?.let { emu ->
+                val artUri = card.metadata.customArtworkUri ?: emu.coverArtworkUri
+                interaction.update { it.copy(aboutGameTarget = GameAboutTarget(emu, artUri)) }
+            }
 
             ItemOptionAction.ADD_TO_CATEGORY -> interaction.update { it.copy(assignTargetItemKey = card.item.key) }
             ItemOptionAction.TOGGLE_LIBRARY_SORT -> onCategoryIntent(CategoryIntent.ToggleLibrarySort)
@@ -357,6 +364,7 @@ class HomeViewModel(
                 selectionByTab = state.selectionByTab + (VelaTab.GAMES to 0),
                 isMoveMode = false,
                 isOptionsOpen = false,
+                aboutGameTarget = null,
                 isCategoryPickerOpen = false,
                 assignTargetItemKey = null,
                 isSearchOpen = false,

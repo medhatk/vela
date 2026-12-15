@@ -183,4 +183,18 @@
     <string name="emu_layout_size_up">Größe +</string>
     <string name="emu_layout_opacity_down">Deckkraft −</string>
     <string name="emu_layout_opacity_up">Deckkraft +</string>
+    <string name="option_game_about">Über das Spiel</string>
+    <string name="game_about_title">Über das Spiel</string>
+    <string name="game_about_internal_title">Interner Titel</string>
+    <string name="game_about_serial">Disc- / Spiel-ID</string>
+    <string name="game_about_region">Region</string>
+    <string name="game_about_version">Version</string>
+    <string name="game_about_format">Format</string>
+    <string name="game_about_file">Datei</string>
+    <string name="game_about_size">Dateigröße</string>
+    <string name="game_about_core">Integrierter Core</string>
+    <string name="game_about_saves">Spielstände</string>
+    <string name="game_about_saves_only">%1$d / 3 Speicherstände</string>
+    <string name="game_about_saves_with_sram">%1$d / 3 Stände · Speicherkarte</string>
+    <string name="game_about_no_embedded">Keine eingebetteten Metadaten in diesem Dateiformat</string>
 </resources>

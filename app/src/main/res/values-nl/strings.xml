@@ -183,4 +183,18 @@
     <string name="emu_layout_size_up">Grootte +</string>
     <string name="emu_layout_opacity_down">Dekking −</string>
     <string name="emu_layout_opacity_up">Dekking +</string>
+    <string name="option_game_about">Over dit spel</string>
+    <string name="game_about_title">Over dit spel</string>
+    <string name="game_about_internal_title">Interne titel</string>
+    <string name="game_about_serial">Schijf- / spel-ID</string>
+    <string name="game_about_region">Regio</string>
+    <string name="game_about_version">Versie</string>
+    <string name="game_about_format">Formaat</string>
+    <string name="game_about_file">Bestand</string>
+    <string name="game_about_size">Bestandsgrootte</string>
+    <string name="game_about_core">Ingebouwde core</string>
+    <string name="game_about_saves">Opslag</string>
+    <string name="game_about_saves_only">%1$d / 3 save states</string>
+    <string name="game_about_saves_with_sram">%1$d / 3 states · Geheugenkaart</string>
+    <string name="game_about_no_embedded">Geen ingebedde metagegevens gevonden in dit bestandsformaat</string>
 </resources>

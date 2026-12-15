@@ -7,6 +7,7 @@ import org.medhatk.vela.domain.AppMetadata
 import org.medhatk.vela.domain.AppSearchFilter
 import org.medhatk.vela.domain.CatalogBuildRequest
 import org.medhatk.vela.domain.Category
+import org.medhatk.vela.domain.EmulatedGame
 import org.medhatk.vela.domain.HomeCatalogBuilder
 import org.medhatk.vela.domain.HomeRowCard
 import org.medhatk.vela.domain.LaunchItem
@@ -16,6 +17,11 @@ import org.medhatk.vela.ui.library.CategoryPickerState
 import org.medhatk.vela.ui.library.LibraryHeaderState
 import org.medhatk.vela.ui.search.SearchUiState
 
+data class GameAboutTarget(
+    val game: EmulatedGame,
+    val artworkUri: String? = null,
+)
+
 internal data class HomeInteractionState(
     val failedLaunchLabel: String? = null,
     val focusState: FocusState = FocusState(),
@@ -23,6 +29,7 @@ internal data class HomeInteractionState(
     val isMoveMode: Boolean = false,
     val isOptionsOpen: Boolean = false,
     val selectedOptionIndex: Int = 0,
+    val aboutGameTarget: GameAboutTarget? = null,
     val showThemeStrip: Boolean = false,
     val isCategoryPickerOpen: Boolean = false,
     val assignTargetItemKey: String? = null,
@@ -91,6 +98,7 @@ internal object HomeStateAssembler {
             focusState = syncedFocus,
             isMoveMode = inputs.ui.isMoveMode && selectedCard != null,
             optionsSheet = buildOptionsSheet(inputs.ui, selectedCard, tab, inputs.settings),
+            aboutGameTarget = inputs.ui.aboutGameTarget,
             showThemeStrip = inputs.ui.showThemeStrip,
             activeCategoryName = activeCategory?.name,
             activeCategoryBackgroundUri = activeCategory?.backgroundUri,
@@ -232,7 +240,9 @@ internal object HomeStateAssembler {
             add(ItemOptionAction.TOGGLE_LIBRARY_SORT)
         }
         val isEmulated = card.item.emulatedGame != null
-        if (!isEmulated) {
+        if (isEmulated) {
+            add(ItemOptionAction.GAME_ABOUT)
+        } else {
             add(ItemOptionAction.TOGGLE_GAME_OVERRIDE)
         }
         if (tab == VelaTab.GAMES) {

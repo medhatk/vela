@@ -189,4 +189,18 @@
     <string name="emu_layout_size_up">Size +</string>
     <string name="emu_layout_opacity_down">Opacity −</string>
     <string name="emu_layout_opacity_up">Opacity +</string>
+    <string name="option_game_about">About game</string>
+    <string name="game_about_title">About game</string>
+    <string name="game_about_internal_title">Internal title</string>
+    <string name="game_about_serial">Disc / Game ID</string>
+    <string name="game_about_region">Region</string>
+    <string name="game_about_version">Version</string>
+    <string name="game_about_format">Format</string>
+    <string name="game_about_file">File</string>
+    <string name="game_about_size">File size</string>
+    <string name="game_about_core">Built-in core</string>
+    <string name="game_about_saves">Saves</string>
+    <string name="game_about_saves_only">%1$d / 3 save states</string>
+    <string name="game_about_saves_with_sram">%1$d / 3 states · Memory card</string>
+    <string name="game_about_no_embedded">No embedded header metadata found in this file format</string>
 </resources>

@@ -68,34 +68,46 @@ class RomCoverExtractor(private val context: Context) {
     companion object {
         private val EMBEDDED_COVER_EXTENSIONS = setOf("pbp", "iso", "cso")
 
-        internal fun extractFromPbp(channel: FileChannel): ByteArray? {
-            val header = readExact(channel, 0L, PBP_HEADER_BYTES)?.takeIf { hasPrefix(it, PBP_MAGIC) } ?: return null
-            val buf = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN)
-            val offsets = IntArray(8) { idx -> buf.getInt(8 + idx * 4) }
-            val fileSize = channel.size().toInt().coerceAtLeast(0)
+        internal fun extractFromPbp(channel: FileChannel): ByteArray? =
             // Prefer PIC1.PNG (slot 4, 480x272 widescreen), fall back to ICON0.PNG (slot 1, 144x80).
-            return listOf(4 to 5, 1 to 2).firstNotNullOfOrNull { (startIdx, endIdx) ->
-                val endOffset = offsets.getOrElse(endIdx) { fileSize }.coerceAtMost(fileSize)
-                readPbpSlotPng(channel, offsets[startIdx], endOffset)
+            listOf(4, 1).firstNotNullOfOrNull { slot ->
+                readPbpSlot(channel, slot, MAX_COVER_BYTES)?.takeIf(::isValidPng)
+            }
+
+        internal fun readPbpSlot(channel: FileChannel, slotIndex: Int, maxBytes: Int): ByteArray? {
+            if (slotIndex !in 0..7) return null
+            val header = readChannelExact(channel, 0L, PBP_HEADER_BYTES)?.takeIf { hasPrefix(it, PBP_MAGIC) }
+                ?: return null
+            val buf = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN)
+            val start = buf.getInt(8 + slotIndex * 4)
+            val fileSize = channel.size().toInt().coerceAtLeast(0)
+            val rawEnd = if (slotIndex < 7) buf.getInt(8 + (slotIndex + 1) * 4) else fileSize
+            val length = rawEnd.coerceAtMost(fileSize) - start
+            return if (start >= PBP_HEADER_BYTES && length in 1..maxBytes) {
+                readChannelExact(channel, start.toLong(), length)
+            } else {
+                null
             }
         }
 
-        private fun readPbpSlotPng(channel: FileChannel, start: Int, end: Int): ByteArray? {
-            val length = end - start
-            val validRange = start >= PBP_HEADER_BYTES && length in PNG_MAGIC.size..MAX_COVER_BYTES
-            return if (validRange) readExact(channel, start.toLong(), length)?.takeIf(::isValidPng) else null
-        }
-
         internal fun extractFromSectorReader(reader: IsoVolumeReader): ByteArray? =
-            reader.readSector(PVD_SECTOR)
-                ?.takeIf { it.size >= 190 && hasPrefix(it, ISO_PVD_MAGIC) }
-                ?.let { pvd -> findDirectoryEntry(reader, readLeInt(pvd, 158), readLeInt(pvd, 166), "PSP_GAME") }
-                ?.let { pspDir ->
-                    findDirectoryEntry(reader, pspDir.extent, pspDir.size, "PIC1.PNG")
-                        ?: findDirectoryEntry(reader, pspDir.extent, pspDir.size, "ICON0.PNG")
-                }
-                ?.takeIf { it.size in PNG_MAGIC.size..MAX_COVER_BYTES }
-                ?.let { art -> readExtentBytes(reader, art.extent, art.size)?.takeIf(::isValidPng) }
+            (findIsoFileBytes(reader, listOf("PSP_GAME", "PIC1.PNG"), MAX_COVER_BYTES)
+                ?: findIsoFileBytes(reader, listOf("PSP_GAME", "ICON0.PNG"), MAX_COVER_BYTES))
+                ?.takeIf(::isValidPng)
+
+        internal fun findIsoFileBytes(
+            reader: IsoVolumeReader,
+            pathSegments: List<String>,
+            maxBytes: Int,
+        ): ByteArray? {
+            val pvd = reader.readSector(PVD_SECTOR)
+                ?.takeIf { it.size >= 190 && hasPrefix(it, ISO_PVD_MAGIC) } ?: return null
+            var current = IsoDirRecord(extent = readLeInt(pvd, 158), size = readLeInt(pvd, 166))
+            for (segment in pathSegments) {
+                current = findDirectoryEntry(reader, current.extent, current.size, segment) ?: return null
+            }
+            return if (current.size in 1..maxBytes) readExtentBytes(reader, current.extent, current.size) else null
+        }
 
         private fun findDirectoryEntry(
             reader: IsoVolumeReader,
@@ -163,7 +175,7 @@ private data class IsoDirRecord(val extent: Int, val size: Int)
 
 internal class IsoSectorReader(private val channel: FileChannel) : IsoVolumeReader {
     override fun readSector(sectorIndex: Int): ByteArray? =
-        readExact(channel, sectorIndex.toLong() * SECTOR_SIZE, SECTOR_SIZE)
+        readChannelExact(channel, sectorIndex.toLong() * SECTOR_SIZE, SECTOR_SIZE)
 }
 
 internal class CisoSectorReader private constructor(
@@ -182,7 +194,7 @@ internal class CisoSectorReader private constructor(
         val startOffset = (entry and 0x7FFFFFFF).toLong() shl align
         val endOffset = (nextEntry and 0x7FFFFFFF).toLong() shl align
         val readLen = if (uncompressed) blockSize else (endOffset - startOffset).toInt()
-        val raw = if (readLen in 1..(blockSize * 4)) readExact(channel, startOffset, readLen) else null
+        val raw = if (readLen in 1..(blockSize * 4)) readChannelExact(channel, startOffset, readLen) else null
         return raw?.let { if (uncompressed) it else inflateRawBlock(it, blockSize) }
     }
 
@@ -202,14 +214,15 @@ internal class CisoSectorReader private constructor(
 
     companion object {
         fun create(channel: FileChannel): CisoSectorReader? {
-            val header = readExact(channel, 0L, CISO_HEADER_BYTES)?.takeIf { hasPrefix(it, CISO_MAGIC) } ?: return null
+            val header = readChannelExact(channel, 0L, CISO_HEADER_BYTES)?.takeIf { hasPrefix(it, CISO_MAGIC) }
+                ?: return null
             val buf = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN)
             val totalBytes = buf.getLong(8)
             val blockSize = buf.getInt(16)
             val align = header[21].toInt() and 0xFF
             return if (blockSize == SECTOR_SIZE && totalBytes > 0L) {
                 val totalBlocks = (totalBytes / blockSize).toInt().coerceAtMost(2_000_000)
-                readExact(channel, CISO_HEADER_BYTES.toLong(), (totalBlocks + 1) * 4)?.let { indexBytes ->
+                readChannelExact(channel, CISO_HEADER_BYTES.toLong(), (totalBlocks + 1) * 4)?.let { indexBytes ->
                     val idxBuf = ByteBuffer.wrap(indexBytes).order(ByteOrder.LITTLE_ENDIAN)
                     CisoSectorReader(channel, blockSize, align, IntArray(totalBlocks + 1) { idxBuf.getInt(it * 4) })
                 }
@@ -223,7 +236,7 @@ internal class CisoSectorReader private constructor(
 private fun hasPrefix(bytes: ByteArray, prefix: ByteArray): Boolean =
     bytes.size >= prefix.size && prefix.indices.all { i -> bytes[i] == prefix[i] }
 
-private fun readExact(channel: FileChannel, position: Long, length: Int): ByteArray? {
+internal fun readChannelExact(channel: FileChannel, position: Long, length: Int): ByteArray? {
     if (position < 0L || length <= 0 || position + length > channel.size()) return null
     val bytes = ByteArray(length)
     val buffer = ByteBuffer.wrap(bytes)

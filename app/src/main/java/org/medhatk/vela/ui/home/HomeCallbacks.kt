@@ -6,9 +6,11 @@ import androidx.compose.ui.graphics.ImageBitmap
 import org.medhatk.vela.core.audio.VelaSoundId
 import org.medhatk.vela.core.input.VelaTab
 import org.medhatk.vela.core.theme.VelaThemeId
+import org.medhatk.vela.domain.EmulatedGame
 import org.medhatk.vela.domain.HomeRowCard
 import org.medhatk.vela.domain.LaunchItem
 import org.medhatk.vela.domain.NowPlayingState
+import org.medhatk.vela.emulation.RomAboutInfo
 import org.medhatk.vela.extras.SafFileRepository
 import org.medhatk.vela.ui.controlcenter.ControlCenterCallbacks
 import org.medhatk.vela.ui.library.CategoryPickerCallbacks
@@ -30,6 +32,7 @@ data class HomeExtraOverlaysState(
 data class HomeCallbacks(
     val loadIcon: (LaunchItem) -> ImageBitmap?,
     val loadCardArtwork: (String) -> ImageBitmap? = { null },
+    val loadGameAbout: (EmulatedGame) -> RomAboutInfo? = { null },
     val loadAccent: (LaunchItem) -> Color?,
     val loadBackgroundBitmap: (String) -> ImageBitmap?,
     val onSelectTab: (VelaTab) -> Unit,
@@ -38,6 +41,7 @@ data class HomeCallbacks(
     val onOpenOptions: () -> Unit,
     val onSelectOption: (ItemOptionAction) -> Unit,
     val onDismissOptions: () -> Unit,
+    val onDismissGameAbout: () -> Unit = {},
     val onExitMoveMode: () -> Unit,
     val onSelectTheme: (VelaThemeId) -> Unit,
     val onToggleThemeStrip: () -> Unit,

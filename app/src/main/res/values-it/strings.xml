@@ -183,4 +183,18 @@
     <string name="emu_layout_size_up">Dim. +</string>
     <string name="emu_layout_opacity_down">Opacità −</string>
     <string name="emu_layout_opacity_up">Opacità +</string>
+    <string name="option_game_about">Info sul gioco</string>
+    <string name="game_about_title">Info sul gioco</string>
+    <string name="game_about_internal_title">Titolo interno</string>
+    <string name="game_about_serial">ID disco / gioco</string>
+    <string name="game_about_region">Regione</string>
+    <string name="game_about_version">Versione</string>
+    <string name="game_about_format">Formato</string>
+    <string name="game_about_file">File</string>
+    <string name="game_about_size">Dimensione</string>
+    <string name="game_about_core">Core integrato</string>
+    <string name="game_about_saves">Salvataggi</string>
+    <string name="game_about_saves_only">%1$d / 3 stati salvati</string>
+    <string name="game_about_saves_with_sram">%1$d / 3 stati · Memory card</string>
+    <string name="game_about_no_embedded">Nessun metadato integrato trovato in questo formato</string>
 </resources>

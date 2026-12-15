@@ -51,6 +51,7 @@ internal object HomeActionReducer {
         state.isStandbyOpen -> reduceStandbyAction(current, action)
         state.isSettingsOpen -> reduceSettingsOverlayAction(current, action)
         state.isControlCenterOpen -> reduceControlCenterAction(current, action)
+        state.aboutGameTarget != null -> reduceGameAboutAction(current, action)
         state.categoryAssign != null || state.categoryPicker != null ->
             reduceCategoryOverlayAction(current, state, action)
 
@@ -316,3 +317,14 @@ private fun reduceControlCenterAction(
 
     else -> HomeActionOutcome(updated = current)
 }
+
+private fun reduceGameAboutAction(
+    current: HomeInteractionState,
+    action: VelaAction,
+): HomeActionOutcome = HomeActionOutcome(
+    updated = if (action == VelaAction.Back || action == VelaAction.Options) {
+        current.copy(aboutGameTarget = null)
+    } else {
+        current
+    },
+)

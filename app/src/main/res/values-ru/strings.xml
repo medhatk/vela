@@ -185,4 +185,18 @@
     <string name="emu_layout_size_up">Размер +</string>
     <string name="emu_layout_opacity_down">Прозр. −</string>
     <string name="emu_layout_opacity_up">Прозр. +</string>
+    <string name="option_game_about">Об игре</string>
+    <string name="game_about_title">Об игре</string>
+    <string name="game_about_internal_title">Внутреннее название</string>
+    <string name="game_about_serial">ID диска / игры</string>
+    <string name="game_about_region">Регион</string>
+    <string name="game_about_version">Версия</string>
+    <string name="game_about_format">Формат</string>
+    <string name="game_about_file">Файл</string>
+    <string name="game_about_size">Размер файла</string>
+    <string name="game_about_core">Встроенное ядро</string>
+    <string name="game_about_saves">Сохранения</string>
+    <string name="game_about_saves_only">%1$d / 3 быстрых сохранения</string>
+    <string name="game_about_saves_with_sram">%1$d / 3 слота · Карта памяти</string>
+    <string name="game_about_no_embedded">В этом формате файла нет встроенных метаданных</string>
 </resources>

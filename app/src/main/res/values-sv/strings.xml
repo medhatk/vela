@@ -183,4 +183,18 @@
     <string name="emu_layout_size_up">Storlek +</string>
     <string name="emu_layout_opacity_down">Opacitet −</string>
     <string name="emu_layout_opacity_up">Opacitet +</string>
+    <string name="option_game_about">Om spelet</string>
+    <string name="game_about_title">Om spelet</string>
+    <string name="game_about_internal_title">Intern titel</string>
+    <string name="game_about_serial">Skiv- / spel-ID</string>
+    <string name="game_about_region">Region</string>
+    <string name="game_about_version">Version</string>
+    <string name="game_about_format">Format</string>
+    <string name="game_about_file">Fil</string>
+    <string name="game_about_size">Filstorlek</string>
+    <string name="game_about_core">Inbyggd kärna</string>
+    <string name="game_about_saves">Sparfiler</string>
+    <string name="game_about_saves_only">%1$d / 3 sparningar</string>
+    <string name="game_about_saves_with_sram">%1$d / 3 lägen · Minneskort</string>
+    <string name="game_about_no_embedded">Ingen inbäddad metadata hittades i detta filformat</string>
 </resources>
