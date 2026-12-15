@@ -14,6 +14,7 @@ internal object OnlineCoverArtMatcher {
     const val CATEGORY_TITLES = "Named_Titles"
 
     private val FORBIDDEN_CHARS_REGEX = Regex("""[&*/:`<>?\\|"]""")
+    private val TRADEMARK_CHARS_REGEX = Regex("""[®™©]""")
     private val MULTI_SPACE_REGEX = Regex("""\s+""")
     private val PAREN_TAG_REGEX = Regex("""\([^)]*\)|\[[^\]]*]""")
     private val NON_ALNUM_REGEX = Regex("""[^a-z0-9]+""")
@@ -30,14 +31,23 @@ internal object OnlineCoverArtMatcher {
     }
 
     fun sanitizeLibretroName(raw: String): String = raw
+        .replace(TRADEMARK_CHARS_REGEX, "")
         .replace(FORBIDDEN_CHARS_REGEX, "_")
         .replace(MULTI_SPACE_REGEX, " ")
         .trim()
 
-    fun buildDirectCandidates(cleanTitle: String, fileName: String): List<String> {
+    fun buildDirectCandidates(
+        cleanTitle: String,
+        fileName: String,
+        preferredTitles: List<String> = emptyList(),
+    ): List<String> {
         val rawStem = sanitizeLibretroName(fileName.substringBeforeLast('.'))
         val clean = sanitizeLibretroName(cleanTitle)
         return buildList {
+            preferredTitles.map(::sanitizeLibretroName).filter(String::isNotBlank).forEach { pref ->
+                add(pref)
+                if (!pref.contains('(')) REGION_SUFFIXES.forEach { suffix -> add("$pref $suffix") }
+            }
             if (rawStem.isNotBlank()) add(rawStem)
             if (clean.isNotBlank()) {
                 REGION_SUFFIXES.forEach { suffix -> add("$clean $suffix") }

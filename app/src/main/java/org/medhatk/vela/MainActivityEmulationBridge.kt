@@ -7,8 +7,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.medhatk.vela.domain.EmulatedGame
+import org.medhatk.vela.emulation.CoverFetchOutcome
 import org.medhatk.vela.emulation.EmulatedSystemId
 import org.medhatk.vela.emulation.EmulatorCoreRegistry
+import org.medhatk.vela.emulation.MetadataFetchOutcome
+import org.medhatk.vela.emulation.OnlineGameMetadata
+import org.medhatk.vela.emulation.ParsedRomHeader
 import org.medhatk.vela.ui.settings.EmulationStatus
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -21,7 +25,7 @@ internal enum class TreePickerPurpose {
 
 internal object MainActivityEmulationBridge {
 
-    private val activeCoverJobs = ConcurrentHashMap.newKeySet<String>()
+    private val activeSyncJobs = ConcurrentHashMap.newKeySet<String>()
 
     fun syncBiosFolder(
         scope: CoroutineScope,
@@ -64,8 +68,10 @@ internal object MainActivityEmulationBridge {
                 velaApp.romLibraryScanner.scanFolder(systemId, uriString)
             }
             velaApp.emulatedGameRepository.replaceGamesForFolder(systemId, uriString, discovered)
-            velaApp.onlineCoverArtFetcher.clearAttempted(discovered.map { it.id })
-            backfillMissingCovers(scope, velaApp, discovered)
+            val ids = discovered.map { it.id }
+            velaApp.onlineCoverArtFetcher.clearAttempted(ids)
+            velaApp.onlineMetadataFetcher.clearConfirmedMisses(ids)
+            syncMissingGameAssets(scope, velaApp, discovered)
         }
     }
 
@@ -80,8 +86,10 @@ internal object MainActivityEmulationBridge {
                 velaApp.romLibraryScanner.scanFolder(systemId, folderUri)
             }
             velaApp.emulatedGameRepository.replaceGamesForFolder(systemId, folderUri, discovered)
-            velaApp.onlineCoverArtFetcher.clearAttempted(discovered.map { it.id })
-            backfillMissingCovers(scope, velaApp, discovered)
+            val ids = discovered.map { it.id }
+            velaApp.onlineCoverArtFetcher.clearAttempted(ids)
+            velaApp.onlineMetadataFetcher.clearConfirmedMisses(ids)
+            syncMissingGameAssets(scope, velaApp, discovered)
         }
     }
 
@@ -97,37 +105,74 @@ internal object MainActivityEmulationBridge {
             } ?: return@launch
             velaApp.emulatedGameRepository.upsertGame(game)
             velaApp.onlineCoverArtFetcher.clearAttempted(listOf(game.id))
-            backfillMissingCovers(scope, velaApp, listOf(game))
+            velaApp.onlineMetadataFetcher.clearConfirmedMisses(listOf(game.id))
+            syncMissingGameAssets(scope, velaApp, listOf(game))
         }
     }
 
-    fun backfillMissingCovers(
+    fun syncMissingGameAssets(
         scope: CoroutineScope,
         velaApp: VelaApplication,
         games: List<EmulatedGame>,
     ) {
+        val online = velaApp.networkMonitor.isCurrentlyOnline()
         val pending = games.filter { game ->
-            needsCoverBackfill(game) &&
-                velaApp.onlineCoverArtFetcher.tryClaimAttempt(game.id) &&
-                activeCoverJobs.add(game.id)
+            val needLocalCover = needsCoverBackfill(game)
+            val needOnlineCover = online && needLocalCover && velaApp.onlineCoverArtFetcher.needsFetch(game.id)
+            val needOnlineMeta = online && velaApp.onlineMetadataFetcher.needsFetch(game.id)
+            (needLocalCover || needOnlineCover || needOnlineMeta) && activeSyncJobs.add(game.id)
         }
         if (pending.isEmpty()) return
         scope.launch(Dispatchers.IO) {
-            pending.forEach { game ->
+            for (game in pending) {
                 try {
-                    val uri = velaApp.romCoverExtractor.extractCoverToFileUri(
-                        game.id,
-                        game.contentUri,
-                        game.fileName,
-                    ) ?: velaApp.onlineCoverArtFetcher.fetchCoverToFileUri(game)
-                    if (uri != null) {
-                        velaApp.emulatedGameRepository.updateCoverArtwork(game.id, uri)
-                    }
+                    syncSingleGameAssets(velaApp, game)
                 } finally {
-                    activeCoverJobs.remove(game.id)
+                    activeSyncJobs.remove(game.id)
                 }
             }
         }
+    }
+
+    private suspend fun syncSingleGameAssets(velaApp: VelaApplication, game: EmulatedGame) {
+        val coverResolved = !needsCoverBackfill(game) || tryExtractEmbeddedCover(velaApp, game)
+        if (!velaApp.networkMonitor.isCurrentlyOnline()) return
+        val needMeta = velaApp.onlineMetadataFetcher.needsFetch(game.id)
+        val needCover = !coverResolved && velaApp.onlineCoverArtFetcher.needsFetch(game.id)
+        if (!needMeta && !needCover) return
+
+        val embeddedHeader = velaApp.romMetadataReader.readEmbeddedHeader(game)
+        val onlineMeta = fetchOrReadOnlineMetadata(velaApp, game, embeddedHeader, needMeta)
+        if (needCover && velaApp.networkMonitor.isCurrentlyOnline()) {
+            val preferred = listOfNotNull(onlineMeta?.canonicalTitle, embeddedHeader?.internalTitle)
+            val coverOutcome = velaApp.onlineCoverArtFetcher.fetchCover(game, preferred)
+            if (coverOutcome is CoverFetchOutcome.Found) {
+                velaApp.emulatedGameRepository.updateCoverArtwork(game.id, coverOutcome.fileUri)
+            }
+        }
+    }
+
+    private suspend fun tryExtractEmbeddedCover(velaApp: VelaApplication, game: EmulatedGame): Boolean {
+        val embeddedCover = velaApp.romCoverExtractor.extractCoverToFileUri(
+            game.id,
+            game.contentUri,
+            game.fileName,
+        )
+        if (embeddedCover != null) {
+            velaApp.emulatedGameRepository.updateCoverArtwork(game.id, embeddedCover)
+        }
+        return embeddedCover != null
+    }
+
+    private fun fetchOrReadOnlineMetadata(
+        velaApp: VelaApplication,
+        game: EmulatedGame,
+        embeddedHeader: ParsedRomHeader?,
+        needFetch: Boolean,
+    ): OnlineGameMetadata? = if (needFetch) {
+        (velaApp.onlineMetadataFetcher.fetchMetadata(game, embeddedHeader) as? MetadataFetchOutcome.Found)?.metadata
+    } else {
+        velaApp.onlineMetadataFetcher.readCached(game.id)
     }
 
     fun buildEmulationStatus(

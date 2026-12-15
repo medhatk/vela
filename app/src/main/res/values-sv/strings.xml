@@ -123,7 +123,7 @@
     <string name="settings_on">På</string>
     <string name="settings_off">Av</string>
     <string name="settings_about_license">GPL-3.0-or-later · Fri och öppen källkod</string>
-    <string name="settings_about_privacy">Inga spårare, inga annonser och ingen analys. Internetåtkomst används enbart för att automatiskt hämta saknade spelomslag från Libretro Thumbnails (thumbnails.libretro.com) och spara dem lokalt; all annan data stannar på enheten.</string>
+    <string name="settings_about_privacy">Inga spårare, inga annonser och ingen analys. Internetåtkomst används enbart för att automatiskt hämta saknade spelomslag från Libretro Thumbnails (thumbnails.libretro.com) och spelmetadata från Libretro Database (libretro/libretro-database) och spara dem lokalt; all annan data stannar på enheten.</string>
     <string name="settings_about_credits">Skapad av medhatk. Emulering: LibretroDroid (Swordfish90, GPL-3.0), PCSX-ReARMed (notaz, PCSX Team, Libretro, GPL-2.0-or-later), Mupen64Plus-Next (Mupen64Plus Team, GLideN64, Libretro, GPL-2.0-or-later) mGBA (endrift, Libretro, MPL-2.0) &amp; PPSSPP (Henrik Rydgård, PPSSPP Team, Libretro, GPL-2.0-or-later), Beetle Supafaust (Mednafen Team, Libretro, GPL-2.0-or-later). Typsnitt: Plus Jakarta Sans (SIL OFL 1.1). Media: AndroidX Media3 (Apache 2.0). Omslag: Libretro Thumbnails.</string>
     <string name="accessibility_service_label">Vela Lås &amp; Skärmdump</string>
     <string name="accessibility_service_desc">Valfri tjänst som bara används när du trycker på Lås skärm eller Skärmdump i Vela.</string>
@@ -185,6 +185,12 @@
     <string name="emu_layout_opacity_up">Opacitet +</string>
     <string name="option_game_about">Om spelet</string>
     <string name="game_about_title">Om spelet</string>
+    <string name="game_about_developer">Utvecklare</string>
+    <string name="game_about_publisher">Utgivare</string>
+    <string name="game_about_release_year">Utgivningsår</string>
+    <string name="game_about_genre">Genre</string>
+    <string name="game_about_franchise">Serie</string>
+    <string name="game_about_players">Spelare</string>
     <string name="game_about_internal_title">Intern titel</string>
     <string name="game_about_serial">Skiv- / spel-ID</string>
     <string name="game_about_region">Region</string>

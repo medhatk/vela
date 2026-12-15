@@ -138,7 +138,7 @@ private fun GameAboutHeader(title: String, badge: String?, onDismiss: () -> Unit
 @Composable
 private fun GameAboutMetadataRows(info: RomAboutInfo) {
     val theme = VelaTheme.spec
-    val rows = buildHeaderMetadataRows(info) + buildFileMetadataRows(info)
+    val rows = buildOnlineMetadataRows(info) + buildHeaderMetadataRows(info) + buildFileMetadataRows(info)
 
     Column(
         modifier = Modifier
@@ -148,7 +148,7 @@ private fun GameAboutMetadataRows(info: RomAboutInfo) {
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (!info.hasEmbeddedMetadata) {
+        if (!info.hasAnyRichMetadata) {
             Text(
                 text = stringResource(R.string.game_about_no_embedded),
                 color = theme.ink.textSecondary,
@@ -180,14 +180,30 @@ private fun GameAboutMetadataRows(info: RomAboutInfo) {
 }
 
 @Composable
-private fun buildHeaderMetadataRows(info: RomAboutInfo): List<Pair<String, String>> {
-    val hdr = info.header ?: return emptyList()
+private fun buildOnlineMetadataRows(info: RomAboutInfo): List<Pair<String, String>> {
+    val online = info.onlineMetadata ?: return emptyList()
     return buildList {
-        hdr.internalTitle?.let { add(stringResource(R.string.game_about_internal_title) to it) }
-        hdr.serialCode?.let { add(stringResource(R.string.game_about_serial) to it) }
-        hdr.region?.let { add(stringResource(R.string.game_about_region) to it) }
-        hdr.version?.let { add(stringResource(R.string.game_about_version) to it) }
-        hdr.formatLabel?.let { add(stringResource(R.string.game_about_format) to it) }
+        online.developer?.let { add(stringResource(R.string.game_about_developer) to it) }
+        online.publisher?.let { add(stringResource(R.string.game_about_publisher) to it) }
+        online.releaseYear?.let { add(stringResource(R.string.game_about_release_year) to it.toString()) }
+        online.genre?.let { add(stringResource(R.string.game_about_genre) to it) }
+        online.franchise?.let { add(stringResource(R.string.game_about_franchise) to it) }
+        online.maxPlayers?.let { add(stringResource(R.string.game_about_players) to it.toString()) }
+    }
+}
+
+@Composable
+private fun buildHeaderMetadataRows(info: RomAboutInfo): List<Pair<String, String>> {
+    val hdr = info.header
+    val online = info.onlineMetadata
+    val serial = hdr?.serialCode ?: online?.serial
+    val region = hdr?.region ?: online?.region
+    return buildList {
+        hdr?.internalTitle?.let { add(stringResource(R.string.game_about_internal_title) to it) }
+        serial?.let { add(stringResource(R.string.game_about_serial) to it) }
+        region?.let { add(stringResource(R.string.game_about_region) to it) }
+        hdr?.version?.let { add(stringResource(R.string.game_about_version) to it) }
+        hdr?.formatLabel?.let { add(stringResource(R.string.game_about_format) to it) }
     }
 }
 

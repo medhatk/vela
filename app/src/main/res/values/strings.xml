@@ -129,7 +129,7 @@
     <string name="settings_on">On</string>
     <string name="settings_off">Off</string>
     <string name="settings_about_license">GPL-3.0-or-later · Free &amp; Open Source</string>
-    <string name="settings_about_privacy">Zero trackers, zero ads, and zero analytics. Internet access is used solely to automatically download missing game cover artwork from Libretro Thumbnails (thumbnails.libretro.com) and cache it locally; all other data stays on your device.</string>
+    <string name="settings_about_privacy">Zero trackers, zero ads, and zero analytics. Internet access is used solely to automatically download missing game cover artwork from Libretro Thumbnails (thumbnails.libretro.com) and game metadata from Libretro Database (libretro/libretro-database) and cache them locally; all other data stays on your device.</string>
     <string name="settings_about_credits">Created by medhatk. Emulation: LibretroDroid (Swordfish90, GPL-3.0), PCSX-ReARMed (notaz, PCSX Team, Libretro, GPL-2.0-or-later), Mupen64Plus-Next (Mupen64Plus Team, GLideN64, Libretro, GPL-2.0-or-later) mGBA (endrift, Libretro, MPL-2.0) &amp; PPSSPP (Henrik Rydgård, PPSSPP Team, Libretro, GPL-2.0-or-later), Beetle Supafaust (Mednafen Team, Libretro, GPL-2.0-or-later). Typeface: Plus Jakarta Sans (SIL OFL 1.1). Media: AndroidX Media3 (Apache 2.0). Cover Art: Libretro Thumbnails.</string>
     <string name="accessibility_service_label">Vela Lock &amp; Screenshot</string>
     <string name="accessibility_service_desc">Optional service used only when you tap Lock Screen or Screenshot inside Vela. Does not read screen content.</string>
@@ -191,6 +191,12 @@
     <string name="emu_layout_opacity_up">Opacity +</string>
     <string name="option_game_about">About game</string>
     <string name="game_about_title">About game</string>
+    <string name="game_about_developer">Developer</string>
+    <string name="game_about_publisher">Publisher</string>
+    <string name="game_about_release_year">Release year</string>
+    <string name="game_about_genre">Genre</string>
+    <string name="game_about_franchise">Franchise</string>
+    <string name="game_about_players">Players</string>
     <string name="game_about_internal_title">Internal title</string>
     <string name="game_about_serial">Disc / Game ID</string>
     <string name="game_about_region">Region</string>

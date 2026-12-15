@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Log
+import org.medhatk.vela.core.network.NetworkConnectivityMonitor
 import org.medhatk.vela.domain.EmulatedGame
 import java.io.FileInputStream
 import java.nio.ByteBuffer
@@ -35,6 +36,7 @@ data class RomAboutInfo(
     val savedSlotsCount: Int,
     val hasMemoryCardSave: Boolean,
     val header: ParsedRomHeader? = null,
+    val onlineMetadata: OnlineGameMetadata? = null,
 ) {
     val hasEmbeddedMetadata: Boolean
         get() = header != null && listOf(
@@ -44,19 +46,24 @@ data class RomAboutInfo(
             header.version,
             header.formatLabel,
         ).any { !it.isNullOrBlank() }
+
+    val hasAnyRichMetadata: Boolean
+        get() = hasEmbeddedMetadata || onlineMetadata?.hasAnyField == true
 }
 
 /**
- * Reads authentic embedded ROM metadata offline directly from SAF descriptors:
- * - PSP (`.iso`, `.cso`, `.pbp`) & PS1 (`.pbp`): `PARAM.SFO` (`TITLE`, `DISC_ID`, `DISC_VERSION`, `PSP_SYSTEM_VER`)
- * - N64 (`.z64`, `.v64`, `.n64`): 64-byte ROM header (endian-normalized internal title, game code, region, version)
- * - GBA (`.gba`): 192-byte cartridge header (internal title, 4-char game code, maker code, region, revision)
- * - PS1 (`.iso`): `SYSTEM.CNF` disc serial (`SLUS`/`SCES`/`SLPS`) and region
+ * Reads authentic embedded ROM metadata offline directly from SAF descriptors and merges any
+ * locally cached Libretro Database metadata fetched when online.
  */
 class RomMetadataReader(
     private val context: Context,
     private val saveStorage: EmulatorSaveStorage,
+    private val onlineMetadataFetcher: OnlineGameMetadataFetcher? = null,
+    private val networkMonitor: NetworkConnectivityMonitor? = null,
 ) {
+
+    fun readEmbeddedHeader(game: EmulatedGame): ParsedRomHeader? =
+        extractEmbeddedHeader(game, Uri.parse(game.contentUri))
 
     fun readAboutInfo(game: EmulatedGame): RomAboutInfo {
         val spec = EmulatorCoreRegistry.bySystem(game.systemId)
@@ -65,6 +72,7 @@ class RomMetadataReader(
         val savedSlots = listOf(1, 2, 3).count { saveStorage.hasState(game.id, it) }
         val hasSram = saveStorage.loadSram(game.id)?.isNotEmpty() == true
         val parsed = extractEmbeddedHeader(game, uri)
+        val onlineMeta = resolveOnlineMetadata(game, parsed)
         return RomAboutInfo(
             displayTitle = game.title,
             systemBadge = spec.shortBadge,
@@ -74,7 +82,20 @@ class RomMetadataReader(
             savedSlotsCount = savedSlots,
             hasMemoryCardSave = hasSram,
             header = parsed,
+            onlineMetadata = onlineMeta,
         )
+    }
+
+    private fun resolveOnlineMetadata(game: EmulatedGame, parsed: ParsedRomHeader?): OnlineGameMetadata? {
+        val fetcher = onlineMetadataFetcher ?: return null
+        val cached = fetcher.readCached(game.id)
+        return when {
+            cached != null -> cached
+            networkMonitor?.isCurrentlyOnline() == true && fetcher.needsFetch(game.id) ->
+                (fetcher.fetchMetadata(game, parsed) as? MetadataFetchOutcome.Found)?.metadata
+
+            else -> null
+        }
     }
 
     private fun queryFileSize(uri: Uri): Long? = runCatching {

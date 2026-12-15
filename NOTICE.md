@@ -24,7 +24,7 @@ Vela integrates the following free, open-source emulation components (no proprie
 
 - **Plus Jakarta Sans** — Copyright 2020 The Plus Jakarta Sans Project Authors (<https://github.com/tokotype/PlusJakartaSans>), licensed under the **SIL Open Font License 1.1** (GPL-3.0 & F-Droid compatible).
 - **AndroidX Jetpack, Material Icons & Media3** — Copyright The Android Open Source Project, licensed under the **Apache License 2.0**.
-- **Libretro Thumbnails** — Community-maintained retro game artwork archive (<https://github.com/libretro-thumbnails/libretro-thumbnails>), queried over HTTPS on demand only when a game lacks local or embedded cover artwork.
+- **Libretro Thumbnails & Libretro Database** — Community-maintained retro game artwork archive (<https://github.com/libretro-thumbnails/libretro-thumbnails>) and game metadata database (<https://github.com/libretro/libretro-database>), queried over HTTPS automatically when online and cached permanently on device for offline use.
 
 ## Trademarks
 

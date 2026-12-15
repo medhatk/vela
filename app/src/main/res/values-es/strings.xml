@@ -123,7 +123,7 @@
     <string name="settings_on">Sí</string>
     <string name="settings_off">No</string>
     <string name="settings_about_license">GPL-3.0-or-later · Software libre y de código abierto</string>
-    <string name="settings_about_privacy">Cero rastreadores, cero anuncios y cero analítica. El acceso a internet se usa únicamente para descargar automáticamente carátulas faltantes desde Libretro Thumbnails (thumbnails.libretro.com) y guardarlas localmente; todo lo demás permanece en tu dispositivo.</string>
+    <string name="settings_about_privacy">Cero rastreadores, cero anuncios y cero analítica. El acceso a internet se usa únicamente para descargar automáticamente carátulas faltantes desde Libretro Thumbnails (thumbnails.libretro.com) y metadatos de juegos desde Libretro Database (libretro/libretro-database) y guardarlos localmente; todo lo demás permanece en tu dispositivo.</string>
     <string name="settings_about_credits">Creado por medhatk. Emulación: LibretroDroid (Swordfish90, GPL-3.0), PCSX-ReARMed (notaz, PCSX Team, Libretro, GPL-2.0-or-later), Mupen64Plus-Next (Mupen64Plus Team, GLideN64, Libretro, GPL-2.0-or-later) mGBA (endrift, Libretro, MPL-2.0) &amp; PPSSPP (Henrik Rydgård, PPSSPP Team, Libretro, GPL-2.0-or-later), Beetle Supafaust (Mednafen Team, Libretro, GPL-2.0-or-later). Fuente: Plus Jakarta Sans (SIL OFL 1.1). Media: AndroidX Media3 (Apache 2.0). Carátulas: Libretro Thumbnails.</string>
     <string name="accessibility_service_label">Vela Bloqueo y Captura</string>
     <string name="accessibility_service_desc">Servicio opcional usado solo al pulsar Bloquear o Captura dentro de Vela.</string>
@@ -185,6 +185,12 @@
     <string name="emu_layout_opacity_up">Opacidad +</string>
     <string name="option_game_about">Acerca del juego</string>
     <string name="game_about_title">Acerca del juego</string>
+    <string name="game_about_developer">Desarrollador</string>
+    <string name="game_about_publisher">Editor</string>
+    <string name="game_about_release_year">Año de lanzamiento</string>
+    <string name="game_about_genre">Género</string>
+    <string name="game_about_franchise">Franquicia</string>
+    <string name="game_about_players">Jugadores</string>
     <string name="game_about_internal_title">Título interno</string>
     <string name="game_about_serial">ID de disco / juego</string>
     <string name="game_about_region">Región</string>

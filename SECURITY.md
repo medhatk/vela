@@ -4,7 +4,7 @@
 
 Vela is designed with a minimal attack surface:
 
-- **Single-purpose network access (Cover Art Only):** Vela declares `INTERNET` **exclusively** for HTTPS requests to `https://thumbnails.libretro.com` to fetch missing retro game cover art when no local or embedded cover is available. Downloaded covers are cached locally on disk. Vela contains zero telemetry, analytics, crash reporters, ads, or cleartext HTTP connections.
+- **Single-purpose network access (Game Covers & Metadata Only):** Vela declares `INTERNET` and `ACCESS_NETWORK_STATE` **exclusively** to detect connectivity and fetch missing retro game cover art from `https://thumbnails.libretro.com` and game metadata from `https://raw.githubusercontent.com/libretro/libretro-database` over HTTPS. Downloaded covers and metadata are cached locally on disk. Vela contains zero telemetry, analytics, crash reporters, ads, or cleartext HTTP connections.
 - **No broad package or storage permissions:** Vela uses `LauncherApps` for installed app discovery and Storage Access Framework (`OpenDocument` / `OpenDocumentTree`) for user-selected files and folders.
 - **Opt-in Accessibility Service (`VelaAccessibilityService`):**
   - Disabled by default and never required to use the launcher.

@@ -125,7 +125,7 @@
     <string name="settings_on">Вкл</string>
     <string name="settings_off">Выкл</string>
     <string name="settings_about_license">GPL-3.0-or-later · Свободное ПО с открытым исходным кодом</string>
-    <string name="settings_about_privacy">Без трекеров, рекламы и аналитики. Доступ в интернет используется исключительно для автоматической загрузки недостающих обложек игр с Libretro Thumbnails (thumbnails.libretro.com) с локальным кэшированием; все остальные данные остаются на устройстве.</string>
+    <string name="settings_about_privacy">Никаких трекеров, рекламы и аналитики. Доступ в интернет используется исключительно для автоматической загрузки недостающих обложек из Libretro Thumbnails (thumbnails.libretro.com) и метаданных игр из Libretro Database (libretro/libretro-database) с локальным кешированием; все остальные данные остаются на устройстве.</string>
     <string name="settings_about_credits">Создано medhatk. Эмуляция: LibretroDroid (Swordfish90, GPL-3.0), PCSX-ReARMed (notaz, PCSX Team, Libretro, GPL-2.0-or-later), Mupen64Plus-Next (Mupen64Plus Team, GLideN64, Libretro, GPL-2.0-or-later) mGBA (endrift, Libretro, MPL-2.0) и PPSSPP (Henrik Rydgård, PPSSPP Team, Libretro, GPL-2.0-or-later), Beetle Supafaust (Mednafen Team, Libretro, GPL-2.0-or-later). Шрифт: Plus Jakarta Sans (SIL OFL 1.1). Медиа: AndroidX Media3 (Apache 2.0). Обложки: Libretro Thumbnails.</string>
     <string name="accessibility_service_label">Vela Блокировка и Снимок</string>
     <string name="accessibility_service_desc">Дополнительная служба только для блокировки экрана и снимков в Vela.</string>
@@ -187,6 +187,12 @@
     <string name="emu_layout_opacity_up">Прозр. +</string>
     <string name="option_game_about">Об игре</string>
     <string name="game_about_title">Об игре</string>
+    <string name="game_about_developer">Разработчик</string>
+    <string name="game_about_publisher">Издатель</string>
+    <string name="game_about_release_year">Год выхода</string>
+    <string name="game_about_genre">Жанр</string>
+    <string name="game_about_franchise">Серия</string>
+    <string name="game_about_players">Игроки</string>
     <string name="game_about_internal_title">Внутреннее название</string>
     <string name="game_about_serial">ID диска / игры</string>
     <string name="game_about_region">Регион</string>

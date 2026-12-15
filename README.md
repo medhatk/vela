@@ -27,9 +27,9 @@
 ## Privacy Statement
 
 - **Zero tracking, zero ads, zero analytics:** Vela contains no telemetry, analytics, crash reporters, ads, accounts, or proprietary SDKs.
-- **Single-purpose `INTERNET` permission (Game Cover Art Only):**
-  - Vela declares `android.permission.INTERNET` **solely** to automatically download missing retro game cover artwork over HTTPS from the open-source **Libretro Thumbnails** archive (`https://thumbnails.libretro.com`) when a game has no local or embedded cover image.
-  - Downloaded covers are cached permanently on your device (`filesDir/emulation/covers/`) so no repeat requests are made for that game, and no personal data, device identifiers, or app usage data are ever transmitted.
+- **Single-purpose `INTERNET` & `ACCESS_NETWORK_STATE` permissions (Game Covers & Metadata Only):**
+  - Vela declares `android.permission.INTERNET` and `android.permission.ACCESS_NETWORK_STATE` **solely** to detect connectivity and automatically download missing retro game cover artwork from **Libretro Thumbnails** (`https://thumbnails.libretro.com`) and game metadata from **Libretro Database** (`https://github.com/libretro/libretro-database`) over HTTPS.
+  - Downloaded covers (`filesDir/emulation/covers/`) and metadata (`filesDir/emulation/metadata/`) are cached permanently on your device so everything works offline afterward, and no personal data, device identifiers, or app usage data are ever transmitted.
   - Everything else in Vela (apps, emulation, media, settings, saves, and custom artwork) works 100% offline on your device.
 - **Minimal permissions:**
   - Uses `LauncherApps` instead of `QUERY_ALL_PACKAGES`.

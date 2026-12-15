@@ -196,6 +196,7 @@ class MainActivity : ComponentActivity() {
         if (::mediaHubViewModel.isInitialized) syncMediaPermissions()
         val velaApp = application as VelaApplication
         controlSnapshotState.value = velaApp.systemControlRepository.readSnapshot(window.attributes.screenBrightness)
+        velaApp.networkMonitor.refresh()
         velaApp.externalMediaMonitor.refresh()
         extrasStatusState.value = ExtrasStatus(
             accessibilityActive = VelaAccessibilityService.isSupportedAndActive,
@@ -442,6 +443,7 @@ private fun VelaLauncherRoot(
     val mediaState by mediaHubViewModel.uiState.collectAsStateWithLifecycle()
     val externalNowPlaying by velaApp.externalMediaMonitor.externalNowPlaying.collectAsStateWithLifecycle()
     val activeController by velaApp.controllerMonitor.activeController.collectAsStateWithLifecycle()
+    val onlinePulse by velaApp.networkMonitor.onlinePulse.collectAsStateWithLifecycle()
     val emuGames by velaApp.emulatedGameRepository.games.collectAsStateWithLifecycle(emptyList())
     val emuFolders by velaApp.emulatedGameRepository.folders.collectAsStateWithLifecycle(emptyMap())
     val themeSpec = VelaThemeRegistry.byId(uiState.settings.themeId)
@@ -459,8 +461,8 @@ private fun VelaLauncherRoot(
     }
     LaunchedEffect(homeViewModel) { homeViewModel.externalEvents.collect(onExternalEvent) }
     LaunchedEffect(mediaHubViewModel) { mediaHubViewModel.permissionRequests.collect(onRequestMediaPermission) }
-    LaunchedEffect(emuGames) {
-        MainActivityEmulationBridge.backfillMissingCovers(activity.lifecycleScope, velaApp, emuGames)
+    LaunchedEffect(emuGames, onlinePulse) {
+        MainActivityEmulationBridge.syncMissingGameAssets(activity.lifecycleScope, velaApp, emuGames)
     }
     BackHandler(enabled = true) {
         when {

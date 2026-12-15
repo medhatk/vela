@@ -123,7 +123,7 @@
     <string name="settings_on">Ein</string>
     <string name="settings_off">Aus</string>
     <string name="settings_about_license">GPL-3.0-or-later · Freie Open-Source-Software</string>
-    <string name="settings_about_privacy">Keine Tracker, keine Werbung, keine Analyse. Der Internetzugang wird ausschließlich genutzt, um fehlende Spielcover automatisch von Libretro Thumbnails (thumbnails.libretro.com) zu laden und lokal zu speichern; alle anderen Daten bleiben lokal.</string>
+    <string name="settings_about_privacy">Keine Tracker, keine Werbung und keine Analyse. Der Internetzugang wird ausschließlich verwendet, um fehlende Spielcover von Libretro Thumbnails (thumbnails.libretro.com) und Spielmetadaten aus der Libretro Database (libretro/libretro-database) automatisch herunterzuladen und lokal zu speichern; alle anderen Daten bleiben auf deinem Gerät.</string>
     <string name="settings_about_credits">Erstellt von medhatk. Emulation: LibretroDroid (Swordfish90, GPL-3.0), PCSX-ReARMed (notaz, PCSX Team, Libretro, GPL-2.0-or-later), Mupen64Plus-Next (Mupen64Plus Team, GLideN64, Libretro, GPL-2.0-or-later) mGBA (endrift, Libretro, MPL-2.0) &amp; PPSSPP (Henrik Rydgård, PPSSPP Team, Libretro, GPL-2.0-or-later), Beetle Supafaust (Mednafen Team, Libretro, GPL-2.0-or-later). Schrift: Plus Jakarta Sans (SIL OFL 1.1). Medien: AndroidX Media3 (Apache 2.0). Cover: Libretro Thumbnails.</string>
     <string name="accessibility_service_label">Vela Sperren &amp; Screenshot</string>
     <string name="accessibility_service_desc">Optionaler Dienst nur für Bildschirm sperren und Screenshot in Vela.</string>
@@ -185,6 +185,12 @@
     <string name="emu_layout_opacity_up">Deckkraft +</string>
     <string name="option_game_about">Über das Spiel</string>
     <string name="game_about_title">Über das Spiel</string>
+    <string name="game_about_developer">Entwickler</string>
+    <string name="game_about_publisher">Herausgeber</string>
+    <string name="game_about_release_year">Erscheinungsjahr</string>
+    <string name="game_about_genre">Genre</string>
+    <string name="game_about_franchise">Reihe</string>
+    <string name="game_about_players">Spieler</string>
     <string name="game_about_internal_title">Interner Titel</string>
     <string name="game_about_serial">Disc- / Spiel-ID</string>
     <string name="game_about_region">Region</string>

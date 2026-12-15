@@ -123,7 +123,7 @@
     <string name="settings_on">オン</string>
     <string name="settings_off">オフ</string>
     <string name="settings_about_license">GPL-3.0-or-later · フリー・オープンソース</string>
-    <string name="settings_about_privacy">トラッカー・広告・解析ゼロ。インターネット権限は、カバー画像がないゲームのアートワークを Libretro Thumbnails (thumbnails.libretro.com) から自動取得し端末内にキャッシュする目的のみに使用します。その他のデータはすべて端末内に留まります。</string>
+    <string name="settings_about_privacy">トラッカー、広告、解析は一切ありません。インターネット接続は、Libretro Thumbnails (thumbnails.libretro.com) からゲームカバーを、Libretro Database (libretro/libretro-database) からゲーム情報を自動取得して端末内にキャッシュする目的のみに使用されます。</string>
     <string name="settings_about_credits">作成: medhatk。エミュレーション: LibretroDroid (Swordfish90, GPL-3.0)、PCSX-ReARMed (notaz, PCSX Team, Libretro, GPL-2.0-or-later)、Mupen64Plus-Next (Mupen64Plus Team, GLideN64, Libretro, GPL-2.0-or-later)、mGBA (endrift, Libretro, MPL-2.0)、PPSSPP (Henrik Rydgård, PPSSPP Team, Libretro, GPL-2.0-or-later), Beetle Supafaust (Mednafen Team, Libretro, GPL-2.0-or-later)。フォント: Plus Jakarta Sans (SIL OFL 1.1)。メディア: AndroidX Media3 (Apache 2.0)。 カバー画像: Libretro Thumbnails。</string>
     <string name="accessibility_service_label">Vela ロック＆スクリーンショット</string>
     <string name="accessibility_service_desc">Vela 内の画面ロックまたはスクリーンショット操作時のみ使用する任意サービスです。</string>
@@ -185,6 +185,12 @@
     <string name="emu_layout_opacity_up">透明度 +</string>
     <string name="option_game_about">ゲーム情報</string>
     <string name="game_about_title">ゲーム情報</string>
+    <string name="game_about_developer">開発元</string>
+    <string name="game_about_publisher">発売元</string>
+    <string name="game_about_release_year">発売年</string>
+    <string name="game_about_genre">ジャンル</string>
+    <string name="game_about_franchise">シリーズ</string>
+    <string name="game_about_players">プレイ人数</string>
     <string name="game_about_internal_title">内部タイトル</string>
     <string name="game_about_serial">ディスク / ゲームID</string>
     <string name="game_about_region">リージョン</string>

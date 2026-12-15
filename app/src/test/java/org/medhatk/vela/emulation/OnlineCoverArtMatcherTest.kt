@@ -77,4 +77,18 @@ class OnlineCoverArtMatcherTest {
         assertTrue("Super Mario 64 (USA)" in candidates)
         assertTrue("Super Mario 64 (Europe)" in candidates)
     }
+
+    @Test
+    fun buildDirectCandidates_prioritizesCanonicalPreferredTitleAndStripsTrademarks() {
+        val candidates = OnlineCoverArtMatcher.buildDirectCandidates(
+            cleanTitle = "ULUS10391",
+            fileName = "ULUS10391.iso",
+            preferredTitles = listOf(
+                "God of War - Chains of Olympus (USA)",
+                "God of War®: Chains of Olympus",
+            ),
+        )
+        assertEquals("God of War - Chains of Olympus (USA)", candidates.first())
+        assertTrue("God of War_ Chains of Olympus (USA)" in candidates)
+    }
 }

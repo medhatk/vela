@@ -123,7 +123,7 @@
     <string name="settings_on">Activé</string>
     <string name="settings_off">Désactivé</string>
     <string name="settings_about_license">GPL-3.0-or-later · Logiciel libre et open source</string>
-    <string name="settings_about_privacy">Aucun traceur, aucune pub, aucune télémétrie. L’accès internet sert uniquement à télécharger automatiquement les jaquettes manquantes depuis Libretro Thumbnails (thumbnails.libretro.com) et les mettre en cache localement ; tout le reste demeure sur votre appareil.</string>
+    <string name="settings_about_privacy">Zéro pisteur, zéro publicité et zéro télémétrie. L’accès Internet sert uniquement à télécharger automatiquement les jaquettes manquantes depuis Libretro Thumbnails (thumbnails.libretro.com) et les métadonnées depuis Libretro Database (libretro/libretro-database) pour les enregistrer localement ; toutes les autres données restent sur votre appareil.</string>
     <string name="settings_about_credits">Créé par medhatk. Émulation : LibretroDroid (Swordfish90, GPL-3.0), PCSX-ReARMed (notaz, PCSX Team, Libretro, GPL-2.0-or-later), Mupen64Plus-Next (Mupen64Plus Team, GLideN64, Libretro, GPL-2.0-or-later) mGBA (endrift, Libretro, MPL-2.0) &amp; PPSSPP (Henrik Rydgård, PPSSPP Team, Libretro, GPL-2.0-or-later), Beetle Supafaust (Mednafen Team, Libretro, GPL-2.0-or-later). Police : Plus Jakarta Sans (SIL OFL 1.1). Média : AndroidX Media3 (Apache 2.0). Jaquettes : Libretro Thumbnails.</string>
     <string name="accessibility_service_label">Vela Verrouillage &amp; Capture</string>
     <string name="accessibility_service_desc">Service optionnel utilisé uniquement pour Verrouiller ou Capture d\'écran dans Vela.</string>
@@ -185,6 +185,12 @@
     <string name="emu_layout_opacity_up">Opacité +</string>
     <string name="option_game_about">À propos du jeu</string>
     <string name="game_about_title">À propos du jeu</string>
+    <string name="game_about_developer">Développeur</string>
+    <string name="game_about_publisher">Éditeur</string>
+    <string name="game_about_release_year">Année de sortie</string>
+    <string name="game_about_genre">Genre</string>
+    <string name="game_about_franchise">Série</string>
+    <string name="game_about_players">Joueurs</string>
     <string name="game_about_internal_title">Titre interne</string>
     <string name="game_about_serial">ID disque / jeu</string>
     <string name="game_about_region">Région</string>

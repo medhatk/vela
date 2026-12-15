@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.room.Room
 import org.medhatk.vela.core.audio.VelaSoundEngine
 import org.medhatk.vela.core.input.ControllerMonitor
+import org.medhatk.vela.core.network.NetworkConnectivityMonitor
 import org.medhatk.vela.data.DataStoreSettingsRepository
 import org.medhatk.vela.data.IconAccentExtractor
 import org.medhatk.vela.data.LauncherAppIconProvider
@@ -27,6 +28,7 @@ import org.medhatk.vela.domain.VideoProgressRepository
 import org.medhatk.vela.emulation.BiosSyncManager
 import org.medhatk.vela.emulation.EmulatorSaveStorage
 import org.medhatk.vela.emulation.OnlineCoverArtFetcher
+import org.medhatk.vela.emulation.OnlineGameMetadataFetcher
 import org.medhatk.vela.emulation.PspMediaAssetsExtractor
 import org.medhatk.vela.emulation.RomCoverExtractor
 import org.medhatk.vela.emulation.RomLibraryScanner
@@ -81,6 +83,9 @@ class VelaApplication : Application() {
     lateinit var controllerMonitor: ControllerMonitor
         private set
 
+    lateinit var networkMonitor: NetworkConnectivityMonitor
+        private set
+
     lateinit var externalMediaMonitor: ExternalMediaMonitor
         private set
 
@@ -100,6 +105,9 @@ class VelaApplication : Application() {
         private set
 
     lateinit var onlineCoverArtFetcher: OnlineCoverArtFetcher
+        private set
+
+    lateinit var onlineMetadataFetcher: OnlineGameMetadataFetcher
         private set
 
     lateinit var pspMediaExtractor: PspMediaAssetsExtractor
@@ -143,11 +151,13 @@ class VelaApplication : Application() {
         biosSyncManager = BiosSyncManager(this)
         romCoverExtractor = RomCoverExtractor(this)
         onlineCoverArtFetcher = OnlineCoverArtFetcher(this)
+        onlineMetadataFetcher = OnlineGameMetadataFetcher(this)
         pspMediaExtractor = PspMediaAssetsExtractor(this)
         romLibraryScanner = RomLibraryScanner(this, romCoverExtractor)
         emulatorSaveStorage = EmulatorSaveStorage(this)
         touchLayoutStorage = TouchLayoutStorage(this)
-        romMetadataReader = RomMetadataReader(this, emulatorSaveStorage)
+        networkMonitor = NetworkConnectivityMonitor(this)
+        romMetadataReader = RomMetadataReader(this, emulatorSaveStorage, onlineMetadataFetcher, networkMonitor)
         mediaLibraryRepository = MediaStoreRepository(this)
         mediaArtworkLoader = MediaArtworkLoader(this)
         musicController = Media3MusicController(this)
@@ -165,6 +175,7 @@ class VelaApplication : Application() {
     }
 
     override fun onTerminate() {
+        networkMonitor.close()
         controllerMonitor.close()
         soundEngine.release()
         musicController.release()
