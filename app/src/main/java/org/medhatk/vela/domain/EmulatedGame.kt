@@ -38,5 +38,6 @@ interface EmulatedGameRepository {
     suspend fun upsertGame(game: EmulatedGame)
     suspend fun replaceGamesForFolder(systemId: EmulatedSystemId, folderUri: String, games: List<EmulatedGame>)
     suspend fun removeGame(gameId: String)
+    suspend fun updateCoverArtwork(gameId: String, coverArtworkUri: String?) = Unit
     suspend fun setRomFolder(systemId: EmulatedSystemId, folderUri: String?)
 }

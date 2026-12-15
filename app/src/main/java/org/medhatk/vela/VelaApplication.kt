@@ -25,6 +25,8 @@ import org.medhatk.vela.domain.MediaLibraryRepository
 import org.medhatk.vela.domain.VideoProgressRepository
 import org.medhatk.vela.emulation.BiosSyncManager
 import org.medhatk.vela.emulation.EmulatorSaveStorage
+import org.medhatk.vela.emulation.OnlineCoverArtFetcher
+import org.medhatk.vela.emulation.RomCoverExtractor
 import org.medhatk.vela.emulation.RomLibraryScanner
 import org.medhatk.vela.emulation.RomMetadataReader
 import org.medhatk.vela.emulation.TouchLayoutStorage
@@ -89,6 +91,12 @@ class VelaApplication : Application() {
     lateinit var romLibraryScanner: RomLibraryScanner
         private set
 
+    lateinit var romCoverExtractor: RomCoverExtractor
+        private set
+
+    lateinit var onlineCoverArtFetcher: OnlineCoverArtFetcher
+        private set
+
     lateinit var emulatorSaveStorage: EmulatorSaveStorage
         private set
 
@@ -125,7 +133,9 @@ class VelaApplication : Application() {
         videoProgressRepository = RoomVideoProgressRepository(database.videoProgressDao())
         emulatedGameRepository = RoomEmulatedGameRepository(database.emulatedGameDao())
         biosSyncManager = BiosSyncManager(this)
-        romLibraryScanner = RomLibraryScanner(this)
+        romCoverExtractor = RomCoverExtractor(this)
+        onlineCoverArtFetcher = OnlineCoverArtFetcher(this)
+        romLibraryScanner = RomLibraryScanner(this, romCoverExtractor)
         emulatorSaveStorage = EmulatorSaveStorage(this)
         touchLayoutStorage = TouchLayoutStorage(this)
         romMetadataReader = RomMetadataReader(this, emulatorSaveStorage)

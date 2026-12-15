@@ -46,7 +46,7 @@ apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
 sha256sum app/build/outputs/apk/release/app-release.apk > SHA256SUMS.txt
 ```
 
-Verify manifest permissions contain no `INTERNET`, `QUERY_ALL_PACKAGES`, or `MANAGE_EXTERNAL_STORAGE`:
+Verify manifest permissions contain no `QUERY_ALL_PACKAGES` or `MANAGE_EXTERNAL_STORAGE` (`INTERNET` is used solely for HTTPS cover art fetching from `thumbnails.libretro.com`):
 
 ```sh
 aapt2 dump permissions app/build/outputs/apk/release/app-release.apk

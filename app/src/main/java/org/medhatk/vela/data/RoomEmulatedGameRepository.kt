@@ -55,6 +55,10 @@ class RoomEmulatedGameRepository(
         dao.deleteById(gameId)
     }
 
+    override suspend fun updateCoverArtwork(gameId: String, coverArtworkUri: String?) {
+        dao.updateCoverArtwork(gameId, coverArtworkUri)
+    }
+
     override suspend fun setRomFolder(systemId: EmulatedSystemId, folderUri: String?) {
         if (folderUri.isNullOrBlank()) {
             dao.deleteFolder(systemId.code)

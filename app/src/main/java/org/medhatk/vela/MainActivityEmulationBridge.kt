@@ -10,6 +10,8 @@ import org.medhatk.vela.domain.EmulatedGame
 import org.medhatk.vela.emulation.EmulatedSystemId
 import org.medhatk.vela.emulation.EmulatorCoreRegistry
 import org.medhatk.vela.ui.settings.EmulationStatus
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 
 internal enum class TreePickerPurpose {
     SAF_FILE_MANAGER,
@@ -18,6 +20,8 @@ internal enum class TreePickerPurpose {
 }
 
 internal object MainActivityEmulationBridge {
+
+    private val activeCoverJobs = ConcurrentHashMap.newKeySet<String>()
 
     fun syncBiosFolder(
         scope: CoroutineScope,
@@ -60,6 +64,8 @@ internal object MainActivityEmulationBridge {
                 velaApp.romLibraryScanner.scanFolder(systemId, uriString)
             }
             velaApp.emulatedGameRepository.replaceGamesForFolder(systemId, uriString, discovered)
+            velaApp.onlineCoverArtFetcher.clearAttempted(discovered.map { it.id })
+            backfillMissingCovers(scope, velaApp, discovered)
         }
     }
 
@@ -74,6 +80,8 @@ internal object MainActivityEmulationBridge {
                 velaApp.romLibraryScanner.scanFolder(systemId, folderUri)
             }
             velaApp.emulatedGameRepository.replaceGamesForFolder(systemId, folderUri, discovered)
+            velaApp.onlineCoverArtFetcher.clearAttempted(discovered.map { it.id })
+            backfillMissingCovers(scope, velaApp, discovered)
         }
     }
 
@@ -88,6 +96,37 @@ internal object MainActivityEmulationBridge {
                 velaApp.romLibraryScanner.buildSingleGame(systemId, documentUri)
             } ?: return@launch
             velaApp.emulatedGameRepository.upsertGame(game)
+            velaApp.onlineCoverArtFetcher.clearAttempted(listOf(game.id))
+            backfillMissingCovers(scope, velaApp, listOf(game))
+        }
+    }
+
+    fun backfillMissingCovers(
+        scope: CoroutineScope,
+        velaApp: VelaApplication,
+        games: List<EmulatedGame>,
+    ) {
+        val pending = games.filter { game ->
+            needsCoverBackfill(game) &&
+                velaApp.onlineCoverArtFetcher.tryClaimAttempt(game.id) &&
+                activeCoverJobs.add(game.id)
+        }
+        if (pending.isEmpty()) return
+        scope.launch(Dispatchers.IO) {
+            pending.forEach { game ->
+                try {
+                    val uri = velaApp.romCoverExtractor.extractCoverToFileUri(
+                        game.id,
+                        game.contentUri,
+                        game.fileName,
+                    ) ?: velaApp.onlineCoverArtFetcher.fetchCoverToFileUri(game)
+                    if (uri != null) {
+                        velaApp.emulatedGameRepository.updateCoverArtwork(game.id, uri)
+                    }
+                } finally {
+                    activeCoverJobs.remove(game.id)
+                }
+            }
         }
     }
 
@@ -100,4 +139,13 @@ internal object MainActivityEmulationBridge {
         romFolderBySystem = folders,
         gameCountBySystem = games.groupingBy { it.systemId }.eachCount(),
     )
+}
+
+private fun needsCoverBackfill(game: EmulatedGame): Boolean = when {
+    game.coverArtworkUri == null -> true
+    !game.coverArtworkUri.startsWith("file://") -> false
+    else -> {
+        val path = runCatching { Uri.parse(game.coverArtworkUri).path }.getOrNull()
+        path == null || !File(path).isFile
+    }
 }

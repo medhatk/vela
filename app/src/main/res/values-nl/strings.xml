@@ -123,8 +123,8 @@
     <string name="settings_on">Aan</string>
     <string name="settings_off">Uit</string>
     <string name="settings_about_license">GPL-3.0-or-later · Vrije open-source software</string>
-    <string name="settings_about_privacy">Geen trackers, geen advertenties en geen internettoestemming. Alles blijft lokaal.</string>
-    <string name="settings_about_credits">Gemaakt door medhatk. Emulatie: LibretroDroid (Swordfish90, GPL-3.0), PCSX-ReARMed (notaz, PCSX Team, Libretro, GPL-2.0-or-later), Mupen64Plus-Next (Mupen64Plus Team, GLideN64, Libretro, GPL-2.0-or-later) mGBA (endrift, Libretro, MPL-2.0) &amp; PPSSPP (Henrik Rydgård, PPSSPP Team, Libretro, GPL-2.0-or-later). Lettertype: Plus Jakarta Sans (SIL OFL 1.1). Media: AndroidX Media3 (Apache 2.0).</string>
+    <string name="settings_about_privacy">Geen trackers, geen advertenties en geen analyse. Internettoegang wordt uitsluitend gebruikt om ontbrekende gamecovers automatisch te downloaden via Libretro Thumbnails (thumbnails.libretro.com) en lokaal op te slaan; alle andere gegevens blijven op je apparaat.</string>
+    <string name="settings_about_credits">Gemaakt door medhatk. Emulatie: LibretroDroid (Swordfish90, GPL-3.0), PCSX-ReARMed (notaz, PCSX Team, Libretro, GPL-2.0-or-later), Mupen64Plus-Next (Mupen64Plus Team, GLideN64, Libretro, GPL-2.0-or-later) mGBA (endrift, Libretro, MPL-2.0) &amp; PPSSPP (Henrik Rydgård, PPSSPP Team, Libretro, GPL-2.0-or-later). Lettertype: Plus Jakarta Sans (SIL OFL 1.1). Media: AndroidX Media3 (Apache 2.0). Covers: Libretro Thumbnails.</string>
     <string name="accessibility_service_label">Vela Vergrendelen &amp; Screenshot</string>
     <string name="accessibility_service_desc">Optionele dienst alleen voor Vergrendelen of Schermafbeelding in Vela.</string>
     <string name="notification_listener_label">Vela Nu spelend</string>

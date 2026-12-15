@@ -46,6 +46,9 @@ interface EmulatedGameDao {
     @Query("DELETE FROM emulated_games WHERE id = :gameId")
     suspend fun deleteById(gameId: String)
 
+    @Query("UPDATE emulated_games SET coverArtworkUri = :coverArtworkUri WHERE id = :gameId")
+    suspend fun updateCoverArtwork(gameId: String, coverArtworkUri: String?)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertFolder(entity: EmulatorFolderEntity)
 

@@ -451,6 +451,9 @@ private fun VelaLauncherRoot(
     }
     LaunchedEffect(homeViewModel) { homeViewModel.externalEvents.collect(onExternalEvent) }
     LaunchedEffect(mediaHubViewModel) { mediaHubViewModel.permissionRequests.collect(onRequestMediaPermission) }
+    LaunchedEffect(emuGames) {
+        MainActivityEmulationBridge.backfillMissingCovers(activity.lifecycleScope, velaApp, emuGames)
+    }
     BackHandler(enabled = true) {
         when {
             launchingGameState.value != null -> launchingGameState.value = null

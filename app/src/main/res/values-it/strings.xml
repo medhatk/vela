@@ -123,8 +123,8 @@
     <string name="settings_on">Attivo</string>
     <string name="settings_off">Disattivo</string>
     <string name="settings_about_license">GPL-3.0-or-later · Software libero e open source</string>
-    <string name="settings_about_privacy">Zero tracciamento, zero pubblicità e nessun permesso internet. Tutto resta locale.</string>
-    <string name="settings_about_credits">Creato da medhatk. Emulazione: LibretroDroid (Swordfish90, GPL-3.0), PCSX-ReARMed (notaz, PCSX Team, Libretro, GPL-2.0-or-later), Mupen64Plus-Next (Mupen64Plus Team, GLideN64, Libretro, GPL-2.0-or-later) mGBA (endrift, Libretro, MPL-2.0) &amp; PPSSPP (Henrik Rydgård, PPSSPP Team, Libretro, GPL-2.0-or-later). Font: Plus Jakarta Sans (SIL OFL 1.1). Media: AndroidX Media3 (Apache 2.0).</string>
+    <string name="settings_about_privacy">Zero tracciamento, zero pubblicità e nessuna telemetria. L’accesso a internet viene usato solo per scaricare automaticamente le copertine mancanti da Libretro Thumbnails (thumbnails.libretro.com) e salvarle in locale; tutti gli altri dati restano sul dispositivo.</string>
+    <string name="settings_about_credits">Creato da medhatk. Emulazione: LibretroDroid (Swordfish90, GPL-3.0), PCSX-ReARMed (notaz, PCSX Team, Libretro, GPL-2.0-or-later), Mupen64Plus-Next (Mupen64Plus Team, GLideN64, Libretro, GPL-2.0-or-later) mGBA (endrift, Libretro, MPL-2.0) &amp; PPSSPP (Henrik Rydgård, PPSSPP Team, Libretro, GPL-2.0-or-later). Font: Plus Jakarta Sans (SIL OFL 1.1). Media: AndroidX Media3 (Apache 2.0). Copertine: Libretro Thumbnails.</string>
     <string name="accessibility_service_label">Vela Blocco e Screenshot</string>
     <string name="accessibility_service_desc">Servizio opzionale usato solo per Blocca schermo o Screenshot in Vela.</string>
     <string name="notification_listener_label">Vela In riproduzione</string>
