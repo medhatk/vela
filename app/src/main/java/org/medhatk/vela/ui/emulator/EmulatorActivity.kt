@@ -29,9 +29,14 @@ import org.medhatk.vela.VelaApplication
 import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.core.theme.VelaThemeId
 import org.medhatk.vela.domain.EmulatedGame
+import org.medhatk.vela.emulation.ConsoleTouchLayout
 import org.medhatk.vela.emulation.EmulatedSystemId
 import org.medhatk.vela.emulation.EmulatorCoreRegistry
 import org.medhatk.vela.emulation.EmulatorCoreSpec
+import org.medhatk.vela.emulation.EmulatorGraphicsQuality
+import org.medhatk.vela.emulation.EmulatorGraphicsResolver
+import org.medhatk.vela.emulation.EmulatorShaderPreset
+import org.medhatk.vela.emulation.TouchControlSlot
 import java.io.File
 
 private const val TAG = "EmulatorActivity"
@@ -45,8 +50,13 @@ class EmulatorActivity : ComponentActivity() {
     private var preparedData by mutableStateOf<GLRetroViewData?>(null)
     private var errorMessage by mutableStateOf<String?>(null)
     private var isPausedMenuOpen by mutableStateOf(false)
+    private var isEditingLayout by mutableStateOf(false)
+    private var selectedLayoutSlot by mutableStateOf(TouchControlSlot.DPAD)
+    private var touchLayout by mutableStateOf(ConsoleTouchLayout())
     private var fastForward by mutableStateOf(false)
     private var showTouchControls by mutableStateOf(true)
+    private var graphicsQuality by mutableStateOf(EmulatorGraphicsQuality.BALANCED)
+    private var shaderPreset by mutableStateOf(EmulatorShaderPreset.DEFAULT)
     private var themeId by mutableStateOf(VelaThemeId.VELA_DEEP)
     private var populatedSlots by mutableStateOf<Set<Int>>(emptySet())
     private var statusNotice by mutableStateOf<String?>(null)
@@ -62,18 +72,13 @@ class EmulatorActivity : ComponentActivity() {
         }
         game = parsed
         coreSpec = EmulatorCoreRegistry.bySystem(game.systemId)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        WindowInsetsControllerCompat(window, window.decorView).apply {
-            hide(WindowInsetsCompat.Type.systemBars())
-            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        }
+        configureImmersiveWindow(this)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (errorMessage != null || preparedData == null) {
-                    finish()
-                } else {
-                    togglePauseMenu()
+                when {
+                    errorMessage != null || preparedData == null -> finish()
+                    isEditingLayout -> togglePauseMenu(exitEditMode = true)
+                    else -> togglePauseMenu()
                 }
             }
         })
@@ -81,32 +86,10 @@ class EmulatorActivity : ComponentActivity() {
         setContent {
             VelaTheme(themeId = themeId, reduceMotion = false) {
                 EmulatorPlayerHost(
-                    state = EmulatorPlayerContent(
-                        controllerLayout = coreSpec.controllerLayout,
-                        preparedData = preparedData,
-                        errorMessage = errorMessage,
-                        isPausedMenuOpen = isPausedMenuOpen,
-                        pauseState = EmulatorPauseState(
-                            gameTitle = game.title,
-                            coreSubtitle = "${coreSpec.shortBadge} · ${coreSpec.coreDisplayName}",
-                            fastForward = fastForward,
-                            showTouchControls = showTouchControls,
-                            populatedSlots = populatedSlots,
-                            statusNotice = statusNotice,
-                        ),
-                    ),
+                    state = buildPlayerContent(),
                     onAttachRetroView = ::attachRetroView,
-                    touchInput = TouchGamepadInput(
-                        onKeyEvent = { action, keyCode -> retroView?.sendKeyEvent(action, keyCode, 0) },
-                        onDpadAxis = { x, y -> retroView?.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, x, y, 0) },
-                        onAnalogLeft = { x, y ->
-                            retroView?.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT, x, y, 0)
-                        },
-                        onAnalogRight = { x, y ->
-                            retroView?.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT, x, y, 0)
-                        },
-                    ),
-                    onOpenMenu = ::togglePauseMenu,
+                    touchInput = buildTouchInput { retroView },
+                    onOpenMenu = { togglePauseMenu() },
                     pauseCallbacks = buildPauseCallbacks(),
                 )
             }
@@ -126,25 +109,58 @@ class EmulatorActivity : ComponentActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        val activeGame = !isPausedMenuOpen && !isEditingLayout
         val handled = when {
             keyCode == KeyEvent.KEYCODE_BUTTON_MODE || keyCode == KeyEvent.KEYCODE_ESCAPE -> {
-                togglePauseMenu()
+                if (isEditingLayout) togglePauseMenu(exitEditMode = true) else togglePauseMenu()
                 true
             }
 
-            !isPausedMenuOpen && event != null -> retroView?.onKeyDown(keyCode, event) == true
+            activeGame && event != null -> retroView?.onKeyDown(keyCode, event) == true
             else -> false
         }
         return handled || super.onKeyDown(keyCode, event)
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean =
-        (!isPausedMenuOpen && event != null && retroView?.onKeyUp(keyCode, event) == true) ||
+        (!isPausedMenuOpen && !isEditingLayout && event != null && retroView?.onKeyUp(keyCode, event) == true) ||
             super.onKeyUp(keyCode, event)
 
     override fun onGenericMotionEvent(event: MotionEvent?): Boolean =
-        (!isPausedMenuOpen && event != null && retroView?.onGenericMotionEvent(event) == true) ||
+        (!isPausedMenuOpen && !isEditingLayout && event != null && retroView?.onGenericMotionEvent(event) == true) ||
             super.onGenericMotionEvent(event)
+
+    private fun buildPlayerContent(): EmulatorPlayerContent = EmulatorPlayerContent(
+        controllerLayout = coreSpec.controllerLayout,
+        preparedData = preparedData,
+        errorMessage = errorMessage,
+        isPausedMenuOpen = isPausedMenuOpen,
+        editState = TouchOverlayEditState(
+            layout = touchLayout,
+            isEditMode = isEditingLayout,
+            selectedSlot = selectedLayoutSlot,
+            onSelectSlot = { selectedLayoutSlot = it },
+            onDragSlot = { slot, dx, dy -> touchLayout = touchLayout.withDelta(slot, dx, dy) },
+            onAdjustScale = { delta -> touchLayout = touchLayout.withScaleDelta(selectedLayoutSlot, delta) },
+            onAdjustOpacity = { delta -> touchLayout = touchLayout.withOpacityDelta(delta) },
+            onResetLayout = {
+                touchLayout = ConsoleTouchLayout()
+                (application as VelaApplication).touchLayoutStorage.reset(game.systemId)
+            },
+            onSaveLayout = { togglePauseMenu(exitEditMode = true) },
+        ),
+        pauseState = EmulatorPauseState(
+            gameTitle = game.title,
+            coreSubtitle = "${coreSpec.shortBadge} · ${coreSpec.coreDisplayName}",
+            fastForward = fastForward,
+            showTouchControls = showTouchControls,
+            graphicsQuality = graphicsQuality,
+            resolutionHint = EmulatorGraphicsResolver.resolutionHint(game.systemId, graphicsQuality),
+            shaderPreset = shaderPreset,
+            populatedSlots = populatedSlots,
+            statusNotice = statusNotice,
+        ),
+    )
 
     private fun attachRetroView(view: GLRetroView) {
         retroView = view
@@ -163,20 +179,25 @@ class EmulatorActivity : ComponentActivity() {
             val settings = velaApp.settingsRepository.settings.first()
             themeId = settings.themeId
             showTouchControls = settings.showTouchControls
+            graphicsQuality = settings.emulatorGraphicsQuality
+            shaderPreset = settings.emulatorShaderPreset
             populatedSlots = listOf(1, 2, 3).filter { velaApp.emulatorSaveStorage.hasState(game.id, it) }.toSet()
             val data = withContext(Dispatchers.IO) {
+                touchLayout = velaApp.touchLayoutStorage.load(game.systemId)
                 velaApp.biosSyncManager.ensureBundledCoreAssets(game.systemId)
                 velaApp.biosSyncManager.syncFromSafFolder(settings.biosFolderUri)
                 val vfs = velaApp.romLibraryScanner.openVirtualFiles(game)
                 if (vfs.isEmpty()) return@withContext null
                 val nativeFile = File(applicationInfo.nativeLibraryDir, coreSpec.coreLibraryName)
+                val resolvedVars = EmulatorGraphicsResolver.resolveVariables(coreSpec, settings.emulatorGraphicsQuality)
                 GLRetroViewData(this@EmulatorActivity).apply {
                     coreFilePath = if (nativeFile.isFile) nativeFile.absolutePath else coreSpec.coreLibraryName
                     gameVirtualFiles = vfs
                     systemDirectory = velaApp.biosSyncManager.systemDirectory.absolutePath
                     savesDirectory = velaApp.emulatorSaveStorage.savesDirectory.absolutePath
                     saveRAMState = velaApp.emulatorSaveStorage.loadSram(game.id)
-                    variables = coreSpec.defaultVariables.map { (k, v) -> Variable(k, v) }.toTypedArray()
+                    variables = resolvedVars.map { (k, v) -> Variable(k, v) }.toTypedArray()
+                    shader = settings.emulatorShaderPreset.toShaderConfig()
                     preferLowLatencyAudio = true
                 }
             }
@@ -185,12 +206,34 @@ class EmulatorActivity : ComponentActivity() {
     }
 
     private fun buildPauseCallbacks() = EmulatorPauseCallbacks(
-        onResume = ::togglePauseMenu,
+        onResume = { togglePauseMenu() },
         onSaveSlot = { slot -> handleStateSlot(slot, save = true) },
         onLoadSlot = { slot -> handleStateSlot(slot, save = false) },
+        onSelectQuality = { quality ->
+            graphicsQuality = quality
+            val vars = EmulatorGraphicsResolver.resolveVariables(coreSpec, quality)
+                .map { (k, v) -> Variable(k, v) }.toTypedArray()
+            runCatching { retroView?.updateVariables(*vars) }
+            statusNotice = getString(
+                R.string.emu_graphics_applied,
+                EmulatorGraphicsResolver.resolutionHint(game.systemId, quality),
+            )
+            val velaApp = application as VelaApplication
+            lifecycleScope.launch {
+                velaApp.settingsRepository.update { it.copy(emulatorGraphicsQuality = quality) }
+            }
+        },
+        onSelectShader = { preset ->
+            shaderPreset = preset
+            runCatching { retroView?.shader = preset.toShaderConfig() }
+            val velaApp = application as VelaApplication
+            lifecycleScope.launch {
+                velaApp.settingsRepository.update { it.copy(emulatorShaderPreset = preset) }
+            }
+        },
         onToggleFastForward = {
             fastForward = !fastForward
-            if (!isPausedMenuOpen) retroView?.frameSpeed = if (fastForward) 2 else 1
+            if (!isPausedMenuOpen && !isEditingLayout) retroView?.frameSpeed = if (fastForward) 2 else 1
         },
         onToggleTouchControls = {
             showTouchControls = !showTouchControls
@@ -198,6 +241,12 @@ class EmulatorActivity : ComponentActivity() {
             lifecycleScope.launch {
                 velaApp.settingsRepository.update { it.copy(showTouchControls = showTouchControls) }
             }
+        },
+        onEditLayout = {
+            isPausedMenuOpen = false
+            isEditingLayout = true
+            showTouchControls = true
+            selectedLayoutSlot = TouchControlSlot.DPAD
         },
         onReset = {
             retroView?.reset()
@@ -211,11 +260,19 @@ class EmulatorActivity : ComponentActivity() {
         },
     )
 
-    private fun togglePauseMenu() {
-        isPausedMenuOpen = !isPausedMenuOpen
+    private fun togglePauseMenu(exitEditMode: Boolean = false) {
+        if (exitEditMode) {
+            isEditingLayout = false
+            isPausedMenuOpen = false
+            val velaApp = application as VelaApplication
+            lifecycleScope.launch(Dispatchers.IO) { velaApp.touchLayoutStorage.save(game.systemId, touchLayout) }
+        } else {
+            isPausedMenuOpen = !isPausedMenuOpen
+        }
         statusNotice = null
-        retroView?.audioEnabled = !isPausedMenuOpen
-        retroView?.frameSpeed = if (isPausedMenuOpen) 0 else if (fastForward) 2 else 1
+        val paused = isPausedMenuOpen || isEditingLayout
+        retroView?.audioEnabled = !paused
+        retroView?.frameSpeed = if (paused) 0 else if (fastForward) 2 else 1
     }
 
     private fun handleStateSlot(slot: Int, save: Boolean) {
@@ -271,6 +328,22 @@ class EmulatorActivity : ComponentActivity() {
         }
     }
 }
+
+private fun configureImmersiveWindow(activity: ComponentActivity) {
+    activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    WindowCompat.setDecorFitsSystemWindows(activity.window, false)
+    WindowInsetsControllerCompat(activity.window, activity.window.decorView).apply {
+        hide(WindowInsetsCompat.Type.systemBars())
+        systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+    }
+}
+
+private fun buildTouchInput(retroViewProvider: () -> GLRetroView?): TouchGamepadInput = TouchGamepadInput(
+    onKeyEvent = { action, keyCode -> retroViewProvider()?.sendKeyEvent(action, keyCode, 0) },
+    onDpadAxis = { x, y -> retroViewProvider()?.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, x, y, 0) },
+    onAnalogLeft = { x, y -> retroViewProvider()?.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT, x, y, 0) },
+    onAnalogRight = { x, y -> retroViewProvider()?.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT, x, y, 0) },
+)
 
 private fun persistSramSafely(velaApp: VelaApplication, gameId: String, view: GLRetroView?) {
     if (view == null) return

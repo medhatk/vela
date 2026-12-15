@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.medhatk.vela.emulation.TouchControlSlot
 import kotlin.math.hypot
 
 /**
@@ -42,43 +43,64 @@ import kotlin.math.hypot
 @Composable
 internal fun BoxScope.N64TouchControls(
     input: TouchGamepadInput,
+    editState: TouchOverlayEditState,
 ) {
     var dpadMode by remember { mutableStateOf(false) }
 
-    N64LeftTriggers(onKeyEvent = input.onKeyEvent, modifier = Modifier.align(Alignment.TopStart))
-    HoldPillButton(
-        label = "R",
-        keyCode = KeyEvent.KEYCODE_BUTTON_R1,
-        width = 82.dp,
-        onKeyEvent = input.onKeyEvent,
-        modifier = Modifier.align(Alignment.TopEnd).padding(top = 6.dp),
-    )
-    if (dpadMode) {
-        TouchDpad(
-            onAxisChange = input.onDpadAxis,
-            modifier = Modifier.align(Alignment.BottomStart).padding(bottom = 14.dp),
-        )
-    } else {
-        VirtualAnalogStick(
-            onAxisChange = input.onAnalogLeft,
-            modifier = Modifier.align(Alignment.BottomStart).padding(bottom = 14.dp),
+    EditableControlSlot(TouchControlSlot.LEFT_TRIGGER, editState, Modifier.align(Alignment.TopStart)) {
+        N64LeftTriggers(onKeyEvent = input.onKeyEvent)
+    }
+    EditableControlSlot(
+        TouchControlSlot.RIGHT_TRIGGER,
+        editState,
+        Modifier.align(Alignment.TopEnd).padding(top = 6.dp),
+    ) {
+        HoldPillButton("R", KeyEvent.KEYCODE_BUTTON_R1, width = 82.dp, onKeyEvent = input.onKeyEvent)
+    }
+    EditableControlSlot(
+        if (dpadMode) TouchControlSlot.DPAD else TouchControlSlot.ANALOG,
+        editState,
+        Modifier.align(Alignment.BottomStart).padding(bottom = 14.dp),
+    ) {
+        if (dpadMode) {
+            TouchDpad(onAxisChange = input.onDpadAxis)
+        } else {
+            VirtualAnalogStick(onAxisChange = input.onAnalogLeft)
+        }
+    }
+    EditableControlSlot(
+        TouchControlSlot.C_BUTTONS,
+        editState,
+        Modifier.align(Alignment.BottomEnd).padding(bottom = 92.dp, end = 6.dp),
+    ) {
+        N64CButtonsPad(onAnalogRight = input.onAnalogRight)
+    }
+    EditableControlSlot(
+        TouchControlSlot.FACE_BUTTONS,
+        editState,
+        Modifier.align(Alignment.BottomEnd).padding(bottom = 14.dp),
+    ) {
+        // Mupen64Plus-Next maps N64 B -> RetroPad Y (KEYCODE_BUTTON_Y) and N64 A -> RetroPad B (KEYCODE_BUTTON_B).
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            HoldCircleButton("B", KeyEvent.KEYCODE_BUTTON_Y, input.onKeyEvent)
+            HoldCircleButton("A", KeyEvent.KEYCODE_BUTTON_B, input.onKeyEvent)
+        }
+    }
+    EditableControlSlot(
+        TouchControlSlot.META_BAR,
+        editState,
+        Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
+    ) {
+        N64BottomCenterBar(
+            dpadMode = dpadMode,
+            onToggleDpadMode = {
+                input.onAnalogLeft(0f, 0f)
+                input.onDpadAxis(0f, 0f)
+                dpadMode = !dpadMode
+            },
+            onKeyEvent = input.onKeyEvent,
         )
     }
-    N64RightCluster(
-        onKeyEvent = input.onKeyEvent,
-        onAnalogRight = input.onAnalogRight,
-        modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 12.dp),
-    )
-    N64BottomCenterBar(
-        dpadMode = dpadMode,
-        onToggleDpadMode = {
-            input.onAnalogLeft(0f, 0f)
-            input.onDpadAxis(0f, 0f)
-            dpadMode = !dpadMode
-        },
-        onKeyEvent = input.onKeyEvent,
-        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
-    )
 }
 
 @Composable
@@ -140,26 +162,6 @@ internal fun VirtualAnalogStick(
                 .background(Color.White.copy(alpha = 0.32f))
                 .border(1.5.dp, Color.White.copy(alpha = 0.72f), CircleShape),
         )
-    }
-}
-
-@Composable
-private fun N64RightCluster(
-    onKeyEvent: (Int, Int) -> Unit,
-    onAnalogRight: (Float, Float) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        N64CButtonsPad(onAnalogRight = onAnalogRight)
-        // Mupen64Plus-Next maps N64 B -> RetroPad Y (KEYCODE_BUTTON_Y) and N64 A -> RetroPad B (KEYCODE_BUTTON_B).
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            HoldCircleButton("B", KeyEvent.KEYCODE_BUTTON_Y, onKeyEvent)
-            HoldCircleButton("A", KeyEvent.KEYCODE_BUTTON_B, onKeyEvent)
-        }
     }
 }
 

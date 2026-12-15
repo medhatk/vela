@@ -171,4 +171,22 @@
     <string name="emu_state_failed">Could not save state (slot %1$d)</string>
     <string name="emu_state_loaded">Loaded slot %1$d</string>
     <string name="emu_state_empty">Slot %1$d is empty</string>
+    <string name="emu_graphics_title">Graphics quality</string>
+    <string name="emu_graphics_subtitle">Lower quality improves speed on slower devices; higher presets sharpen 3D games</string>
+    <string name="emu_quality_low">1x Low</string>
+    <string name="emu_quality_balanced">2x Balanced</string>
+    <string name="emu_quality_high">3x High</string>
+    <string name="emu_quality_ultra">4x Ultra</string>
+    <string name="emu_graphics_applied">Graphics set to %1$s (reset game if resolution unchanged)</string>
+    <string name="emu_shader_title">Display filter</string>
+    <string name="emu_shader_default">Smooth</string>
+    <string name="emu_shader_sharp">Sharp</string>
+    <string name="emu_shader_lcd">LCD</string>
+    <string name="emu_shader_crt">CRT</string>
+    <string name="emu_edit_layout">Edit layout</string>
+    <string name="emu_layout_editor_status">%1$s · Size %2$d%% · Opacity %3$d%%</string>
+    <string name="emu_layout_size_down">Size −</string>
+    <string name="emu_layout_size_up">Size +</string>
+    <string name="emu_layout_opacity_down">Opacity −</string>
+    <string name="emu_layout_opacity_up">Opacity +</string>
 </resources>

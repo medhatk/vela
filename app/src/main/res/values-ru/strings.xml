@@ -167,4 +167,22 @@
     <string name="emu_state_failed">Не удалось сохранить (слот %1$d)</string>
     <string name="emu_state_loaded">Загружен слот %1$d</string>
     <string name="emu_state_empty">Слот %1$d пуст</string>
+    <string name="emu_graphics_title">Качество графики</string>
+    <string name="emu_graphics_subtitle">Низкое качество ускоряет игры на слабых устройствах</string>
+    <string name="emu_quality_low">1x Низкое</string>
+    <string name="emu_quality_balanced">2x Баланс</string>
+    <string name="emu_quality_high">3x Высокое</string>
+    <string name="emu_quality_ultra">4x Ультра</string>
+    <string name="emu_graphics_applied">Графика: %1$s (перезапустите игру при необходимости)</string>
+    <string name="emu_shader_title">Фильтр экрана</string>
+    <string name="emu_shader_default">Плавный</string>
+    <string name="emu_shader_sharp">Чёткий</string>
+    <string name="emu_shader_lcd">LCD</string>
+    <string name="emu_shader_crt">CRT</string>
+    <string name="emu_edit_layout">Изменить кнопки</string>
+    <string name="emu_layout_editor_status">%1$s · Размер %2$d%% · Прозрачность %3$d%%</string>
+    <string name="emu_layout_size_down">Размер −</string>
+    <string name="emu_layout_size_up">Размер +</string>
+    <string name="emu_layout_opacity_down">Прозр. −</string>
+    <string name="emu_layout_opacity_up">Прозр. +</string>
 </resources>

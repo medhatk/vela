@@ -520,6 +520,8 @@ private fun transformAppearanceSetting(
     is SettingsIntent.SetHideDuplicateApps -> current.copy(hideDuplicateApps = intent.enabled)
     is SettingsIntent.SetEnableGamePreviews -> current.copy(enableGamePreviews = intent.enabled)
     is SettingsIntent.SetShowTouchControls -> current.copy(showTouchControls = intent.enabled)
+    is SettingsIntent.SetEmulatorGraphicsQuality -> current.copy(emulatorGraphicsQuality = intent.quality)
+    is SettingsIntent.SetEmulatorShaderPreset -> current.copy(emulatorShaderPreset = intent.shader)
     is SettingsIntent.SelectTheme -> current.copy(themeId = intent.themeId)
     SettingsIntent.ClearWallpaper -> current.copy(launcherWallpaperUri = null)
     else -> current

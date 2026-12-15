@@ -29,6 +29,7 @@ internal data class EmulatorPlayerContent(
     val preparedData: GLRetroViewData?,
     val errorMessage: String?,
     val isPausedMenuOpen: Boolean,
+    val editState: TouchOverlayEditState,
     val pauseState: EmulatorPauseState,
 )
 
@@ -60,9 +61,10 @@ internal fun EmulatorPlayerHost(
                     layout = state.controllerLayout,
                     showControls = state.pauseState.showTouchControls && !state.isPausedMenuOpen,
                     input = touchInput,
+                    editState = state.editState,
                     onOpenMenu = onOpenMenu,
                 )
-                if (state.isPausedMenuOpen) {
+                if (state.isPausedMenuOpen && !state.editState.isEditMode) {
                     EmulatorPauseOverlay(state = state.pauseState, callbacks = pauseCallbacks)
                 }
             }

@@ -3,6 +3,8 @@ package org.medhatk.vela.domain
 import kotlinx.coroutines.flow.Flow
 import org.medhatk.vela.core.input.VelaTab
 import org.medhatk.vela.core.theme.VelaThemeId
+import org.medhatk.vela.emulation.EmulatorGraphicsQuality
+import org.medhatk.vela.emulation.EmulatorShaderPreset
 
 enum class BatteryDisplayMode(val rawValue: Int) {
     ICON_ONLY(0),
@@ -46,6 +48,8 @@ data class LauncherSettings(
     val launcherWallpaperUri: String? = null,
     val biosFolderUri: String? = null,
     val showTouchControls: Boolean = true,
+    val emulatorGraphicsQuality: EmulatorGraphicsQuality = EmulatorGraphicsQuality.BALANCED,
+    val emulatorShaderPreset: EmulatorShaderPreset = EmulatorShaderPreset.DEFAULT,
 )
 
 interface LauncherSettingsRepository {

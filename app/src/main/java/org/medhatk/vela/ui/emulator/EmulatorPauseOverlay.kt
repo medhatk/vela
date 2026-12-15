@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +29,8 @@ import org.medhatk.vela.R
 import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.core.ui.VelaActionGlyph
 import org.medhatk.vela.core.ui.VelaTouchPill
+import org.medhatk.vela.emulation.EmulatorGraphicsQuality
+import org.medhatk.vela.emulation.EmulatorShaderPreset
 import org.medhatk.vela.ui.media.TransportButton
 
 internal data class EmulatorPauseState(
@@ -34,6 +38,9 @@ internal data class EmulatorPauseState(
     val coreSubtitle: String,
     val fastForward: Boolean,
     val showTouchControls: Boolean,
+    val graphicsQuality: EmulatorGraphicsQuality,
+    val resolutionHint: String,
+    val shaderPreset: EmulatorShaderPreset,
     val populatedSlots: Set<Int>,
     val statusNotice: String?,
 )
@@ -42,8 +49,11 @@ internal data class EmulatorPauseCallbacks(
     val onResume: () -> Unit,
     val onSaveSlot: (Int) -> Unit,
     val onLoadSlot: (Int) -> Unit,
+    val onSelectQuality: (EmulatorGraphicsQuality) -> Unit,
+    val onSelectShader: (EmulatorShaderPreset) -> Unit,
     val onToggleFastForward: () -> Unit,
     val onToggleTouchControls: () -> Unit,
+    val onEditLayout: () -> Unit,
     val onReset: () -> Unit,
     val onExit: () -> Unit,
 )
@@ -90,6 +100,7 @@ internal fun EmulatorPauseOverlay(
                 populatedSlots = state.populatedSlots,
                 onClickSlot = callbacks.onLoadSlot,
             )
+            PauseGraphicsSection(state = state, callbacks = callbacks)
             PauseActionsRow(state = state, callbacks = callbacks)
         }
     }
@@ -148,26 +159,79 @@ private fun SaveLoadRow(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PauseGraphicsSection(
+    state: EmulatorPauseState,
+    callbacks: EmulatorPauseCallbacks,
+) {
+    val theme = VelaTheme.spec
+    val qualities = listOf(
+        EmulatorGraphicsQuality.LOW to R.string.emu_quality_low,
+        EmulatorGraphicsQuality.BALANCED to R.string.emu_quality_balanced,
+        EmulatorGraphicsQuality.HIGH to R.string.emu_quality_high,
+        EmulatorGraphicsQuality.ULTRA to R.string.emu_quality_ultra,
+    )
+    val shaders = listOf(
+        EmulatorShaderPreset.DEFAULT to R.string.emu_shader_default,
+        EmulatorShaderPreset.SHARP to R.string.emu_shader_sharp,
+        EmulatorShaderPreset.LCD to R.string.emu_shader_lcd,
+        EmulatorShaderPreset.CRT to R.string.emu_shader_crt,
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = "${stringResource(R.string.emu_graphics_title)} · ${state.resolutionHint}",
+            color = theme.ink.textPrimary,
+            style = VelaTheme.typography.titleMedium,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            qualities.forEach { (preset, labelRes) ->
+                TransportButton(
+                    label = stringResource(labelRes),
+                    active = state.graphicsQuality == preset,
+                    onClick = { callbacks.onSelectQuality(preset) },
+                )
+            }
+        }
+        Text(
+            text = stringResource(R.string.emu_shader_title),
+            color = theme.ink.textSecondary,
+            style = VelaTheme.typography.label,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            shaders.forEach { (preset, labelRes) ->
+                TransportButton(
+                    label = stringResource(labelRes),
+                    active = state.shaderPreset == preset,
+                    onClick = { callbacks.onSelectShader(preset) },
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PauseActionsRow(
     state: EmulatorPauseState,
     callbacks: EmulatorPauseCallbacks,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            val speedLabel = if (state.fastForward) {
-                stringResource(R.string.emu_speed_2x)
-            } else {
-                stringResource(R.string.emu_speed_1x)
-            }
+            val speedLabel = stringResource(if (state.fastForward) R.string.emu_speed_2x else R.string.emu_speed_1x)
             TransportButton(label = speedLabel, active = state.fastForward, onClick = callbacks.onToggleFastForward)
             TransportButton(
                 label = stringResource(R.string.emu_touch_controls),
                 active = state.showTouchControls,
                 onClick = callbacks.onToggleTouchControls,
+            )
+            TransportButton(
+                label = stringResource(R.string.emu_edit_layout),
+                onClick = callbacks.onEditLayout,
             )
         }
         Row(

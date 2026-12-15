@@ -26,6 +26,7 @@ import org.medhatk.vela.domain.VideoProgressRepository
 import org.medhatk.vela.emulation.BiosSyncManager
 import org.medhatk.vela.emulation.EmulatorSaveStorage
 import org.medhatk.vela.emulation.RomLibraryScanner
+import org.medhatk.vela.emulation.TouchLayoutStorage
 import org.medhatk.vela.extras.ExternalMediaMonitor
 import org.medhatk.vela.extras.SafFileRepository
 import org.medhatk.vela.media.Media3MusicController
@@ -90,6 +91,9 @@ class VelaApplication : Application() {
     lateinit var emulatorSaveStorage: EmulatorSaveStorage
         private set
 
+    lateinit var touchLayoutStorage: TouchLayoutStorage
+        private set
+
     private lateinit var database: VelaDatabase
     private lateinit var launcherAppsRepository: LauncherAppsRepository
 
@@ -119,6 +123,7 @@ class VelaApplication : Application() {
         biosSyncManager = BiosSyncManager(this)
         romLibraryScanner = RomLibraryScanner(this)
         emulatorSaveStorage = EmulatorSaveStorage(this)
+        touchLayoutStorage = TouchLayoutStorage(this)
         mediaLibraryRepository = MediaStoreRepository(this)
         mediaArtworkLoader = MediaArtworkLoader(this)
         musicController = Media3MusicController(this)

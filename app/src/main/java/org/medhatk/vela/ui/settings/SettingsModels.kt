@@ -4,6 +4,8 @@ import org.medhatk.vela.core.theme.VelaThemeId
 import org.medhatk.vela.domain.BatteryDisplayMode
 import org.medhatk.vela.domain.ClockFormatMode
 import org.medhatk.vela.emulation.EmulatedSystemId
+import org.medhatk.vela.emulation.EmulatorGraphicsQuality
+import org.medhatk.vela.emulation.EmulatorShaderPreset
 
 enum class SettingsPage {
     SYSTEM,
@@ -49,4 +51,6 @@ sealed interface SettingsIntent {
     data class RescanRomFolder(val systemId: EmulatedSystemId) : SettingsIntent
     data class AddSingleRom(val systemId: EmulatedSystemId) : SettingsIntent
     data class SetShowTouchControls(val enabled: Boolean) : SettingsIntent
+    data class SetEmulatorGraphicsQuality(val quality: EmulatorGraphicsQuality) : SettingsIntent
+    data class SetEmulatorShaderPreset(val shader: EmulatorShaderPreset) : SettingsIntent
 }

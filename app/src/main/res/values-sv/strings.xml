@@ -165,4 +165,22 @@
     <string name="emu_state_failed">Kunde inte spara (plats %1$d)</string>
     <string name="emu_state_loaded">Laddade plats %1$d</string>
     <string name="emu_state_empty">Plats %1$d är tom</string>
+    <string name="emu_graphics_title">Grafikkvalitet</string>
+    <string name="emu_graphics_subtitle">Lägre kvalitet ger högre prestanda på långsammare enheter</string>
+    <string name="emu_quality_low">1x Låg</string>
+    <string name="emu_quality_balanced">2x Balanserad</string>
+    <string name="emu_quality_high">3x Hög</string>
+    <string name="emu_quality_ultra">4x Ultra</string>
+    <string name="emu_graphics_applied">Grafik satt till %1$s (starta om spelet vid behov)</string>
+    <string name="emu_shader_title">Bildfilter</string>
+    <string name="emu_shader_default">Mjuk</string>
+    <string name="emu_shader_sharp">Skarp</string>
+    <string name="emu_shader_lcd">LCD</string>
+    <string name="emu_shader_crt">CRT</string>
+    <string name="emu_edit_layout">Ändra layout</string>
+    <string name="emu_layout_editor_status">%1$s · Storlek %2$d%% · Opacitet %3$d%%</string>
+    <string name="emu_layout_size_down">Storlek −</string>
+    <string name="emu_layout_size_up">Storlek +</string>
+    <string name="emu_layout_opacity_down">Opacitet −</string>
+    <string name="emu_layout_opacity_up">Opacitet +</string>
 </resources>

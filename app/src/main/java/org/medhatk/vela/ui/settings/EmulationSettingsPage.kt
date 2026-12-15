@@ -22,6 +22,8 @@ import org.medhatk.vela.core.theme.VelaTheme
 import org.medhatk.vela.domain.LauncherSettings
 import org.medhatk.vela.emulation.EmulatorCoreRegistry
 import org.medhatk.vela.emulation.EmulatorCoreSpec
+import org.medhatk.vela.emulation.EmulatorGraphicsQuality
+import org.medhatk.vela.emulation.EmulatorShaderPreset
 import org.medhatk.vela.ui.media.TransportButton
 
 @Composable
@@ -40,6 +42,12 @@ internal fun EmulationSettingsPage(
         TouchControlsToggleCard(
             enabled = settings.showTouchControls,
             onToggle = { onIntent(SettingsIntent.SetShowTouchControls(!settings.showTouchControls)) },
+        )
+        EmulatorGraphicsCard(
+            quality = settings.emulatorGraphicsQuality,
+            shader = settings.emulatorShaderPreset,
+            onSelectQuality = { onIntent(SettingsIntent.SetEmulatorGraphicsQuality(it)) },
+            onSelectShader = { onIntent(SettingsIntent.SetEmulatorShaderPreset(it)) },
         )
         EmulatorCoreRegistry.allCores.forEach { spec ->
             SystemCoreCard(
@@ -116,6 +124,77 @@ private fun TouchControlsToggleCard(enabled: Boolean, onToggle: () -> Unit) {
             active = enabled,
             onClick = onToggle,
         )
+    }
+}
+
+@Composable
+private fun EmulatorGraphicsCard(
+    quality: EmulatorGraphicsQuality,
+    shader: EmulatorShaderPreset,
+    onSelectQuality: (EmulatorGraphicsQuality) -> Unit,
+    onSelectShader: (EmulatorShaderPreset) -> Unit,
+) {
+    val theme = VelaTheme.spec
+    val shape = RoundedCornerShape(14.dp)
+    val qualities = listOf(
+        EmulatorGraphicsQuality.LOW to R.string.emu_quality_low,
+        EmulatorGraphicsQuality.BALANCED to R.string.emu_quality_balanced,
+        EmulatorGraphicsQuality.HIGH to R.string.emu_quality_high,
+        EmulatorGraphicsQuality.ULTRA to R.string.emu_quality_ultra,
+    )
+    val shaders = listOf(
+        EmulatorShaderPreset.DEFAULT to R.string.emu_shader_default,
+        EmulatorShaderPreset.SHARP to R.string.emu_shader_sharp,
+        EmulatorShaderPreset.LCD to R.string.emu_shader_lcd,
+        EmulatorShaderPreset.CRT to R.string.emu_shader_crt,
+    )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(theme.surface.panel)
+            .border(1.dp, theme.surface.border, shape)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.emu_graphics_title),
+            color = theme.ink.textPrimary,
+            style = VelaTheme.typography.titleMedium,
+        )
+        Text(
+            text = stringResource(R.string.emu_graphics_subtitle),
+            color = theme.ink.textSecondary,
+            style = VelaTheme.typography.label,
+        )
+        PresetChoiceRow(items = qualities, selected = quality, onSelect = onSelectQuality)
+        Text(
+            text = stringResource(R.string.emu_shader_title),
+            color = theme.ink.textPrimary,
+            style = VelaTheme.typography.label,
+        )
+        PresetChoiceRow(items = shaders, selected = shader, onSelect = onSelectShader)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun <T> PresetChoiceRow(
+    items: List<Pair<T, Int>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items.forEach { (value, labelRes) ->
+            TransportButton(
+                label = stringResource(labelRes),
+                active = selected == value,
+                onClick = { onSelect(value) },
+            )
+        }
     }
 }
 

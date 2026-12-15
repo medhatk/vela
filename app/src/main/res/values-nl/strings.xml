@@ -165,4 +165,22 @@
     <string name="emu_state_failed">Opslaan mislukt (slot %1$d)</string>
     <string name="emu_state_loaded">Slot %1$d geladen</string>
     <string name="emu_state_empty">Slot %1$d is leeg</string>
+    <string name="emu_graphics_title">Grafische kwaliteit</string>
+    <string name="emu_graphics_subtitle">Lagere kwaliteit verbetert prestaties op tragere apparaten</string>
+    <string name="emu_quality_low">1x Laag</string>
+    <string name="emu_quality_balanced">2x Gebalanceerd</string>
+    <string name="emu_quality_high">3x Hoog</string>
+    <string name="emu_quality_ultra">4x Ultra</string>
+    <string name="emu_graphics_applied">Graphics ingesteld op %1$s (herstart indien nodig)</string>
+    <string name="emu_shader_title">Beeldfilter</string>
+    <string name="emu_shader_default">Vloeiend</string>
+    <string name="emu_shader_sharp">Scherp</string>
+    <string name="emu_shader_lcd">LCD</string>
+    <string name="emu_shader_crt">CRT</string>
+    <string name="emu_edit_layout">Indeling bewerken</string>
+    <string name="emu_layout_editor_status">%1$s · Grootte %2$d%% · Dekking %3$d%%</string>
+    <string name="emu_layout_size_down">Grootte −</string>
+    <string name="emu_layout_size_up">Grootte +</string>
+    <string name="emu_layout_opacity_down">Dekking −</string>
+    <string name="emu_layout_opacity_up">Dekking +</string>
 </resources>

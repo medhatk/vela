@@ -30,13 +30,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.medhatk.vela.R
 import org.medhatk.vela.emulation.ControllerLayoutType
+import org.medhatk.vela.emulation.TouchControlSlot
 import kotlin.math.abs
 
 private const val DPAD_DEADZONE = 0.24f
@@ -53,64 +56,72 @@ internal fun TouchGamepadOverlay(
     layout: ControllerLayoutType,
     showControls: Boolean,
     input: TouchGamepadInput,
+    editState: TouchOverlayEditState,
     onOpenMenu: () -> Unit,
 ) {
+    var containerSize by remember { mutableStateOf(IntSize.Zero) }
+    val resolvedEdit = editState.copy(containerSizePx = containerSize)
+
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .onSizeChanged { containerSize = it }
             .padding(horizontal = 20.dp, vertical = 14.dp),
     ) {
-        MenuPillButton(
-            onClick = onOpenMenu,
-            modifier = Modifier.align(Alignment.TopCenter),
-        )
-        if (showControls) {
+        if (resolvedEdit.isEditMode) {
+            TouchLayoutEditorBar(
+                editState = resolvedEdit,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
+        } else {
+            MenuPillButton(
+                onClick = onOpenMenu,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
+        }
+        if (showControls || resolvedEdit.isEditMode) {
             when (layout) {
-                ControllerLayoutType.DUAL_SHOULDER_4FACE -> Ps1TouchControls(input = input)
-                ControllerLayoutType.N64_ANALOG_C_CLUSTER -> N64TouchControls(input = input)
-                ControllerLayoutType.GBA_SHOULDER_2FACE -> GbaTouchControls(input = input)
-                ControllerLayoutType.PSP_ANALOG_DPAD_4FACE -> PspTouchControls(input = input)
+                ControllerLayoutType.DUAL_SHOULDER_4FACE -> Ps1TouchControls(input = input, editState = resolvedEdit)
+                ControllerLayoutType.N64_ANALOG_C_CLUSTER -> N64TouchControls(input = input, editState = resolvedEdit)
+                ControllerLayoutType.GBA_SHOULDER_2FACE -> GbaTouchControls(input = input, editState = resolvedEdit)
+                ControllerLayoutType.PSP_ANALOG_DPAD_4FACE -> PspTouchControls(input = input, editState = resolvedEdit)
             }
         }
     }
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.BoxScope.Ps1TouchControls(input: TouchGamepadInput) {
-    ShoulderCluster(
-        topLabel = "L2",
-        topKey = KeyEvent.KEYCODE_BUTTON_L2,
-        bottomLabel = "L1",
-        bottomKey = KeyEvent.KEYCODE_BUTTON_L1,
-        onKeyEvent = input.onKeyEvent,
-        modifier = Modifier.align(Alignment.TopStart),
-    )
-    ShoulderCluster(
-        topLabel = "R2",
-        topKey = KeyEvent.KEYCODE_BUTTON_R2,
-        bottomLabel = "R1",
-        bottomKey = KeyEvent.KEYCODE_BUTTON_R1,
-        onKeyEvent = input.onKeyEvent,
-        modifier = Modifier.align(Alignment.TopEnd),
-    )
-    TouchDpad(
-        onAxisChange = input.onDpadAxis,
-        modifier = Modifier
-            .align(Alignment.BottomStart)
-            .padding(bottom = 14.dp),
-    )
-    FaceButtonsCluster(
-        onKeyEvent = input.onKeyEvent,
-        modifier = Modifier
-            .align(Alignment.BottomEnd)
-            .padding(bottom = 14.dp),
-    )
-    CenterMetaButtons(
-        onKeyEvent = input.onKeyEvent,
-        modifier = Modifier
-            .align(Alignment.BottomCenter)
-            .padding(bottom = 12.dp),
-    )
+private fun androidx.compose.foundation.layout.BoxScope.Ps1TouchControls(
+    input: TouchGamepadInput,
+    editState: TouchOverlayEditState,
+) {
+    EditableControlSlot(TouchControlSlot.LEFT_TRIGGER, editState, Modifier.align(Alignment.TopStart)) {
+        ShoulderCluster("L2", KeyEvent.KEYCODE_BUTTON_L2, "L1", KeyEvent.KEYCODE_BUTTON_L1, input.onKeyEvent)
+    }
+    EditableControlSlot(TouchControlSlot.RIGHT_TRIGGER, editState, Modifier.align(Alignment.TopEnd)) {
+        ShoulderCluster("R2", KeyEvent.KEYCODE_BUTTON_R2, "R1", KeyEvent.KEYCODE_BUTTON_R1, input.onKeyEvent)
+    }
+    EditableControlSlot(
+        TouchControlSlot.DPAD,
+        editState,
+        Modifier.align(Alignment.BottomStart).padding(bottom = 14.dp),
+    ) {
+        TouchDpad(onAxisChange = input.onDpadAxis)
+    }
+    EditableControlSlot(
+        TouchControlSlot.FACE_BUTTONS,
+        editState,
+        Modifier.align(Alignment.BottomEnd).padding(bottom = 14.dp),
+    ) {
+        FaceButtonsCluster(onKeyEvent = input.onKeyEvent)
+    }
+    EditableControlSlot(
+        TouchControlSlot.META_BAR,
+        editState,
+        Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
+    ) {
+        CenterMetaButtons(onKeyEvent = input.onKeyEvent)
+    }
 }
 
 @Composable

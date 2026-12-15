@@ -165,4 +165,22 @@
     <string name="emu_state_failed">Échec de sauvegarde (emplacement %1$d)</string>
     <string name="emu_state_loaded">Emplacement %1$d chargé</string>
     <string name="emu_state_empty">L’emplacement %1$d est vide</string>
+    <string name="emu_graphics_title">Qualité graphique</string>
+    <string name="emu_graphics_subtitle">Une qualité réduite accélère les jeux sur les appareils modestes</string>
+    <string name="emu_quality_low">1x Basse</string>
+    <string name="emu_quality_balanced">2x Équilibrée</string>
+    <string name="emu_quality_high">3x Haute</string>
+    <string name="emu_quality_ultra">4x Ultra</string>
+    <string name="emu_graphics_applied">Graphismes réglés sur %1$s (redémarrez si besoin)</string>
+    <string name="emu_shader_title">Filtre d\'affichage</string>
+    <string name="emu_shader_default">Doux</string>
+    <string name="emu_shader_sharp">Net</string>
+    <string name="emu_shader_lcd">LCD</string>
+    <string name="emu_shader_crt">CRT</string>
+    <string name="emu_edit_layout">Modifier la disposition</string>
+    <string name="emu_layout_editor_status">%1$s · Taille %2$d%% · Opacité %3$d%%</string>
+    <string name="emu_layout_size_down">Taille −</string>
+    <string name="emu_layout_size_up">Taille +</string>
+    <string name="emu_layout_opacity_down">Opacité −</string>
+    <string name="emu_layout_opacity_up">Opacité +</string>
 </resources>

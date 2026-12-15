@@ -165,4 +165,22 @@
     <string name="emu_state_failed">保存に失敗しました (スロット %1$d)</string>
     <string name="emu_state_loaded">スロット %1$d を読み込みました</string>
     <string name="emu_state_empty">スロット %1$d は空です</string>
+    <string name="emu_graphics_title">グラフィック品質</string>
+    <string name="emu_graphics_subtitle">低設定で軽量動作、高設定で3Dゲームを高解像度表示</string>
+    <string name="emu_quality_low">1x 低</string>
+    <string name="emu_quality_balanced">2x バランス</string>
+    <string name="emu_quality_high">3x 高</string>
+    <string name="emu_quality_ultra">4x ウルトラ</string>
+    <string name="emu_graphics_applied">グラフィックを %1$s に設定しました（変わらない場合はリセット）</string>
+    <string name="emu_shader_title">画面フィルター</string>
+    <string name="emu_shader_default">滑らか</string>
+    <string name="emu_shader_sharp">シャープ</string>
+    <string name="emu_shader_lcd">LCD</string>
+    <string name="emu_shader_crt">CRT</string>
+    <string name="emu_edit_layout">配置を編集</string>
+    <string name="emu_layout_editor_status">%1$s · サイズ %2$d%% · 透明度 %3$d%%</string>
+    <string name="emu_layout_size_down">サイズ −</string>
+    <string name="emu_layout_size_up">サイズ +</string>
+    <string name="emu_layout_opacity_down">透明度 −</string>
+    <string name="emu_layout_opacity_up">透明度 +</string>
 </resources>

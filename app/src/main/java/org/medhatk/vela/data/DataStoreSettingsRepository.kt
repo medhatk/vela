@@ -19,6 +19,8 @@ import org.medhatk.vela.domain.ClockFormatMode
 import org.medhatk.vela.domain.LauncherSettings
 import org.medhatk.vela.domain.LauncherSettingsRepository
 import org.medhatk.vela.domain.LibrarySortMode
+import org.medhatk.vela.emulation.EmulatorGraphicsQuality
+import org.medhatk.vela.emulation.EmulatorShaderPreset
 
 private val Context.velaSettingsStore: DataStore<Preferences> by preferencesDataStore(name = "vela_settings")
 
@@ -68,6 +70,12 @@ class DataStoreSettingsRepository(
             launcherWallpaperUri = prefs[KEY_LAUNCHER_WALLPAPER_URI],
             biosFolderUri = prefs[KEY_BIOS_FOLDER_URI],
             showTouchControls = prefOr(prefs, KEY_SHOW_TOUCH_CONTROLS, true),
+            emulatorGraphicsQuality = EmulatorGraphicsQuality.fromRaw(
+                prefOr(prefs, KEY_EMU_GRAPHICS_QUALITY, EmulatorGraphicsQuality.BALANCED.rawValue),
+            ),
+            emulatorShaderPreset = EmulatorShaderPreset.fromRaw(
+                prefOr(prefs, KEY_EMU_SHADER_PRESET, EmulatorShaderPreset.DEFAULT.rawValue),
+            ),
         )
     }
 
@@ -88,6 +96,8 @@ class DataStoreSettingsRepository(
         prefs[KEY_LIBRARY_SORT] = value.librarySortMode.rawValue
         prefs[KEY_LAST_TAB] = value.lastTab.storageKey
         prefs[KEY_SHOW_TOUCH_CONTROLS] = value.showTouchControls
+        prefs[KEY_EMU_GRAPHICS_QUALITY] = value.emulatorGraphicsQuality.rawValue
+        prefs[KEY_EMU_SHADER_PRESET] = value.emulatorShaderPreset.rawValue
         setOrRemove(prefs, KEY_LANGUAGE_TAG, value.languageTag.ifBlank { null })
         setOrRemove(prefs, KEY_LAST_SELECTED_KEY, value.lastSelectedKey)
         setOrRemove(prefs, KEY_GAMES_CATEGORY_ID, value.gamesCategoryId)
@@ -123,5 +133,7 @@ class DataStoreSettingsRepository(
         val KEY_LAUNCHER_WALLPAPER_URI = stringPreferencesKey("launcher_wallpaper_uri")
         val KEY_BIOS_FOLDER_URI = stringPreferencesKey("bios_folder_uri")
         val KEY_SHOW_TOUCH_CONTROLS = booleanPreferencesKey("show_touch_controls")
+        val KEY_EMU_GRAPHICS_QUALITY = intPreferencesKey("emu_graphics_quality")
+        val KEY_EMU_SHADER_PRESET = intPreferencesKey("emu_shader_preset")
     }
 }

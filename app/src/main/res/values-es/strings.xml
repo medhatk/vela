@@ -165,4 +165,22 @@
     <string name="emu_state_failed">Error al guardar (ranura %1$d)</string>
     <string name="emu_state_loaded">Ranura %1$d cargada</string>
     <string name="emu_state_empty">La ranura %1$d está vacía</string>
+    <string name="emu_graphics_title">Calidad gráfica</string>
+    <string name="emu_graphics_subtitle">Menor calidad mejora la fluidez en dispositivos modestos</string>
+    <string name="emu_quality_low">1x Baja</string>
+    <string name="emu_quality_balanced">2x Equilibrada</string>
+    <string name="emu_quality_high">3x Alta</string>
+    <string name="emu_quality_ultra">4x Ultra</string>
+    <string name="emu_graphics_applied">Gráficos en %1$s (reinicia si no cambia la resolución)</string>
+    <string name="emu_shader_title">Filtro de pantalla</string>
+    <string name="emu_shader_default">Suave</string>
+    <string name="emu_shader_sharp">Nítido</string>
+    <string name="emu_shader_lcd">LCD</string>
+    <string name="emu_shader_crt">CRT</string>
+    <string name="emu_edit_layout">Editar controles</string>
+    <string name="emu_layout_editor_status">%1$s · Tamaño %2$d%% · Opacidad %3$d%%</string>
+    <string name="emu_layout_size_down">Tamaño −</string>
+    <string name="emu_layout_size_up">Tamaño +</string>
+    <string name="emu_layout_opacity_down">Opacidad −</string>
+    <string name="emu_layout_opacity_up">Opacidad +</string>
 </resources>

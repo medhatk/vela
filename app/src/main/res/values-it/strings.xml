@@ -165,4 +165,22 @@
     <string name="emu_state_failed">Salvataggio fallito (slot %1$d)</string>
     <string name="emu_state_loaded">Slot %1$d caricato</string>
     <string name="emu_state_empty">Lo slot %1$d è vuoto</string>
+    <string name="emu_graphics_title">Qualità grafica</string>
+    <string name="emu_graphics_subtitle">Una qualità inferiore migliora la velocità sui dispositivi più lenti</string>
+    <string name="emu_quality_low">1x Bassa</string>
+    <string name="emu_quality_balanced">2x Bilanciata</string>
+    <string name="emu_quality_high">3x Alta</string>
+    <string name="emu_quality_ultra">4x Ultra</string>
+    <string name="emu_graphics_applied">Grafica impostata su %1$s (riavvia se necessario)</string>
+    <string name="emu_shader_title">Filtro schermo</string>
+    <string name="emu_shader_default">Morbido</string>
+    <string name="emu_shader_sharp">Nitido</string>
+    <string name="emu_shader_lcd">LCD</string>
+    <string name="emu_shader_crt">CRT</string>
+    <string name="emu_edit_layout">Modifica layout</string>
+    <string name="emu_layout_editor_status">%1$s · Dimensione %2$d%% · Opacità %3$d%%</string>
+    <string name="emu_layout_size_down">Dim. −</string>
+    <string name="emu_layout_size_up">Dim. +</string>
+    <string name="emu_layout_opacity_down">Opacità −</string>
+    <string name="emu_layout_opacity_up">Opacità +</string>
 </resources>

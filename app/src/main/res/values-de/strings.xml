@@ -165,4 +165,22 @@
     <string name="emu_state_failed">Speichern fehlgeschlagen (Slot %1$d)</string>
     <string name="emu_state_loaded">Slot %1$d geladen</string>
     <string name="emu_state_empty">Slot %1$d ist leer</string>
+    <string name="emu_graphics_title">Grafikqualität</string>
+    <string name="emu_graphics_subtitle">Niedrigere Qualität erhöht die Leistung auf schwächeren Geräten</string>
+    <string name="emu_quality_low">1x Niedrig</string>
+    <string name="emu_quality_balanced">2x Ausgewogen</string>
+    <string name="emu_quality_high">3x Hoch</string>
+    <string name="emu_quality_ultra">4x Ultra</string>
+    <string name="emu_graphics_applied">Grafik auf %1$s gesetzt (Spiel ggf. neu starten)</string>
+    <string name="emu_shader_title">Bildfilter</string>
+    <string name="emu_shader_default">Weich</string>
+    <string name="emu_shader_sharp">Scharf</string>
+    <string name="emu_shader_lcd">LCD</string>
+    <string name="emu_shader_crt">CRT</string>
+    <string name="emu_edit_layout">Layout anpassen</string>
+    <string name="emu_layout_editor_status">%1$s · Größe %2$d%% · Deckkraft %3$d%%</string>
+    <string name="emu_layout_size_down">Größe −</string>
+    <string name="emu_layout_size_up">Größe +</string>
+    <string name="emu_layout_opacity_down">Deckkraft −</string>
+    <string name="emu_layout_opacity_up">Deckkraft +</string>
 </resources>
